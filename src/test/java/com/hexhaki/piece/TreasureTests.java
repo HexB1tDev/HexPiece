@@ -516,7 +516,7 @@ public final class TreasureTests {
                 held += TreasureRules.root(TreasureRules.rootCargo(com.hexhaki.piece.fleet.CrateLoot.rank(3, com.hexhaki.piece.world.Seas.Sea.EAST_BLUE, r::nextInt)), r::nextInt) ? 1 : 0;
             }
         }
-        Check.that(held / 100_000.0 > 0.02 && held / 100_000.0 < 0.05, "a flagship's root is about as rare as a mythical map (" + held + ")");
+        Check.that(held / 100_000.0 > 0.005 && held / 100_000.0 < 0.02, "a flagship's root is rarer than a mythical map (" + held + ")");
         java.util.UUID eater = new java.util.UUID(6, 9);
         for (String key : FruitLedger.keys()) {
             FruitLedger ledger = new FruitLedger();

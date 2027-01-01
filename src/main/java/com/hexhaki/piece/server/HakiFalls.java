@@ -12,7 +12,11 @@ package com.hexhaki.piece.server;
 
 import com.hexhaki.piece.haki.StunFall;
 import com.hexhaki.piece.network.PieceNetwork;
+import com.hexhaki.fruit.FruitUtil;
 import com.hexhaki.piece.network.S2CFall;
+import com.hexhaki.piece.npc.Acts;
+import com.hexhaki.piece.npc.Gesture;
+import com.hexhaki.piece.npc.SeaFighter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -23,6 +27,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -120,6 +126,7 @@ public final class HakiFalls {
         }
         long now = level.m_46467_();
         int down = StunFall.down(ticks);
+        cutOff(level, body, now);
         // kept in the original's forced stun while it lies there (frozen, sprinting stopped, a mob's aim and path dropped each tick)
         CompoundTag data = body.getPersistentData();
         data.m_128356_(STUN, Math.max(data.m_128454_(STUN), now + down));
@@ -155,6 +162,109 @@ public final class HakiFalls {
         if (fall.told()) {
             PieceNetwork.around(body, fall.message(id));
         }
+    }
+
+    /**
+     * Whatever {@code body} is doing ends as it goes down: it lets go of a helm, a gun, a seat or a mount, its move, its aim and its
+     * gesture are over, a player's charge too, and nothing of it goes off afterwards.
+     */
+    private static void cutOff(ServerLevel level, LivingEntity body, long now) {
+        if (body.m_5803_()) {
+            body.m_5796_();
+        }
+        if (body.m_20159_()) {
+            body.m_8127_();
+        }
+        body.m_5810_();
+        Clashes.stop(body, now, false);
+        if (body instanceof ServerPlayer player) {
+            CombatActions.cut(player);
+            IronFist.forget(player);
+            Kingbreaker.forget(player);
+            SixPowers.forget(player);
+            SwordServer.felled(player, now);
+            FruitUtil.animate(player, "__clear__", 2);
+        }
+        if (body instanceof SeaFighter fighter) {
+            fighter.felled(now);
+        } else if (body instanceof Acts acts && acts.gesture() != Gesture.NONE) {
+            acts.act(Gesture.NONE, now);
+        }
+        if (body instanceof Mob) {
+            body.m_20153_(); // whoever rides it is off it
+        }
+        LAY.putIfAbsent(body.m_19879_(), body.m_20186_());
+    }
+
+    /** How high each body that is down last lay on something: a push lifts it only so far from there ({@link StunFall#rise}). */
+    private static final Map<Integer, Double> LAY = WorldMemory.of(new HashMap<>());
+
+    /**
+     * patch/PiecePatch, in the original's tick of a stunned body, in place of stopping it dead ({@code x}, {@code y}, {@code z}: what it
+     * was given there, each tick): a body that lies stunned is a body like any other to whatever strikes, throws or pulls it. It keeps
+     * every push and comes to rest by its own weight and the ground's hold; it is only never sent up high, and sinks where nothing would
+     * bring it down. One in the air of a throw that moves it by hand (server/Hurls, server/ConquerorClash) is moved by that alone.
+     */
+    public static void pushed(LivingEntity body, double x, double y, double z) {
+        if (Hurls.flying(body) || ConquerorClash.flying(body)) {
+            body.m_20334_(x, y, z);
+            return;
+        }
+        Vec3 push = body.m_20184_();
+        double up = rises(body, push.f_82480_);
+        if (!body.m_20096_() && up < 0.02) {
+            up = Math.min(up, -StunFall.SINK);
+        }
+        if (up != push.f_82480_) {
+            body.m_20334_(push.f_82479_, up, push.f_82481_);
+        }
+    }
+
+    /** Whether {@code body} can do nothing now: down and stunned, or held in a move that has it. */
+    public static boolean helpless(LivingEntity body) {
+        return down(body) || Pins.pinned(body, body.m_9236_().m_46467_());
+    }
+
+    /** A mob that lies stunned hurts nobody: no touch, blow or blade of its own begun before it fell still lands. */
+    @SubscribeEvent
+    public static void strikes(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (!DOWN.isEmpty() && event.getSource().m_7640_() instanceof Mob mob && !mob.m_9236_().f_46443_ && down(mob)) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static double rises(LivingEntity body, double up) {
+        int id = body.m_19879_();
+        double y = body.m_20186_();
+        if (body.m_20096_() || !LAY.containsKey(id)) {
+            LAY.put(id, y);
+        }
+        return StunFall.rise(up, y - LAY.get(id));
+    }
+
+    /**
+     * mixin/MobMixin, before {@code mob} thinks: true while it is down, or held in a move that has it (server/Pins: WiFi Haki, a finisher),
+     * and then it does not think at all: it sees no foe, goes nowhere, strikes and shoots at nothing, whatever mob it is. The awe of a
+     * Conqueror's Haki alone goes on counting (server/HakiAwe: it shows once it is up again).
+     */
+    public static boolean still(Mob mob) {
+        if (!(mob.m_9236_() instanceof ServerLevel level)) {
+            return false;
+        }
+        boolean down = DOWN.containsKey(mob.m_19879_());
+        if (!down && (com.hexhaki.piece.boss.BossGuard.immovable(mob) || !Pins.pinned(mob, level.m_46467_()))) {
+            return false;
+        }
+        mob.m_7910_(0.0F);
+        mob.m_21570_(0.0F);
+        mob.m_6862_(false);
+        if (mob instanceof Creeper creeper) {
+            creeper.m_32283_(-1);
+        }
+        if (down && mob instanceof PathfinderMob body && mob instanceof Acts) {
+            HakiAwe.drives(body, level, level.m_46467_());
+        }
+        return true;
     }
 
     /**
@@ -206,11 +316,7 @@ public final class HakiFalls {
         return new double[] {0.0, 0.0};
     }
 
-    /** True while {@code body} lies stunned (or is getting up). */
-    /**
-     * 4.8.2: {@code body} lifted out of its knockdown at once (Lotus Mochi Combo has caught it: "regardless if the entity is stunned or
-     * not, they are still locked into that action"): the original's forced stun ended, every client near told to stand it up.
-     */
+    /** {@code body} lifted out of its knockdown at once (a hold has caught it): the original's forced stun ended, every client near told. */
     public static void lift(ServerLevel level, LivingEntity body) {
         if (DOWN.remove(body.m_19879_()) == null) {
             return;
@@ -224,6 +330,7 @@ public final class HakiFalls {
         DOWN.computeIfPresent(body.m_19879_(), (id, down) -> down.turned(x, z));
     }
 
+    /** True while {@code body} lies stunned (or is getting up). */
     public static boolean down(LivingEntity body) {
         return body != null && DOWN.containsKey(body.m_19879_());
     }
@@ -235,9 +342,9 @@ public final class HakiFalls {
         }
         long now = level.m_46467_();
         DOWN.values().removeIf(down -> down.level() == level && (now >= down.until() + StunFall.GETUP_TICKS || now < down.start() - 100L));
+        LAY.keySet().retainAll(DOWN.keySet());
         DOWN.replaceAll((id, down) -> down.told() || down.level() != level || now < down.start() ? down : falls(level, id, down));
-        // 4.7.1 (the owner: "They shouldn't go up into the sky like a fucking rocket into the moon"): a body knocked down never rises:
-        // whatever pushes it up while it lies stunned (a delayed launch, a hit) is taken off; it may still fall, and be flown level
+        // whatever throws a body that is down may lift it off the ground, never high (StunFall.rise)
         for (java.util.Map.Entry<Integer, Down> e : DOWN.entrySet()) {
             if (e.getValue().level() != level) {
                 continue;
@@ -245,8 +352,9 @@ public final class HakiFalls {
             net.minecraft.world.entity.Entity body = level.m_6815_(e.getKey());
             if (body instanceof LivingEntity living && living.m_6084_() && !Hurls.flying(living)) {
                 Vec3 motion = living.m_20184_();
-                if (motion.f_82480_ > RISE_MOST) {
-                    living.m_20256_(new Vec3(motion.f_82479_, 0.0, motion.f_82481_));
+                double up = rises(living, motion.f_82480_);
+                if (up < motion.f_82480_) {
+                    living.m_20256_(new Vec3(motion.f_82479_, up, motion.f_82481_));
                     living.f_19864_ = true;
                 }
             }
@@ -261,7 +369,4 @@ public final class HakiFalls {
         }
         return down.fallen();
     }
-
-    /** 4.7.1: the most a knocked-down body may rise a tick (blocks): a bounce off the ground, never a launch. */
-    static final double RISE_MOST = 0.12;
 }

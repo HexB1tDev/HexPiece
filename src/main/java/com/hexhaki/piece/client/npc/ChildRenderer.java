@@ -103,6 +103,8 @@ public final class ChildRenderer extends HumanoidMobRenderer<Child, PlayerModel<
         }
         pose.m_85841_(size, size, size);
         GestureModel.pose = GestureModel.of(child, child.gesture(), child.gestureStart(), partial);
+        float[][] limp = model.does == ChildModel.Does.STANDS ? com.hexhaki.piece.client.fx.Tumbles.limp(child, partial) : null;
+        GestureModel.pose = limp != null ? limp : GestureModel.pose; // down and stunned: its limbs as they fell
         try {
             if (GestureModel.pose != null) {
                 if (GestureModel.pose[0][1] < 0.0F) {
@@ -152,7 +154,8 @@ public final class ChildRenderer extends HumanoidMobRenderer<Child, PlayerModel<
         @Override
         public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, Child child, float limbSwing, float limbSwingAmount,
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-            if (child.m_20145_() || !child.m_5803_() && !com.hexhaki.piece.npc.Blinks.shut(child.m_19879_() * 31 + 11, ageInTicks)) {
+            if (child.m_20145_() || !child.m_5803_() && !com.hexhaki.piece.client.fx.Tumbles.out(child.m_19879_(), partialTick)
+                && !com.hexhaki.piece.npc.Blinks.shut(child.m_19879_() * 31 + 11, ageInTicks)) {
                 return;
             }
             try {

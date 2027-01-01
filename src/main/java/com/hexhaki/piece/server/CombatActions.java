@@ -93,8 +93,8 @@ public final class CombatActions {
 
     /** Whether a fruit move may start now: the style's move past its transition point, no style key held. */
     public static boolean fruitMay(ServerPlayer player, long now) {
-        if (Pins.pinned(player, now)) {
-            return false; // held in another's cutscene (server/Pins)
+        if (Pins.pinned(player, now) || HakiFalls.down(player)) {
+            return false; // held in another's cutscene (server/Pins), or down and stunned
         }
         if (GomuMoves.busy(player)) {
             return false; // a rubber arm is still out (server/GomuMoves)
@@ -112,11 +112,42 @@ public final class CombatActions {
         if (OpMode.on(player)) {
             return true;
         }
-        if (Pins.pinned(player, now(player))) {
-            return false; // held in another's cutscene (server/Pins)
+        if (Pins.pinned(player, now(player)) || HakiFalls.down(player)) {
+            return false; // held in another's cutscene (server/Pins), or down and stunned
         }
         Fruit f = FRUIT.get(player.m_20148_());
         return f == null || ActionGate.styleMay(now(player), f.pressed, f.oldestHold());
+    }
+
+    /** How long after its press a fruit's move is still cut off with its user ({@link #cut}, ticks). */
+    private static final long UNDER_WAY = 60L;
+
+    /**
+     * {@code player} goes down stunned: the fruit's move under way ends where it is, and a key still held lets nothing go when it comes up.
+     * The form they have taken (the dragon, the bull, the phoenix, the leopard, the allosaurus) stays on them.
+     */
+    static void cut(ServerPlayer player) {
+        Fruit f = FRUIT.get(player.m_20148_());
+        long now = now(player);
+        if (f == null || f.held.isEmpty() && (f.pressed < 0 || now - f.pressed > UNDER_WAY)) {
+            return;
+        }
+        f.refused.addAll(f.held.keySet());
+        f.held.clear();
+        FruitKit kit = com.hexhaki.fruit.FruitData.owns(player) ? com.hexhaki.fruit.FruitServer.kit(player) : null;
+        if (kit instanceof UoKit) {
+            UoMoves.forget(player);
+        } else if (kit instanceof UshiKit) {
+            UshiMoves.forget(player);
+        } else if (kit instanceof PhoenixKit) {
+            PhoenixMoves.forget(player);
+        } else if (kit instanceof LucciKit) {
+            LucciMoves.forget(player);
+        } else if (kit instanceof AlloKit) {
+            AlloMoves.forget(player);
+        } else if (kit != null) {
+            kit.cancel(player);
+        }
     }
 
     /** Every fruit hold let go (the kit cancelled, the powers off): nothing held back any more. */

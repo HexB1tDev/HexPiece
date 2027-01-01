@@ -47,19 +47,22 @@ public final class WantedRules {
     /** 6.0.7: how near the free Marines already about are set on a wanted player (blocks), and how long they hunt them (ticks). */
     public static final double RECRUIT = 96.0;
     public static final long HUNT = 2400L;
-    /** How long a struck townsperson or Marine counts once (ticks): a flurry of blows is one crime. */
+    /**
+     * How long after a blow the next one is still the same crime (ticks): a fight is one crime, whoever of the town or the Marines its blows
+     * land on and however many a move strikes at once; each one killed in it weighs on its own.
+     */
     public static final int STRUCK_ONCE = 60;
 
     /** What heats an island: the heat each adds. */
     public enum Crime {
-        STRUCK_MARINE(15), KILLED_MARINE(60), KILLED_OFFICER(90), KILLED_CAPTAIN(140),
+        STRUCK_MARINE(10), KILLED_MARINE(40), KILLED_OFFICER(60), KILLED_CAPTAIN(100),
         /** One of those the Navy has sent after the player, beaten: to stand one's ground is hardly a crime, or every fight won would bring a worse one. */
-        BEAT_HUNTER(8), BEAT_HUNTING_OFFICER(15), BEAT_HUNTING_CAPTAIN(30), STRUCK_TOWNSFOLK(25), KILLED_TOWNSFOLK(120),
-        KILLED_CHILD(250),
+        BEAT_HUNTER(5), BEAT_HUNTING_OFFICER(10), BEAT_HUNTING_CAPTAIN(20), STRUCK_TOWNSFOLK(8), KILLED_TOWNSFOLK(40),
+        KILLED_CHILD(120),
         /** 5.4.9: a townsperson robbed (or the robbery reported to a Marine: npc/Robbery). */
-        ROBBED_TOWNSFOLK(40),
+        ROBBED_TOWNSFOLK(25),
         /** A gun held on somebody of the town before the street or the Marines (server/HoldupServer). */
-        THREATENED_TOWNSFOLK(15);
+        THREATENED_TOWNSFOLK(8);
 
         public final int heat;
 

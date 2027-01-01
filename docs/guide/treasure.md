@@ -19,7 +19,8 @@ three things and a rare one about four; only the legendary and the mythical ones
 | ★★★★ **Legendary** | Common or uncommon, one in ten rare, very seldom a legendary one | The captain's table, diamonds, a captain's clothes |
 | ★★★★★ **Mythical** | Uncommon, one in five rare, seldom a legendary one, once in a lifetime a mythical one | Netherite, diamonds, a legend's clothes |
 
-- **Sunk ships** leave two chests (a starter) to five (a flagship), finer the bigger the ship. The treasure fleet's are rare at least,
+- **Sunk ships** may leave a chest or more afloat: about one starter in two leaves one, four flagships in five, up to three, finer the
+  bigger the ship. The treasure fleet's are rare at least,
   and everyone who did a real part of sinking its treasure ship has a chest that is theirs alone.
 - **Buried treasure** holds its Devil Fruit, and now and then a blade beside it.
 - **The Kraken and Pyrrhax** leave a mythical chest to everyone who fought them, with a blade in it the first time and now and then after, a rare one at the least, a legendary one about once in eleven ([Sharing the spoils](bosses.md#sharing-the-spoils)).

@@ -123,6 +123,21 @@ public final class PeopleShots {
                 ground(to, 0x7FA05A, 0x789954);
             }
             body.pose = GesturePose.pose(gesture, (float) t, body.woman);
+        } else if (shot[0].equals("stun")) { // stun:AWAY:t:LOOK:VIEW[:down[:seed]]: down from a Haki stun t ticks ago, over AWAY degrees from straight back
+            double away = Math.toRadians(180.0 + Double.parseDouble(shot[1]));
+            double x = Math.sin(away);
+            double z = Math.cos(away);
+            int down = (int) arg(shot, 5, 60.0);
+            long seed = (long) arg(shot, 6, 7.0);
+            com.hexhaki.piece.haki.StunFall.Frame fall = com.hexhaki.piece.haki.StunFall.at(t, down, seed);
+            to.aim(new double[] {Math.sin(view) * 3.4 + x, 2.3, Math.cos(view) * 3.4 + z}, new double[] {x, 0.35, z}, 42);
+            ground(to, 0x7FA05A, 0x789954);
+            body.pose = com.hexhaki.piece.haki.StunFall.limp(seed, fall.flat(), -x);
+            body.pose[1][7] = 1.0F; // (client/fx/Tumbles turns the head itself)
+            body.pose[1][4] = (float) Math.toDegrees(fall.head());
+            body.shut = t >= 1.0 && t < down + com.hexhaki.piece.haki.StunFall.GETUP_TICKS * 0.5;
+            double turn = Math.atan2(x, z); // client/fx/Tumbles.fallBefore
+            body.base = new People.Frame().move(x * fall.slide(), 0.3 * fall.flat(), z * fall.slide()).turn(1, turn).turn(0, fall.angle()).turn(1, -turn);
         } else if (shot[0].equals("stand")) {
             to.aim(new double[] {Math.sin(view) * 3.6, 1.45, Math.cos(view) * 3.6}, new double[] {0, 1.0, 0}, 38);
             ground(to, 0xE3D6A2, 0xDCCE97);

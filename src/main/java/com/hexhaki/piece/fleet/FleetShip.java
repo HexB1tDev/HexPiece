@@ -1951,6 +1951,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.chain(level);
         }
         if (this.wreck) {
+            if (this.natural && ++this.lain > SeaShips.WRECK_LIES) {
+                this.settle();
+            }
             return; // she lies on the sea floor
         }
         this.motion.speed *= 0.85;
@@ -1984,6 +1987,26 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         }
     }
 
+    /** How long the wreck of one of the sea's own has lain on the sea floor (ticks; never saved, as she is not). */
+    private int lain;
+
+    /** Whether she is a wreck going down into the sea floor. */
+    public boolean settling() {
+        return this.wreck && this.natural && this.lain > SeaShips.WRECK_LIES;
+    }
+
+    /** The wreck of one of the sea's own goes down into the sea floor, and is gone: the sea never fills up with them. */
+    private void settle() {
+        Frame next = new Frame();
+        next.set(this.frame.x, this.frame.y - SeaShips.WRECK_DIVES, this.frame.z, this.frame.yaw);
+        this.before.set(this.frame);
+        this.frame.set(next);
+        this.m_6034_(next.x, next.y, next.z);
+        if (this.lain >= SeaShips.WRECK_LIES + SeaShips.WRECK_GOES) {
+            this.m_146870_(); // (whoever swam clear of her is their own by now: server/SeaShipsServer.crewCheck)
+        }
+    }
+
     /**
      * Blown up (in different spots along her, over about ten seconds, as the old ships did): bursts along her hull as she goes, quicker and quicker, over her first {@link #BURST_SPAN} ticks of sinking.
      */
@@ -2004,21 +2027,24 @@ public final class FleetShip extends Entity implements GeoAnimatable {
     }
 
     /**
-     * A ship of the sea's own going down throws her chests of cargo over her sides, alternately to port and starboard along her length
-     * (CrateLoot.overSide: from just outside her bulwarks, clear of her), a little up and out, so they splash down beside her and float.
-     * Each chest's rank is drawn by her tier and the sea she sank in (world/Seas), and what it holds by its rank and her side (fleet/CrateLoot); a treasure map makes its chest
-     * at least of the map's rank.
+     * A ship of the sea's own going down may throw some of her cargo clear ({@link CrateLoot#crates}): her chests over her sides,
+     * alternately to port and starboard along her length (CrateLoot.overSide: from just outside her bulwarks, clear of her), a little up
+     * and out, so they splash down beside her and float. Each chest's rank is drawn by her tier and the sea she sank in (world/Seas), and
+     * what it holds by its rank and her side (fleet/CrateLoot); a treasure map makes its chest at least of the map's rank.
      */
     private void provisions(ServerLevel level) {
         net.minecraft.util.RandomSource r = level.m_213780_();
         int n = CrateLoot.crates(this.type.tier, r::m_188503_);
+        if (n == 0) {
+            return; // everything she carried went down with her
+        }
         com.hexhaki.piece.world.Seas.Sea sea = com.hexhaki.piece.server.SeasServer.sea(level, this.m_20185_(), this.m_20189_());
         DeckSolver solver = new DeckSolver();
         double[] from = new double[3];
         double[] out = new double[3];
         // now and then one of her chests holds a treasure map (treasure/TreasureRules: the bigger she is, the likelier, the rarer)
         net.minecraft.world.item.ItemStack map = null;
-        if (n > 0 && com.hexhaki.piece.treasure.TreasureRules.found(this.type.tier, r::m_188503_)) {
+        if (com.hexhaki.piece.treasure.TreasureRules.found(this.type.tier, r::m_188503_)) {
             map = com.hexhaki.piece.server.TreasureServer.draw(level, this.m_20185_(), this.m_20189_(),
                 com.hexhaki.piece.treasure.TreasureRules.rank(this.type.tier, sea, r::m_188503_), r);
         }
@@ -2127,7 +2153,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         if (this.age % 20 != 0) {
             return false;
         }
-        this.alone = !this.piloted && !this.called && com.hexhaki.piece.server.SeaShipsServer.unwatched(level, this.frame.x, this.frame.z) ? this.alone + 20 : 0;
+        this.alone = !this.piloted && (!this.called || this.leaves) && com.hexhaki.piece.server.SeaShipsServer.unwatched(level, this.frame.x, this.frame.z) ? this.alone + 20 : 0;
         if (SeaShips.gone(this.alone)) {
             this.vanish(level);
             return true;
@@ -2138,6 +2164,12 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             }
             if (this.foe >= 0 || this.quarry != null || this.shelling != null) {
                 this.foeSeenAt = this.age;
+                this.idleFrom = this.age;
+            }
+            if (this.errand()) {
+                this.idleFrom = this.age;
+            } else if (!this.leaves && this.age - this.idleFrom >= SeaShips.STAYS) {
+                this.leave();
             }
             if (this.crewTick(level)) {
                 return false; // 5.4.2: her whole crew dead, she goes down
@@ -2146,6 +2178,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 this.sailsAt = -1;
                 this.piloted = false;
                 this.adrift = false;
+                this.leave();
             }
             if (this.adrift) {
                 this.motion.sails = 0; // an event's ship held where she lies (server/WorldEvents)
@@ -2167,7 +2200,46 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.course = yaw;
     }
 
-    /** Her errand done: in {@code ticks} (her gangway up by then) she weighs anchor and sails on as any of the sea's own ships. */
+    /** Since when (her age) she has had nothing to do here, and whether she is on her way out (SeaShips.STAYS). Never saved. */
+    private int idleFrom;
+    private boolean leaves;
+    private int leftAt;
+    /** Her age when the sea was last cleared, and for how long by then the world had not moved her (ticks). */
+    private int stillAge = -1;
+    private int still;
+
+    /** The sea's own ship has no more to do here: she stands out to sea, away from everybody, and is gone (SeaShips.over). */
+    public void leave() {
+        if (!this.leaves) {
+            this.leaves = true;
+            this.leftAt = this.age;
+            this.courseUntil = this.age;
+        }
+    }
+
+    /** For how many ticks she has been on her way out to sea, and off it; -1: she is not. */
+    public int leaving() {
+        return this.leaves ? this.age - this.leftAt : -1;
+    }
+
+    /** Whether something has her here: a landing, a blockade, a bombardment, an event. */
+    public boolean errand() {
+        return this.piloted || this.beat != null || this.adrift || this.event >= 0 || this.called && !this.leaves;
+    }
+
+    /** Whether she fights somebody now. */
+    public boolean fights() {
+        return this.foe >= 0 || this.quarry != null || this.shelling != null;
+    }
+
+    /** Asked once a second (server/SeaShipsServer.clear): for how many ticks now the world has not moved her. */
+    public int still() {
+        this.still = this.age == this.stillAge ? this.still + 20 : 0;
+        this.stillAge = this.age;
+        return this.still;
+    }
+
+    /** Her errand done: in {@code ticks} (her gangway up by then) she weighs anchor and stands out to sea. */
     public void castOff(int ticks) {
         this.courseUntil = this.age + SeaShips.HOLD_MIN + ticks;
         this.sailsAt = this.age + ticks;
@@ -2201,6 +2273,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
         this.hailedAt = -1;
         this.seaKind = SeaShips.PASSING;
         this.foe = -1;
+        this.leave();
         this.courseUntil = this.age;
     }
 
@@ -2384,7 +2457,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             return false;
         }
         Entity e = level.m_6815_(this.stationRider[0]);
-        return e != null && e.m_6084_() && this.helmsman.equals(e.m_20148_());
+        return e instanceof LivingEntity at && at.m_6084_() && this.helmsman.equals(at.m_20148_()) && !com.hexhaki.piece.server.HakiFalls.helpless(at);
     }
 
     /**
@@ -2407,10 +2480,32 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             return true;
         }
         boolean quarters = CrewPosts.atQuarters(this.age - this.foeSeenAt);
+        if (!quarters) {
+            this.relieve(alive);
+        }
         if (!quarters || this.age % CrewPosts.DEAL_EVERY == 0) {
             this.dealGuns(level, alive, quarters);
         }
         return false;
+    }
+
+    /** Her helmsman dead and the fight over: the next of her hands who can takes her helm, so that she never lies adrift for good. */
+    private void relieve(List<Mob> alive) {
+        Mob next = null;
+        for (Mob m : alive) {
+            if (m.m_20148_().equals(this.helmsman)) {
+                return;
+            }
+            if (!com.hexhaki.piece.server.HakiFalls.helpless(m) && (m.m_20202_() == this || Decks.aboard(m) == this)
+                && (next == null || this.officers.contains(next.m_20148_()) && !this.officers.contains(m.m_20148_()))) {
+                next = m;
+            }
+        }
+        if (next != null) {
+            this.leavePost(next);
+            this.officers.remove(next.m_20148_());
+            this.helmsman = next.m_20148_();
+        }
     }
 
     /**
@@ -2427,8 +2522,8 @@ public final class FleetShip extends Entity implements GeoAnimatable {
                 continue;
             }
             boolean riding = m.m_20202_() == this;
-            if (this.boarderNear(m) != null || !riding && Decks.aboard(m) != this) {
-                this.leavePost(m); // fighting a boarder, or overboard
+            if (this.boarderNear(m) != null || !riding && Decks.aboard(m) != this || com.hexhaki.piece.server.HakiFalls.helpless(m)) {
+                this.leavePost(m); // fighting a boarder, overboard, or down and stunned
                 continue;
             }
             hands.add(m);
@@ -2525,7 +2620,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      */
     public boolean takePost(Mob mob, int station) {
         if (!this.natural && !this.isGun(station) || station < 0 || station >= this.stationRider.length || this.isSeat(station) || this.stationRider[station] >= 0
-            || mob.m_20159_() || this.sinkTicks > 0) {
+            || mob.m_20159_() || this.sinkTicks > 0 || com.hexhaki.piece.server.HakiFalls.helpless(mob)) {
             return false;
         }
         this.stationRider[station] = mob.m_19879_();
@@ -2538,7 +2633,7 @@ public final class FleetShip extends Entity implements GeoAnimatable {
 
     /** One who lives aboard sits down at her seat station {@code station}; false if it is taken or they cannot. */
     boolean seatOne(Mob mob, int station) {
-        if (!this.vacant(station) || mob.m_20159_()) {
+        if (!this.vacant(station) || mob.m_20159_() || com.hexhaki.piece.server.HakiFalls.helpless(mob)) {
             return false;
         }
         this.stationRider[station] = mob.m_19879_();
@@ -2812,6 +2907,20 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             this.headed = true;
             cruise = this.shelling != null && this.bearing(this.shelling.x, this.shelling.z) > 0 ? 0 // hove to: her broadside bears
                 : far > com.hexhaki.piece.landing.BlockadeRules.BEAT * 2.5 ? SeaShips.CRUISE : 1;
+        } else if (this.leaves && (!this.headed || this.age >= this.courseUntil)) {
+            Player from = null;
+            double near = SeaShips.AROUND;
+            for (ServerPlayer p : level.m_6907_()) {
+                double off = Math.hypot(p.m_20185_() - this.frame.x, p.m_20189_() - this.frame.z);
+                if (off < near && !p.m_5833_()) {
+                    near = off;
+                    from = p;
+                }
+            }
+            this.course = from == null ? this.headed ? this.course : this.frame.yaw
+                : com.hexhaki.piece.landing.BlockadeRules.course(from.m_20185_(), from.m_20189_(), this.frame.x, this.frame.z);
+            this.courseUntil = this.age + SeaShips.HOLD_MIN;
+            this.headed = true;
         } else if (!this.headed || this.age >= this.courseUntil) {
             this.course = this.headed ? this.course + Math.toRadians((r.nextDouble() * 2.0 - 1.0) * SeaShips.VEER) : this.frame.yaw;
             this.courseUntil = this.age + SeaShips.HOLD_MIN + r.nextInt(SeaShips.HOLD_MAX - SeaShips.HOLD_MIN + 1);
@@ -3037,6 +3146,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
      * decks (not a pet told to sit). While her graph is still being built, straight at its target.
      */
     private void steer(Mob mob, ServerLevel level) {
+        if (com.hexhaki.piece.server.HakiFalls.helpless(mob)) {
+            return; // down and stunned: it goes nowhere on its own
+        }
         if (!(mob instanceof PathfinderMob) || !(mob.m_21573_() instanceof GroundPathNavigation)
             || mob.m_20159_() && (mob.m_20202_() != this || !this.isSeat(this.stationOf(mob)))) {
             return;
@@ -3419,6 +3531,9 @@ public final class FleetShip extends Entity implements GeoAnimatable {
             Entity e = this.stationRider[g + 1] < 0 ? null : level.m_6815_(this.stationRider[g + 1]);
             if (e == null) {
                 continue; // no one at it: silent
+            }
+            if (e instanceof Mob hand && com.hexhaki.piece.server.HakiFalls.helpless(hand)) {
+                continue; // nor does one who is down lay or fire it
             }
             if (!this.natural && e instanceof Mob hand) {
                 HomeGuns.work(this, level, g, hand, l, aim);

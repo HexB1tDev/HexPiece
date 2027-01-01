@@ -199,6 +199,11 @@ public final class WorldTests {
         Check.that(com.hexhaki.piece.wanted.WantedRules.level(heat) == 1 && com.hexhaki.piece.wanted.WantedRules.percent(heat) > 0, "the first crime: some");
         heat = com.hexhaki.piece.wanted.WantedRules.add(heat, com.hexhaki.piece.wanted.WantedRules.Crime.KILLED_MARINE);
         Check.that(com.hexhaki.piece.wanted.WantedRules.level(heat) == 1 && com.hexhaki.piece.wanted.WantedRules.percent(heat) >= 10, "a Marine killed: more");
+        // one of the town struck down: a tenth of the gauge, and no warship for it
+        int one = com.hexhaki.piece.wanted.WantedRules.add(com.hexhaki.piece.wanted.WantedRules.add(0,
+            com.hexhaki.piece.wanted.WantedRules.Crime.STRUCK_TOWNSFOLK), com.hexhaki.piece.wanted.WantedRules.Crime.KILLED_TOWNSFOLK);
+        Check.that(com.hexhaki.piece.wanted.WantedRules.percent(one) <= 10 && com.hexhaki.piece.wanted.WantedRules.level(one) == 1
+            && one < com.hexhaki.piece.landing.LandingRules.LEAST, "one villager: " + com.hexhaki.piece.wanted.WantedRules.percent(one) + "% of the gauge");
         // whoever stands their ground against those sent for them is no worse off for it than one part of the gauge, a whole landing beaten
         for (int level = 1; level <= com.hexhaki.piece.wanted.WantedRules.LEVELS; level++) {
             int beaten = 0;

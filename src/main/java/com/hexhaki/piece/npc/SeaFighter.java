@@ -823,6 +823,10 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             this.f_19804_.m_135381_(AIM_AT, -1);
             return false; // nobody has fired yet: neither does it
         }
+        if (com.hexhaki.piece.server.Clashes.staggered(this, now)) {
+            this.f_19804_.m_135381_(AIM_AT, -1);
+            return false; // knocked back by a clash: the gun comes up again once that has passed
+        }
         com.hexhaki.piece.gun.Gun gun = this.gun();
         if (distance < MarineGuns.CLOSE || distance > MarineGuns.RANGE || !this.m_142582_(this.foe)) {
             this.f_19804_.m_135381_(AIM_AT, -1);
@@ -955,6 +959,13 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         // 4.2.7: a pirate near an Admiral runs for its life
         if (this.move == null && this.terror(level, now)) {
             this.endGesture(now);
+            return;
+        }
+        if (this.foe != null && com.hexhaki.piece.server.ConquerorClash.busy(this.foe)) {
+            this.clashed(now, false); // its foe is in a clash with another: it holds its blow and its fire, and watches
+            this.f_19804_.m_135381_(AIM_AT, -1);
+            this.m_21573_().m_26573_();
+            this.m_21563_().m_24960_(this.foe, 30.0F, 30.0F);
             return;
         }
         if (this.foe != null && this.still()) {
@@ -1885,7 +1896,26 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             this.clashAt = recoil ? now : -1;
             this.showSword();
         }
+        this.dropCharge(now);
         this.nextAttack = Math.max(this.nextAttack, now + 4);
+    }
+
+    /** The slash it was charging given up. */
+    private void dropCharge(long now) {
+        if (this.chargeStart >= 0) {
+            this.chargeStart = -1;
+            this.idleSince = now;
+            this.showSword();
+        }
+    }
+
+    /** Down and stunned (server/HakiFalls), its blow over ({@link #clashed}): its aim, its gesture and its talk are over too. */
+    public void felled(long now) {
+        this.dropCharge(now);
+        this.f_19804_.m_135381_(AIM_AT, -1);
+        this.endGesture(now);
+        this.talkWith = null;
+        this.wits().forget();
     }
 
     /** Iron Body takes a fifth of each blow; whoever strikes is hunted. */

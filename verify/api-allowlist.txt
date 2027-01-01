@@ -959,6 +959,10 @@ F net/minecraft/world/entity/player/Inventory f_35977_ I   # [srg] selected: joi
 M net/minecraft/core/NonNullList size ()I   # [srg] the Java name of java.util.AbstractList.size, which NonNullList (AbstractList) overrides
 M net/minecraft/server/level/ServerPlayer m_20260_ (Z)V   # [srg] setShiftKeyDown: joined.tsrg bfj (Entity) "f (Z)V m_20260_"; intermediary METHOD bfj (Z)V method_5660 (yarn setSneaking), inherited
 M net/minecraft/server/level/ServerPlayer m_5810_ ()V   # [srg] stopUsingItem: joined.tsrg bfz (LivingEntity) "fo ()V m_5810_"; intermediary METHOD bfz ()V method_6021 (yarn clearActiveItem), inherited
+M net/minecraft/world/entity/LivingEntity m_5810_ ()V   # [srg] stopUsingItem: joined.tsrg bfz "fo ()V m_5810_"; intermediary METHOD bfz ()V method_6021 (yarn clearActiveItem)
+M net/minecraft/world/entity/Mob m_7910_ (F)V   # [srg] setSpeed: joined.tsrg bgb "w (F)V m_7910_" (its own, over bfz's); intermediary METHOD bfz (F)V w method_6125 (yarn setMovementSpeed)
+M net/minecraft/world/entity/Mob m_21570_ (F)V   # [srg] setXxa: joined.tsrg bgb "B (F)V m_21570_"; intermediary METHOD bgb (F)V B method_5938 (yarn setSidewaysSpeed)
+M net/minecraft/world/entity/Mob m_6862_ (Z)V   # [srg] setJumping: joined.tsrg bfz (LivingEntity) "r (Z)V m_6862_"; intermediary METHOD bfz (Z)V r method_6100 (yarn setJumping), inherited
 M net/minecraft/server/level/ServerPlayer m_6915_ ()V   # [srg] closeContainer: joined.tsrg byo (Player) "q ()V m_6915_"; intermediary METHOD byo ()V method_7346 (yarn closeHandledScreen), overridden in ServerPlayer
 M net/minecraft/world/entity/item/ItemEntity m_32045_ (Lnet/minecraft/world/item/ItemStack;)V   # [srg] setItem: joined.tsrg bvh "a (Lcfz;)V m_32045_"; intermediary METHOD bvh (Lcfz;)V method_6979 (yarn setStack)
 M net/minecraftforge/event/entity/EntityMountEvent isMounting ()Z   # [forge] 1.20.1 event/entity/EntityMountEvent.java: public boolean isMounting() (the event is @Cancelable)
@@ -1356,6 +1360,7 @@ M net/minecraft/world/entity/LivingEntity m_21252_ ()I   # [srg] getTicksUsingIt
 M net/minecraft/world/item/ItemStack m_41780_ ()Lnet/minecraft/world/item/UseAnim;   # [srg] getUseAnimation: joined.tsrg cfz "s ()Lchs; m_41780_"
 M net/minecraft/world/level/pathfinder/Path m_77399_ ()I   # [srg] getNextNodeIndex: joined.tsrg dxt "f ()I m_77399_"
 M net/minecraft/world/entity/monster/Creeper m_32310_ ()I   # [srg] getSwellDir: joined.tsrg bvo "r ()I m_32310_"
+M net/minecraft/world/entity/monster/Creeper m_32283_ (I)V   # [srg] setSwellDir: joined.tsrg bvo "b (I)V m_32283_"
 M net/minecraft/world/entity/monster/Creeper m_32320_ (F)F   # [srg] getSwelling: joined.tsrg bvo "D (F)F m_32320_"
 M net/minecraft/client/renderer/entity/RenderLayerParent m_5478_ (Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/resources/ResourceLocation;   # [srg] getTextureLocation: joined.tsrg fqt "a (Lbfj;)Lacq; m_5478_"
 C net/minecraft/world/entity/monster/Creeper   # [srg] joined.tsrg "bvo net/minecraft/world/entity/monster/Creeper"

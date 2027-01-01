@@ -183,6 +183,16 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
     }
 
     void drawn(SeaFighter fighter, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        float[][] limp = com.hexhaki.piece.client.fx.Tumbles.limp(fighter, partial);
+        if (limp != null) { // down and stunned: no move, no gesture, its limbs as they fell
+            Model.pose = limp;
+            try {
+                super.m_7392_(fighter, yaw, partial, pose, buffers, light);
+            } finally {
+                Model.pose = null;
+            }
+            return;
+        }
         Shown shown = shown(fighter, partial);
         if (shown == null || shown.tick() > shown.duration() + RETURN && !(shown.anim() >= 0 && SwordAnims.loops(shown.anim()))) {
             Model.pose = null;
@@ -372,7 +382,7 @@ public final class SeaFighterRenderer extends HumanoidMobRenderer<SeaFighter, Pl
         @Override
         public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, SeaFighter fighter, float limbSwing, float limbSwingAmount,
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-            if (fighter.m_20145_() || !fighter.m_5803_() && !KissFx.shut(fighter.gesture(), ((fighter.m_9236_().m_46467_() - fighter.gestureStart()) & 0x3FFFFFFF) + partialTick)
+            if (fighter.m_20145_() || !fighter.m_5803_() && !com.hexhaki.piece.client.fx.Tumbles.out(fighter.m_19879_(), partialTick) && !KissFx.shut(fighter.gesture(), ((fighter.m_9236_().m_46467_() - fighter.gestureStart()) & 0x3FFFFFFF) + partialTick)
                     && !com.hexhaki.piece.npc.Blinks.shut(fighter.m_19879_() * 31 + 7, ageInTicks)) {
                 return;
             }

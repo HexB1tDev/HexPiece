@@ -888,11 +888,23 @@ public final class ConquerorClash {
         }
     }
 
-    /** Nothing hurts a body while it flies, nor the wall it comes to. */
+    /** Whether {@code body} is in the air of a throw that carries it by hand ({@link #fly}). */
+    static boolean flying(Entity body) {
+        return !BLASTS.isEmpty() && BLASTS.containsKey(body.m_19879_());
+    }
+
+    /**
+     * Nothing hurts a body while it flies, nor the wall it comes to; and a clash of wills is between the two alone: nobody else's blow,
+     * ball, star or lightning touches either of them while it lasts, and neither touches anybody.
+     */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void attacked(LivingAttackEvent event) {
         LivingEntity body = event.getEntity();
-        if (body != null && !body.m_9236_().f_46443_ && BLASTS.containsKey(body.m_19879_())) {
+        if (body == null || body.m_9236_().f_46443_) {
+            return;
+        }
+        if (flying(body) || !BY_PLAYER.isEmpty() && !event.getSource().m_269533_(net.minecraft.tags.DamageTypeTags.f_268738_)
+            && (BY_PLAYER.containsKey(body.m_20148_()) || event.getSource().m_7639_() != null && BY_PLAYER.containsKey(event.getSource().m_7639_().m_20148_()))) {
             event.setCanceled(true);
         }
     }

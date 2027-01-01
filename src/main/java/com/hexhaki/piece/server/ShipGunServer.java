@@ -37,7 +37,7 @@ public final class ShipGunServer {
 
     public static void act(ServerPlayer p, int shipId, int action, String socket, String where) {
         if (!(p.m_9236_() instanceof ServerLevel level) || !(level.m_6815_(shipId) instanceof FleetShip ship) || !ship.m_6084_()
-            || !p.m_6084_() || p.m_5833_() || !ship.solid()) {
+            || !p.m_6084_() || p.m_5833_() || !ship.solid() || HakiFalls.helpless(p)) {
             return;
         }
         ShipType.Slot slot = ship.type.bare.slot(socket);

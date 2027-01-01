@@ -44,7 +44,9 @@ and rises round you, and let go it all bursts outward: everybody in reach is thr
 And everybody about has their own way of taking it, by its colour: a street kneels before a King, laughs with Freedom and runs from
 Fury, a Marine never runs, and your own children try it themselves.
 
-Two Conqueror's Haki users can **clash** head to head, and the loser is thrown until a wall stops them, in a cloud of dust that shakes everyone near.
+Whoever it fells is out cold, eyes shut: they can do nothing until they are up again, and any blow, throw or pull still moves them.
+
+Two Conqueror's Haki users can **clash** head to head. Nobody else can touch either of them while it lasts, and the loser is thrown until a wall stops them, in a cloud of dust that shakes everyone near.
 
 ![Conqueror's Haki in its seven colours](../gallery/haki.jpg)
 

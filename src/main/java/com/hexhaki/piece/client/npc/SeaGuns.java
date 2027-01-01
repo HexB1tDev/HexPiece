@@ -120,6 +120,9 @@ final class SeaGuns {
             return;
         }
         Hold hold = hold(fighter, age, free);
+        if (com.hexhaki.piece.client.fx.Tumbles.out(fighter.m_19879_(), 0.0F)) {
+            return; // down: the gun lies as its hand does
+        }
         boolean two = fighter.gun().twoHanded();
         float up = hold.raised();
         float[][] p = Stances.pose(two, up, netHeadYaw, headPitch, UPRIGHT, hold.kick(), 0.0F, 0.0F);

@@ -484,6 +484,9 @@ public final class PiecePatch implements Opcodes {
      * ({@code ConquerorRelease.hurt}: a good player's hurts no one, an evil player's only what its lightning struck).
      */
     static final Object[][] VIRTUAL_REDIRECTS = {
+        // a stunned body keeps whatever throws, strikes or pulls it instead of being stopped dead every tick (server/HakiFalls.pushed)
+        {"com/hexhaki/gameplay/HakiEvents", "forcedConquerorStun", "net/minecraft/world/entity/LivingEntity", "m_20334_", "(DDD)V",
+            "com/hexhaki/piece/server/HakiFalls", "pushed", 1},
         // the shared combat-action state (server/CombatActions, style/ActionGate): every fruit action the original hands to a kit
         // passes HexPiece first, so a fruit move never starts while a fighting-style move of the same player is short of its
         // transition point or a style key is held (the secondary preset reaches both presets; releases always pass)

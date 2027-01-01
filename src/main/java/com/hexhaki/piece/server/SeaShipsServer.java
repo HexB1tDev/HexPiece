@@ -71,7 +71,11 @@ public final class SeaShipsServer {
             return;
         }
         long now = level.m_46467_();
-        if (now % 20L != 0L || !level.m_46469_().m_46207_(GameRules.f_46134_)) {
+        if (now % 20L != 0L) {
+            return;
+        }
+        clear(level);
+        if (!level.m_46469_().m_46207_(GameRules.f_46134_)) {
             return;
         }
         RandomSource random = level.m_213780_();
@@ -97,6 +101,45 @@ public final class SeaShipsServer {
             double chance = SeaShips.chance(heat);
             if (random.m_188500_() < chance && (random.m_188500_() < SeaShips.OPEN_SEA || nearLand(level, p.m_20185_(), p.m_20189_()))) {
                 near(level, p, random, heat);
+            }
+        }
+    }
+
+    /**
+     * The sea's own ships whose time here is over taken off it, each with her crew (fleet/SeaShips.over): the ones on their way out once
+     * they are far enough off with nobody looking, and the ones, wrecks too, that lie where the world moves nothing any more. Asked here,
+     * not by the ship herself: out there nothing of hers runs.
+     */
+    private static void clear(ServerLevel level) {
+        for (FleetShip s : List.copyOf(Decks.ships(level))) {
+            if (!s.natural || s.m_213877_()) {
+                continue;
+            }
+            int still = s.still();
+            if (still < SeaShips.FROZEN && s.leaving() < 0 || s.errand() && !s.sinking()) {
+                continue;
+            }
+            double off = Double.MAX_VALUE;
+            boolean seen = false;
+            for (ServerPlayer p : level.m_6907_()) {
+                if (!p.m_5833_()) {
+                    double dx = s.frame.x - p.m_20185_();
+                    double dz = s.frame.z - p.m_20189_();
+                    off = Math.min(off, Math.hypot(dx, dz));
+                    seen |= Arrivals.inView(p.m_20154_(), dx, s.frame.y + 4.0 - p.m_20188_(), dz);
+                }
+            }
+            if (SeaShips.over(off, still, seen, s.sinking() ? -1 : s.leaving())) {
+                s.vanish(level);
+            }
+        }
+    }
+
+    /** One is sent here on an errand of the Navy's: the passers-by about (x, z) in no fight make room, and stand out to sea. */
+    static void makeRoom(ServerLevel level, double x, double z) {
+        for (FleetShip s : Decks.ships(level)) {
+            if (s.natural && s.solid() && !s.errand() && !s.fights() && Math.hypot(s.frame.x - x, s.frame.z - z) < SeaShips.AROUND) {
+                s.leave();
             }
         }
     }
@@ -128,7 +171,7 @@ public final class SeaShipsServer {
         int all = 0;
         int around = 0;
         for (FleetShip s : Decks.ships(level)) {
-            if (s.natural && s.m_6084_()) {
+            if (s.natural && s.m_6084_() && s.solid()) { // (a wreck is no ship any more)
                 all++;
                 if (Math.hypot(s.frame.x - p.m_20185_(), s.frame.z - p.m_20189_()) < SeaShips.AROUND) {
                     around++;

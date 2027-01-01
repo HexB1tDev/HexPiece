@@ -177,6 +177,35 @@ public final class Tumbles {
         return frame.angle();
     }
 
+    /** Whether the body {@code id} lies stunned now, from the moment its legs go until it gets up: its eyes are shut. */
+    public static boolean out(int id, float partial) {
+        Fallen fallen = FALLEN.isEmpty() ? null : FALLEN.get(id);
+        double since = fallen == null ? 0.0 : clock(partial) - fallen.at();
+        return fallen != null && since >= 1.0 && since < fallen.down() + StunFall.GETUP_TICKS * 0.5;
+    }
+
+    /** How the limbs of {@code body}, one of the sea's people, lie while it is down ({@link StunFall#limp}); null: it is on its feet. */
+    public static float[][] limp(LivingEntity body, float partial) {
+        Fallen fallen = FALLEN.isEmpty() ? null : FALLEN.get(body.m_19879_());
+        if (fallen == null) {
+            return null;
+        }
+        double now = clock(partial);
+        double since = now - fallen.at();
+        if (since < 0.0 || StunFall.over(since, fallen.down())) {
+            return null;
+        }
+        double yaw = Math.toRadians(body.f_20883_);
+        double aside = -fallen.wayX(now) * Math.cos(yaw) - fallen.wayZ(now) * Math.sin(yaw); // over to its right
+        return StunFall.limp(fallen.seed(), fallen.frame(now).flat(), aside);
+    }
+
+    /** Nothing moves of a body that is down: no step of its legs, no swing of its arm. */
+    private static void quiet(LivingEntity body) {
+        body.f_267362_.m_267771_(0.0F);
+        body.f_20911_ = false;
+    }
+
     static double clock(float partial) {
         ClientLevel level = Minecraft.m_91087_().f_91073_;
         return level == null ? 0.0 : level.m_46467_() + (double) partial;
@@ -326,7 +355,13 @@ public final class Tumbles {
             Fallen fallen = entry.getValue();
             Entity body = level == null ? null : level.m_6815_(entry.getKey());
             double since = now - fallen.at();
-            return !(body instanceof LivingEntity living) || !living.m_6084_() || since < -40.0 || StunFall.over(since, fallen.down());
+            if (!(body instanceof LivingEntity living) || !living.m_6084_() || since < -40.0 || StunFall.over(since, fallen.down())) {
+                return true;
+            }
+            if (since >= 0.0) {
+                quiet(living);
+            }
+            return false;
         });
         KNOCKED.entrySet().removeIf(entry -> {
             Knocked knocked = entry.getValue();

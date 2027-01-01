@@ -62,6 +62,8 @@ up along the coast, lies to beside it and puts her gangway down. Her Marines fil
 behind an officer, in step. They search it, starting where you were last seen, and they do not know where you are until one of them sees
 you.
 
+- **A fight is one crime**, however many its blows land on; each one killed weighs on its own. A villager killed is a tenth of the gauge, and
+  it takes three or more before the Navy thinks of sending a ship.
 - **The Navy comes one ship at a time** until the gauge is three parts full, whether to land or to look for you at sea. Past that there are
   two at once at most, and three in the last part.
 - **Standing your ground is hardly a crime.** Beating a Marine who was sent for you, off a landing or a warship that hunts you, adds next to

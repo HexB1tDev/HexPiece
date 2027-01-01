@@ -111,6 +111,8 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
             float[][] armed = GunArms.pose(civilian, partial);
             GestureModel.pose = armed != null ? armed : GestureModel.pose;
         }
+        float[][] limp = com.hexhaki.piece.client.fx.Tumbles.limp(civilian, partial);
+        GestureModel.pose = limp != null ? limp : GestureModel.pose; // down and stunned: its limbs as they fell
         pose.m_85836_();
         try {
             if (GestureModel.pose != null) {
@@ -131,7 +133,7 @@ public final class CivilianRenderer extends HumanoidMobRenderer<Civilian, Player
         @Override
         public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, Civilian civilian, float limbSwing, float limbSwingAmount,
                             float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-            if (civilian.m_20145_() || !civilian.m_5803_() && !GunArms.shut(civilian) && !KissFx.shut(civilian.gesture(),
+            if (civilian.m_20145_() || !civilian.m_5803_() && !com.hexhaki.piece.client.fx.Tumbles.out(civilian.m_19879_(), partialTick) && !GunArms.shut(civilian) && !KissFx.shut(civilian.gesture(),
                 ((civilian.m_9236_().m_46467_() - civilian.gestureStart()) & 0x3FFFFFFF) + partialTick) && !com.hexhaki.piece.npc.Blinks.shut(civilian.m_19879_() * 31 + 7, ageInTicks)) {
                 return;
             }

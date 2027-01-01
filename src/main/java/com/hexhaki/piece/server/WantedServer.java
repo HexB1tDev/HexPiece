@@ -67,11 +67,12 @@ public final class WantedServer {
         int heat;
         long nextSquad;
         long nextShip;
+        /** When a blow of theirs last landed on somebody of the town or the Marines. */
+        long struck;
         S2CWanted shown;
     }
 
     private static final Map<UUID, Record> RECORDS = WorldMemory.of(new HashMap<>());
-    static final String STRUCK = "HexPieceWantedStruck";
 
     private WantedServer() {
     }
@@ -193,14 +194,21 @@ public final class WantedServer {
         if (crime == null || victim.m_9236_() == null || own(player, victim) || SiegeServer.foe(victim)) {
             return;
         }
-        long now = victim.m_9236_().m_46467_();
-        long last = victim.getPersistentData().m_128454_(STRUCK);
-        victim.getPersistentData().m_128356_(STRUCK, now);
-        if (last > 0 && now - last < WantedRules.STRUCK_ONCE) {
-            return; // a flurry of blows on one: one crime
+        if (crime == WantedRules.Crime.STRUCK_MARINE && came(player, (SeaFighter) victim)) {
+            return;
         }
-        if (crime != WantedRules.Crime.STRUCK_MARINE || !came(player, (SeaFighter) victim)) {
-            crime(player, crime);
+        long now = victim.m_9236_().m_46467_();
+        Record record = RECORDS.get(player.m_20148_());
+        Heat heat = record == null ? null : record.islands.get(WantedRules.island(player.m_20185_(), player.m_20189_()));
+        if (heat != null && heat.heat > 0 && now >= record.struck && now - record.struck < WantedRules.STRUCK_ONCE) {
+            record.struck = now;
+            heat.stirred = now;
+            return; // the same fight, whoever this blow landed on
+        }
+        crime(player, crime);
+        record = RECORDS.get(player.m_20148_());
+        if (record != null) {
+            record.struck = now;
         }
     }
 

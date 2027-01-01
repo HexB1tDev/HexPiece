@@ -399,6 +399,7 @@ public final class LandingServer {
         ship.crewWanted = LandingRules.hands(l.tier);
         ship.crewAll = ship.crewWanted;
         ship.pilot(p.yaw());
+        SeaShipsServer.makeRoom(level, ship.frame.x, ship.frame.z);
         return ship;
     }
 

@@ -1319,7 +1319,67 @@ public final class LightningTests {
         Check.near(com.hexhaki.piece.haki.StunFall.view(0, 0, -1, 0)[1], 0, 1e-12, "upright: the view as it is");
     }
 
+    /**
+     * A stunned body: a push lifts it a jump at most and never far off the ground, its limbs lie where they fall with nothing held up in the
+     * air, and whatever it did is over: it thinks no more, lets go of a helm and a gun, and its eyes are shut.
+     */
+    static void stunned() {
+        Check.that(com.hexhaki.piece.haki.StunFall.rise(3.0, 0.0) == com.hexhaki.piece.haki.StunFall.RISE
+            && com.hexhaki.piece.haki.StunFall.rise(0.2, 1.0) == 0.2 && com.hexhaki.piece.haki.StunFall.rise(-1.0, 9.0) == -1.0,
+            "a push lifts a stunned body no more than a jump would, and it may always fall");
+        Check.that(com.hexhaki.piece.haki.StunFall.rise(0.4, com.hexhaki.piece.haki.StunFall.HIGH) == 0.0, "and never high");
+        double y = 0.0;
+        double up = 0.0;
+        double top = 0.0;
+        for (int t = 0; t < 200; t++) { // pushed up as hard as can be, tick after tick
+            up = com.hexhaki.piece.haki.StunFall.rise(5.0, y);
+            y += up;
+            top = Math.max(top, y);
+        }
+        Check.that(top < com.hexhaki.piece.haki.StunFall.HIGH + com.hexhaki.piece.haki.StunFall.RISE, "no stun sends a body up into the sky: " + top);
+        for (long seed = 0; seed < 300; seed++) {
+            for (double aside = -1.0; aside <= 1.0; aside += 0.25) {
+                float[][] p = com.hexhaki.piece.haki.StunFall.limp(seed, 1.0, aside);
+                Check.that(p.length == 8 && p[0][7] == 0.0F && p[1][7] == 0.0F, "the body and the head are the fall's own");
+                for (int part = 2; part < 6; part++) {
+                    double out = part % 2 == 0 ? p[part][5] : -p[part][5];
+                    Check.that(p[part][7] == 1.0F && Float.isFinite(p[part][3]) && out > -4.0 && out < 70.0, "its limbs lie where they fall");
+                    boolean under = (part % 2 == 0) == (aside > 0.0);
+                    Check.that(Math.abs(aside) < 1.0 || under || out <= 0.5, "on its side, nothing of it stands up in the air");
+                }
+            }
+            Check.that(com.hexhaki.piece.haki.StunFall.limp(seed, 0.0, 0.0)[2][7] == 0.0F, "on its feet, its limbs are its own");
+        }
+        try {
+            java.nio.file.Path src = java.nio.file.Path.of("src/main/java/com/hexhaki/piece");
+            String falls = java.nio.file.Files.readString(src.resolve("server/HakiFalls.java"));
+            for (String ends : new String[] {"body.m_8127_();", "body.m_5810_();", "Clashes.stop(body, now, false);", "CombatActions.cut(player);",
+                "SwordServer.felled(player, now);", "fighter.felled(now);"}) {
+                Check.that(falls.contains(ends), "going down ends whatever it did: " + ends);
+            }
+            Check.that(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/hexpiece.mixins.json")).contains("\"MobMixin\"")
+                && java.nio.file.Files.readString(src.resolve("mixin/MobMixin.java")).contains("HakiFalls.still("), "a mob that is down does not think");
+            Check.that(java.nio.file.Files.readString(java.nio.file.Path.of("patch/PiecePatch.java")).contains("\"forcedConquerorStun\""),
+                "the stun no longer stops a body dead every tick");
+            for (String seen : new String[] {"SeaFighterRenderer", "CivilianRenderer", "ChildRenderer"}) {
+                String drawn = java.nio.file.Files.readString(src.resolve("client/npc/" + seen + ".java"));
+                Check.that(drawn.contains("Tumbles.out(") && drawn.contains("Tumbles.limp("), seen + ": its eyes shut, its limbs limp");
+            }
+            String ship = java.nio.file.Files.readString(src.resolve("fleet/FleetShip.java"));
+            Check.that(ship.split("HakiFalls\\.helpless\\(", -1).length - 1 >= 6, "nobody who is down steers, mans or fires a ship");
+            // a clash is between its two alone
+            String warlord = java.nio.file.Files.readString(src.resolve("npc/Warlord.java"));
+            Check.that(warlord.indexOf("WarlordHaki.tick(this") < warlord.indexOf("Dreadfall.watch(this"), "no star is called in a clash");
+            Check.that(java.nio.file.Files.readString(src.resolve("server/Dreadfall.java")).contains("!ConquerorClash.busy(p)")
+                && java.nio.file.Files.readString(src.resolve("npc/SeaFighter.java")).contains("ConquerorClash.busy(this.foe)"),
+                "nobody else touches the two of a clash");
+        } catch (java.io.IOException unread) {
+            throw new IllegalStateException(unread);
+        }
+    }
+
     static void stunFall() {
+        stunned();
         com.hexhaki.piece.haki.StunFall.Frame start = com.hexhaki.piece.haki.StunFall.at(0, 40, 1L);
         Check.that(start.angle() == 0 && start.slide() == 0, "upright the instant the stun lands");
         double last = -1;

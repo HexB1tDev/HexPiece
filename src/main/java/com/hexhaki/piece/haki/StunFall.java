@@ -22,8 +22,8 @@ package com.hexhaki.piece.haki;
  * (the "look up weird"), and played a player its knockdown animations. Now every body goes over the same way, whatever its model: the
  * whole of it tips over from its feet away from the Haki user ({@link #direction}: mostly straight away, now and then to one side),
  * falling faster as it goes ({@link #FALL_TICKS}) and sliding back a little ({@link #SLIDE}), thumps down nearly flat ({@link #LIE}) with
- * a small bounce, lies there while it is stunned (at least {@link #MIN_DOWN} ticks: {@link #down}) with its head lolled to one side and
- * the odd twitch, then gets back up ({@link #GETUP_TICKS}).
+ * a small bounce, lies there while it is stunned (at least {@link #MIN_DOWN} ticks: {@link #down}) with its head lolled to one side, its
+ * limbs as they fell ({@link #limp}) and its eyes shut, still, then gets back up ({@link #GETUP_TICKS}).
  */
 public final class StunFall {
     /** How long the fall takes, the bounce after it, getting up (ticks). */
@@ -36,12 +36,56 @@ public final class StunFall {
     public static final double LIE = Math.toRadians(84.0);
     public static final double BOUNCE = 0.16;
     public static final double SLIDE = 0.25;
-    /** How far its head lolls to one side lying there (radians), how far a twitch moves it (radians). */
+    /** How far its head lolls to one side lying there (radians). */
     public static final double HEAD_LOLL = 0.5;
-    public static final double TWITCH = 0.05;
     /** Most falls go this far either side of straight away from the Haki user (degrees); one in {@link #SIDEWAYS_ONE_IN} goes to a side. */
     public static final double SPREAD = 35.0;
     public static final int SIDEWAYS_ONE_IN = 4;
+
+    /** How fast a push may lift a body that lies stunned (blocks a tick: about a jump), and how high over where it last lay (blocks). */
+    public static final double RISE = 0.42;
+    public static final double HIGH = 2.5;
+    /** How fast a stunned body that nothing pulls down sinks (blocks a tick). */
+    public static final double SINK = 0.08;
+
+    /** What a stunned body keeps of a push {@code up} (blocks a tick), {@code over} blocks above where it last lay. */
+    public static double rise(double up, double over) {
+        return over >= HIGH ? Math.min(up, 0.0) : Math.min(up, RISE);
+    }
+
+    /**
+     * The limbs of a body that lies stunned, {@code flat} (0 upright to 1 lying) down: nothing holds them, so on its back or its face the
+     * arms fall out from its sides and the legs apart; on a side ({@code aside}: 1 its right, -1 its left, 0 neither) nothing stays up in
+     * the air: they drop before it. No two bodies lie quite the same ({@code seed}). As the people's clips have it
+     * (client/npc/StylePoser): a row for the body, the head, the right arm, the left arm, the right leg, the left leg, the hand and the
+     * scabbard; x, y, z, pitch, yaw, roll, bend (degrees) and how much of it shows. The body and the head are the fall's own.
+     */
+    public static float[][] limp(long seed, double flat, double aside) {
+        float[][] p = new float[8][8];
+        float shows = (float) Math.max(0.0, Math.min(1.0, flat));
+        double on = Math.min(1.0, Math.abs(aside));
+        on *= on;
+        for (int part = 2; part < 6; part++) {
+            boolean arm = part < 4;
+            boolean under = (part % 2 == 0) == (aside > 0.0);
+            double out = arm ? 34.0 + 34.0 * draw(seed, part) : 5.0 + 11.0 * draw(seed, part);
+            double pitch = (arm ? -4.0 : -3.0) + (arm ? 10.0 : 8.0) * (draw(seed, part + 8) - 0.5);
+            double before = arm ? under ? -62.0 - 24.0 * draw(seed, part + 4) : -24.0 - 22.0 * draw(seed, part + 4)
+                : under ? 4.0 : -12.0 - 14.0 * draw(seed, part + 4);
+            out += ((arm ? under ? 4.0 : -3.0 : 0.0) - out) * on;
+            p[part][3] = (float) (pitch + (before - pitch) * on);
+            p[part][5] = (float) (part % 2 == 0 ? out : -out);
+            p[part][7] = shows;
+        }
+        return p;
+    }
+
+    /** One of {@code seed}'s draws (0 to 1). */
+    private static double draw(long seed, int which) {
+        long h = (seed + which * 0x9E3779B97F4A7C15L) * 0xBF58476D1CE4E5B9L;
+        h ^= h >>> 29;
+        return ((h * 0x94D049BB133111EBL) >>> 40) / (double) (1L << 24);
+    }
 
     /** One moment of a fall: how far over (radians), how far slid back (blocks), the head's loll (radians, + to the right), how flat. */
     public record Frame(double angle, double slide, double head, double flat) {
@@ -75,7 +119,7 @@ public final class StunFall {
         return new double[] {Math.cos(a), Math.sin(a)};
     }
 
-    /** {@code t} ticks after the stun landed, the body down for {@code down} ticks, {@code seed} its own (which way the head lolls, twitches). */
+    /** {@code t} ticks after the stun landed, the body down for {@code down} ticks, {@code seed} its own (which way the head lolls). */
     public static Frame at(double t, int down, long seed) {
         if (t < 0.0 || over(t, down)) {
             return Frame.NONE;
@@ -94,7 +138,7 @@ public final class StunFall {
             angle = LIE - BOUNCE * Math.sin(Math.PI * s) * (1.0 - s);
             slide = SLIDE;
         } else {
-            angle = LIE + twitch(t, seed);
+            angle = LIE; // out cold: it lies still
             slide = SLIDE;
         }
         double up = t > down ? smooth((t - down) / GETUP_TICKS) : 0.0;
@@ -151,14 +195,6 @@ public final class StunFall {
     /** True once it is back on its feet. */
     public static boolean over(double t, int down) {
         return t >= down + GETUP_TICKS;
-    }
-
-    /** A twitch now and then while it lies there: a short jerk every 14 to 22 ticks, its own. */
-    static double twitch(double t, long seed) {
-        double every = 14.0 + (Math.floorMod(seed >> 3, 9L));
-        double phase = Math.floorMod(seed >> 7, 13L);
-        double local = (t + phase) % every;
-        return local < 3.0 ? TWITCH * Math.sin(Math.PI * local / 3.0) : 0.0;
     }
 
     static double smooth(double t) {

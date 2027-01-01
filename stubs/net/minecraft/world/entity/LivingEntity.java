@@ -67,6 +67,7 @@ public abstract class LivingEntity extends Entity {
     /** zza (4.9.5: a helmsman's ahead and astern keys) */ public float f_20902_;
     /** getBedOrientation (5.0.1: Forge's says UP where no bed block is) */ public net.minecraft.core.Direction m_21259_() { throw new UnsupportedOperationException(); }
     /** broadcastBreakEvent(hand) (5.4.3: the crate spear breaks) */ public void m_21190_(net.minecraft.world.InteractionHand hand) { throw new UnsupportedOperationException(); }
+    /** setJumping */ public void m_6862_(boolean jumping) { throw new UnsupportedOperationException(); }
     /** stopUsingItem (6.9.2) */ public void m_5810_() { throw new UnsupportedOperationException(); }
     /** take(item, count) (7.0.7: a pouch flies to who takes it) */ public void m_7938_(Entity item, int count) { throw new UnsupportedOperationException(); }
     /** getActiveEffects (1.3.7: a clean towel) */ public java.util.Collection<net.minecraft.world.effect.MobEffectInstance> m_21220_() { throw new UnsupportedOperationException(); }

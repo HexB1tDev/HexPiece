@@ -43,6 +43,9 @@ public final class Dreadfall {
     private static final Map<UUID, Long> NEXT = WorldMemory.of(new HashMap<>());
     private static final List<Star> FALLING = WorldMemory.of(new ArrayList<>());
 
+    /** The least time between a clash of its caller's and its next stars (ticks). */
+    private static final long AFTER_CLASH = 80L;
+
     private record Star(LivingEntity by, ServerLevel level, Vec3 at, long lands, double radius, float damage) {
     }
 
@@ -59,6 +62,10 @@ public final class Dreadfall {
         Long next = NEXT.get(by.m_20148_());
         if (next == null || next - now > every) {
             NEXT.put(by.m_20148_(), now + every); // its first come a while after the fight begins (or the clock was set back)
+            return;
+        }
+        if (ConquerorClash.busy(by)) {
+            NEXT.put(by.m_20148_(), Math.max(next, now + AFTER_CLASH)); // none while its own will is against another's, nor right after
             return;
         }
         if (now < next) {
@@ -85,8 +92,9 @@ public final class Dreadfall {
         }
     }
 
+    /** Whether a star may come down on {@code p}: at the game, and in no clash (nobody's blow reaches the two of a clash). */
     private static boolean fights(ServerPlayer p) {
-        return p.m_6084_() && !p.m_7500_() && !p.m_5833_();
+        return p.m_6084_() && !p.m_7500_() && !p.m_5833_() && !ConquerorClash.busy(p);
     }
 
     /** Where a star comes down (x, z) from {@code p}: the ground there, or the height they stand at (a deck, the sea). */

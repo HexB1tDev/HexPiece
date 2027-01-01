@@ -159,7 +159,7 @@ public final class GunServer {
         Hold hold = HOLDS.get(player.m_20148_());
         if (hold == null || hold.gun < 0
             || !(hold.anim == GunAnims.HOLD || hold.anim == GunAnims.RAISED || hold.anim == GunAnims.DRAW)
-            || GunItem.of(player.m_21205_()) == null || player.m_5833_() || !player.m_6084_()) {
+            || GunItem.of(player.m_21205_()) == null || player.m_5833_() || !player.m_6084_() || HakiFalls.helpless(player)) {
             return;
         }
         if (!armed(player)) {

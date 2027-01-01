@@ -223,6 +223,7 @@ public final class BlockadeServer {
             s.beat(at[0], at[1], at[2], at[3]);
             ring.ships.add(s);
             ring.tries = 0;
+            SeaShipsServer.makeRoom(level, x, z);
         }
     }
 

@@ -228,7 +228,7 @@ public final class FleetServer {
 
     /** A player's word to a ship: take a station, fire her gun, let go or weigh the anchor. */
     public static void act(ServerPlayer p, C2SFleet m) {
-        if (!p.m_6084_() || p.m_5833_()) {
+        if (!p.m_6084_() || p.m_5833_() || com.hexhaki.piece.server.HakiFalls.helpless(p)) {
             return;
         }
         // 5.3.8: the sea's own ship (FleetShip.natural): no chest, bed, gun to load, mending, helm or gun for a player; a seat is a seat
@@ -701,7 +701,7 @@ public final class FleetServer {
         }
         long now = level.m_46467_();
         for (FleetShip ship : new ArrayList<>(ships)) {
-            if (!ship.ready() || ship.m_213877_() || (ship.wreck && now % 20 != 0)) {
+            if (!ship.ready() || ship.m_213877_() || (ship.wreck && now % 20 != 0 && !ship.settling())) {
                 continue; // a wreck lies still: told now and then
             }
             FleetPlayback.State state = state(ship, now);

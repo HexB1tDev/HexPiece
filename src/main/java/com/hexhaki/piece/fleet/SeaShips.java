@@ -40,7 +40,7 @@ public final class SeaShips {
      * meets more of them, the hotter the more.
      */
     public static final double BASE_CHANCE = 0.05;
-    public static final double HEAT_CHANCE = 0.05;
+    public static final double HEAT_CHANCE = 0.03;
     public static final double MOST_CHANCE = 0.5;
     /** 5.5.1: out of sight of land, the chance is this share of it. */
     public static final double OPEN_SEA = 0.6;
@@ -98,8 +98,11 @@ public final class SeaShips {
     /** A new ship comes up this far from the player (blocks, level): far enough to be seen coming, near enough to be met. */
     public static final double NEAR = 72.0;
     public static final double FAR = 112.0;
-    /** The sea's ships within {@link #AROUND} of a player: at most {@link #MOST_AROUND}; in a whole level at most {@link #MOST}. */
-    public static final double AROUND = 192.0;
+    /**
+     * The sea's ships within {@link #AROUND} of a player, whatever sent them, past which none comes of its own: {@link #MOST_AROUND}; in a
+     * whole level at most {@link #MOST}. As far as a ship is seen: one on the horizon counts.
+     */
+    public static final double AROUND = 288.0;
     public static final int MOST_AROUND = 2;
     public static final int MOST = 16;
     /** Never within this of the world's spawn (its harbour is for the players' own ships). */
@@ -124,6 +127,37 @@ public final class SeaShips {
     public static boolean gone(int alone) {
         return alone >= GONE_AFTER;
     }
+
+    /**
+     * No ship stays for good: one with nothing to do here (no foe, no errand) for {@link #STAYS} ticks, and one whose errand is over at
+     * once, stands out to sea, away from whoever is nearest, and is off the sea {@link #LEFT} blocks from everybody with nobody looking.
+     */
+    public static final int STAYS = 4800;
+    public static final double LEFT = 104.0;
+    /** One shut in by the land, {@link #LINGERS} ticks on her way out and still not off: {@link #LEFT_SHUT} blocks are enough. */
+    public static final int LINGERS = 2400;
+    public static final double LEFT_SHUT = 40.0;
+    /**
+     * The world moves a ship only so far from the players, and a ship that has sailed past that lies there as if at anchor, in sight, for
+     * as long as they stay: {@link #FROZEN} ticks without having moved she is gone as soon as nobody looks, after {@link #FROZEN_SEEN}
+     * whoever looks.
+     */
+    public static final int FROZEN = 100;
+    public static final int FROZEN_SEEN = 600;
+
+    /**
+     * Whether one of the sea's own ships is taken off the sea now: {@code off} blocks from the nearest player, {@code still} ticks since
+     * the world last moved her, {@code seen}: somebody has her in view, {@code leaving}: for how many ticks she has been on her way out
+     * (below 0: she is not).
+     */
+    public static boolean over(double off, int still, boolean seen, int leaving) {
+        return still >= FROZEN_SEEN || !seen && (still >= FROZEN || leaving >= 0 && off >= (leaving < LINGERS ? LEFT : LEFT_SHUT));
+    }
+
+    /** How long a wreck of the sea's own lies on the sea floor, and how long it takes to go down into it (ticks), how fast (blocks a tick). */
+    public static final int WRECK_LIES = 1200;
+    public static final int WRECK_GOES = 260;
+    public static final double WRECK_DIVES = 0.12;
 
     // ------------------------------------------------------------------------------------------------------------ which ship
 

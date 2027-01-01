@@ -274,11 +274,11 @@ public class Warlord extends PathfinderMob implements com.hexhaki.piece.boss.Vas
             this.wait(level, now);
             return;
         }
+        if (com.hexhaki.piece.server.WarlordHaki.tick(this, level, now)) {
+            return; // (and no star is called while it has him: a clash is his will against theirs alone)
+        }
         if (this.act() != RISING && PathPace.beat(now, this, 20)) {
             com.hexhaki.piece.server.Dreadfall.watch(this, this.dread(), level, WarlordRules.LEASH);
-        }
-        if (com.hexhaki.piece.server.WarlordHaki.tick(this, level, now)) {
-            return;
         }
         if (this.act() == RISING) {
             this.m_21573_().m_26573_();
@@ -314,6 +314,10 @@ public class Warlord extends PathfinderMob implements com.hexhaki.piece.boss.Vas
         if (!this.turned && this.m_21223_() < this.m_21233_() * WarlordRules.TURN) {
             this.turned = true;
             this.begin(this.who().turning(), now);
+            return;
+        }
+        if (com.hexhaki.piece.server.ConquerorClash.busy(this.foe)) {
+            this.m_21573_().m_26573_(); // his foe's will is against another's: he waits for the end of it
             return;
         }
         double distance = this.away(this.foe);
@@ -415,7 +419,7 @@ public class Warlord extends PathfinderMob implements com.hexhaki.piece.boss.Vas
             return false;
         }
         if (who instanceof Player p) {
-            return !p.m_7500_() && !p.m_5833_();
+            return !p.m_7500_() && !p.m_5833_() && !com.hexhaki.piece.server.ConquerorClash.busy(p); // (a clash is between its two alone)
         }
         return who == this.foe || this.hurtBy.contains(who.m_20148_()) || who instanceof SeaFighter f && f.foeNow() == this;
     }

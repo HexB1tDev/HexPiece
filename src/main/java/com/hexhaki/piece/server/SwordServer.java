@@ -1433,6 +1433,19 @@ public final class SwordServer {
     /** 2.3.6: a body's half width and the sweep's radius: how far past the blade's own reach a body is still cut. */
     static final double BODY_EDGE = SwordRules.RADIUS + 0.3;
 
+    /** {@code player} goes down stunned: the slash they were charging is given up with their blow. */
+    static void felled(ServerPlayer player, long now) {
+        State state = STATES.get(player.m_20148_());
+        if (state == null || state.chargeStart < 0 && !state.drawCharge) {
+            return;
+        }
+        state.chargeStart = -1;
+        state.drawCharge = false;
+        dropIai(state);
+        state.idleSince = now;
+        sync(player, state);
+    }
+
     /**
      * 2.3.6: {@code player}'s cut stopped by a clash ({@code Clashes}): the move, the charged cut or the quick draw dropped where it is;
      * {@code recoil}: knocked back (the recoil plays), else simply dropped.

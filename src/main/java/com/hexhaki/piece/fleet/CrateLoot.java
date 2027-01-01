@@ -145,13 +145,17 @@ public final class CrateLoot {
     private CrateLoot() {
     }
 
-    /** How many crates a sunk ship of {@code tier} (1 starter, 2 medium, 3 flagship) leaves. */
+    /** In a hundred sunk ships of each tier (1 starter, 2 medium, 3 flagship): how many leave one crate at least, two at least, three. */
+    private static final int[][] LEAVES = {{45, 5, 0}, {60, 15, 0}, {80, 40, 15}};
+
+    /** How many crates a sunk ship of {@code tier} leaves: often none, the bigger she is the likelier one, or more. */
     public static int crates(int tier, IntUnaryOperator rand) {
-        return switch (Math.max(1, Math.min(3, tier))) {
-            case 1 -> 2;
-            case 2 -> 3;
-            default -> 4 + rand.applyAsInt(2);
-        };
+        int roll = rand.applyAsInt(100);
+        int n = 0;
+        for (int least : LEAVES[Math.max(1, Math.min(3, tier)) - 1]) {
+            n += roll < least ? 1 : 0;
+        }
+        return n;
     }
 
     /**

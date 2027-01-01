@@ -1425,6 +1425,8 @@ public final class WorldEvents {
                 ship.adrift = false;
                 if (role != MERCHANT && role != TARGET) {
                     ship.vanish(level);
+                } else {
+                    ship.leave(); // (the merchant fleet's and a saved ship sail off)
                 }
             } else if (body != null && body.m_6084_()) {
                 if (body instanceof SeaBeast beast) {

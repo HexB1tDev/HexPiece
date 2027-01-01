@@ -2673,6 +2673,17 @@ public final class FleetTests {
         Check.that(designs.size() - pirateDesigns == 2, "sea ships: the Marines' one emblem, blue on white or white on blue ("
             + (designs.size() - pirateDesigns) + ")");
         Check.that(!SeaShips.gone(SeaShips.GONE_AFTER - 1) && SeaShips.gone(SeaShips.GONE_AFTER), "sea ships: she goes after GONE_AFTER ticks alone");
+        // done here she leaves once she is off and nobody looks; frozen where the world moves nothing, she goes, in the end whoever looks
+        Check.that(!SeaShips.over(SeaShips.LEFT - 1.0, 0, false, 0) && SeaShips.over(SeaShips.LEFT, 0, false, 0)
+            && !SeaShips.over(SeaShips.LEFT, 0, true, 9000) && !SeaShips.over(500.0, 0, false, -1), "sea ships: out of sight before she goes");
+        Check.that(!SeaShips.over(SeaShips.LEFT_SHUT, 0, false, SeaShips.LINGERS - 1) && SeaShips.over(SeaShips.LEFT_SHUT, 0, false, SeaShips.LINGERS)
+            && !SeaShips.over(SeaShips.LEFT_SHUT - 1.0, 0, false, 9000), "sea ships: one shut in a bay goes as well, never from under anybody");
+        Check.that(!SeaShips.over(200.0, SeaShips.FROZEN - 20, false, -1) && SeaShips.over(200.0, SeaShips.FROZEN, false, -1)
+            && !SeaShips.over(200.0, SeaShips.FROZEN, true, -1) && SeaShips.over(200.0, SeaShips.FROZEN_SEEN, true, -1),
+            "sea ships: none lies frozen on the horizon");
+        Check.that(SeaShips.AROUND >= 256.0 && SeaShips.MOST_AROUND <= 2 && SeaShips.STAYS <= 6000 && SeaShips.LEFT < 128.0,
+            "sea ships: one on the horizon counts, and none stays for good");
+        Check.that(SeaShips.WRECK_LIES <= 2400 && SeaShips.WRECK_GOES * SeaShips.WRECK_DIVES > 24.0, "sea ships: a wreck goes down into the floor, masts and all");
         Check.that(SeaShips.FAR + 64.0 <= SeaShips.GONE && SeaShips.NEAR < SeaShips.FAR && SeaShips.GONE_AFTER >= 600,
             "sea ships: she comes up well inside her going, and goes only after half a minute alone");
         Check.that(SeaShips.MOST_AROUND >= 1 && SeaShips.MOST >= SeaShips.MOST_AROUND && SeaShips.HOME > SeaShips.FAR,
@@ -4924,14 +4935,19 @@ public final class FleetTests {
     static void crates() throws Exception {
         java.util.Random random = new java.util.Random(543);
         java.util.function.IntUnaryOperator rand = bound -> random.nextInt(bound);
-        // her chests: a starter 2, a medium hull 3, a flagship 4 or 5
-        java.util.Set<Integer> flagship = new java.util.TreeSet<>();
-        for (int i = 0; i < 200; i++) {
-            Check.that(com.hexhaki.piece.fleet.CrateLoot.crates(1, rand) == 2 && com.hexhaki.piece.fleet.CrateLoot.crates(2, rand) == 3,
-                "crates: a starter leaves 2, a medium hull 3");
-            flagship.add(com.hexhaki.piece.fleet.CrateLoot.crates(3, rand));
+        // her chests: none as often as not from a starter, the likelier one, or more, the bigger she is, never a sure thing
+        double some = 0.0;
+        for (int tier = 1; tier <= 3; tier++) {
+            int[] left = new int[6];
+            for (int i = 0; i < 100_000; i++) {
+                left[com.hexhaki.piece.fleet.CrateLoot.crates(tier, rand)]++;
+            }
+            double any = 1.0 - left[0] / 100_000.0;
+            Check.that(any > some && any < 0.85 && left[4] == 0 && left[5] == 0 && (tier == 3 || left[3] == 0),
+                "crates: a tier " + tier + " hull leaves " + java.util.Arrays.toString(left));
+            Check.that(tier > 1 || any > 0.3 && any < 0.55, "crates: a starter's is about even (" + any + ")");
+            some = any;
         }
-        Check.that(flagship.equals(java.util.Set.of(4, 5)), "crates: a flagship leaves 4 or 5 (" + flagship + ")");
         cargo(rand);
         // placed, a chest's stacks are spread over its 27 slots, never two in one
         for (int n = 1; n <= 27; n++) {
