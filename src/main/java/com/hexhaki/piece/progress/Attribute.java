@@ -22,7 +22,7 @@ public enum Attribute {
     VITALITY("Vitality", 0xFFD8443C, "Maximum health."),
     EXPERTISE("Expertise", 0xFF3FA7A0, "Cooking, fishing, ship repair speed and efficiency."),
     ARMAMENT("Armament", 0xFF8A6AE0, "The black coat burns less Energy, Ryou with it. Its Legend ranks make it hit harder and hold more."),
-    VISUAL("Visual", 0xFF2C8BC8, "More blows slipped, and less Energy burnt while it is on. Its Legend ranks are for show."),
+    VISUAL("Visual", 0xFF2C8BC8, "Sees further ahead, slips more blows and burns less Energy while it is on. Its Legend ranks are for show."),
     CONQUEROR("Conqueror", 0xFFB01E2E, "The release and the gust reach further. Its Legend ranks go on, hold longer and weigh more in a clash of wills.");
 
     /** The Masteries tab's, and the Haki tab's. */

@@ -71,4 +71,6 @@ public abstract class LivingEntity extends Entity {
     /** take(item, count) (7.0.7: a pouch flies to who takes it) */ public void m_7938_(Entity item, int count) { throw new UnsupportedOperationException(); }
     /** getActiveEffects (1.3.7: a clean towel) */ public java.util.Collection<net.minecraft.world.effect.MobEffectInstance> m_21220_() { throw new UnsupportedOperationException(); }
     /** getLastHurtByMobTimestamp (1.3.7: nobody is hauled out of a fight) */ public int m_21213_() { throw new UnsupportedOperationException(); }
+    /** getTicksUsingItem */ public int m_21252_() { throw new UnsupportedOperationException(); }
+    /** getUseItem */ public net.minecraft.world.item.ItemStack m_21211_() { throw new UnsupportedOperationException(); }
 }

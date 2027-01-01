@@ -13,9 +13,21 @@ raises the plain coat, and holding J raises Ryou over it.
 
 ## Visual Haki
 
-**Visual (Observation) Haki** senses enemies and gets you out of the way of what comes at you. A tap of `H` turns it on, another turns it
-off. A bullet or an arrow makes only the part it would have hit move: the head tilts, a shoulder turns, a leg lifts. A blow sends you
-flipping, spinning or sliding clear of it. Later, **Future Sight** sees even further ahead.
+**Visual (Observation) Haki** sees what is about to happen, and gets you out of the way of what comes at you. A tap of `H` turns it on,
+another turns it off.
+
+- **When a blow lands.** A ring closes round whoever is about to strike you, and shuts at the moment the blow lands. Red: it will hit you
+  where you stand. Pale: you are out of its reach. A broken ring is a shot held back, with no telling when it comes.
+- **Where it comes from.** A blow from outside your view draws an arc round the crosshair, on the side it comes from, with a soft sound.
+  An arrow, a bullet or a cannonball in the air shows the line it will fly.
+- **Where they are going.** A pale blue image stands where an enemy is about to be.
+
+It sees only what your eyes could: nobody is ever shown through a wall. Every point of Visual Haki sees further ahead, further away and
+more enemies at once: from half a second at 14 blocks to over a second at 32. Later, **Future Sight** sees close to two seconds ahead,
+at 42 blocks.
+
+And it dodges by itself. A bullet or an arrow makes only the part it would have hit move: the head tilts, a shoulder turns, a leg lifts.
+A blow sends you flipping, spinning or sliding clear of it.
 
 ## Energy
 

@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
  * whoever it passes), flinching (hurt) and, beaten, sinking back (repelled). It writhes all the while (boss/BossMotion) and keeps
  * turning to its mark. Its own health bar on the HUD.
  */
-public final class KrakenTentacle extends LegendBoss {
+public final class KrakenTentacle extends LegendBoss implements com.hexhaki.piece.haki.Strike.Thrower {
     static final String[] CLIPS = {"emerge", "idle", "slam", "hurt", "repelled", "sweep"};
     /** Where its slam meets the sea in the clip (seconds: its pack's slam, about tick 22), and its tip's bone. */
     public static final double IMPACT = 1.11;
@@ -162,6 +162,23 @@ public final class KrakenTentacle extends LegendBoss {
             this.play("slam");
         }
         this.nextSlam = this.f_19797_ + this.rest(BossRules.SLAM_EVERY + this.m_217043_().m_188503_(40));
+    }
+
+    @Override
+    public boolean after(net.minecraft.world.entity.LivingEntity who) {
+        return !this.quiet();
+    }
+
+    /** Its slam coming down, or its sweep coming round (Visual Haki sees it coming). */
+    @Override
+    public com.hexhaki.piece.haki.Strike next(net.minecraft.world.entity.LivingEntity at, long now, double closing) {
+        double t = this.clipSeconds(0.0F);
+        return switch (this.clip()) {
+            case "slam" -> this.landed ? null : coming(now, IMPACT - t, BossRules.SWEEP_REACH, false);
+            case "sweep" -> t > com.hexhaki.piece.boss.BossMotion.SWEEP_TO ? null
+                : coming(now, com.hexhaki.piece.boss.BossMotion.SWEEP_FROM - t, BossRules.SWEEP_REACH, false);
+            default -> null;
+        };
     }
 
     void face(Vec3 at, float most) {

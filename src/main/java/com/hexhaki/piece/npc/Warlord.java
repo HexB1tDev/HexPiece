@@ -49,7 +49,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>He is never saved: the server sets him in his place again as someone comes.
  */
-public class Warlord extends PathfinderMob implements com.hexhaki.piece.boss.Vast {
+public class Warlord extends PathfinderMob implements com.hexhaki.piece.boss.Vast, com.hexhaki.piece.haki.Strike.Thrower {
     static final EntityDataAccessor<Integer> WHO = SynchedEntityData.m_135353_(Warlord.class, EntityDataSerializers.f_135028_);
     /** What his body does ({@link #CALM}, {@link #RISING}, {@link #STANDING}, or an act's place), and the game tick it began. */
     static final EntityDataAccessor<Integer> ACT = SynchedEntityData.m_135353_(Warlord.class, EntityDataSerializers.f_135028_);
@@ -502,6 +502,45 @@ public class Warlord extends PathfinderMob implements com.hexhaki.piece.boss.Vas
         if (act.shout() != null) {
             com.hexhaki.piece.server.Bubbles.say(this, act.shout());
         }
+    }
+
+    @Override
+    public boolean after(LivingEntity who) {
+        return this.fighting() && this.act() != BROKEN && this.act() != FALLING && this.hurts(who);
+    }
+
+    /** The next blow of the act he is in the middle of (Visual Haki sees it coming). */
+    @Override
+    public com.hexhaki.piece.haki.Strike next(LivingEntity at, long now, double closing) {
+        if (this.act() < 0 || !this.hurts(at)) {
+            return null;
+        }
+        double distance = Math.sqrt(at.m_20280_(this));
+        double t = this.actTicks(0.0F);
+        double base = 0.0;
+        for (WarlordRules.Stroke s : this.who().acts().get(this.act()).strokes()) {
+            for (WarlordRules.Blow b : s.blows()) {
+                double reach = WarlordRules.reach(this.who(), s, b);
+                // a leap strikes as it comes down, a blade as it meets whoever stands before him, a falling star once it is down; anything
+                // else from its first moment on
+                double from = base + s.when(b.hit() == WarlordRules.Hit.LEAP ? b.to() : b.at());
+                if (b.hit() == WarlordRules.Hit.BLADE) {
+                    double[] swings = com.hexhaki.piece.server.WarlordMoves.swings(this.who(), s, b);
+                    from = base + s.when(b.at() + swings[2]);
+                    reach = distance < swings[0] ? 0.01 : swings[1]; // under a giant's blade: it comes, and passes over
+                } else if (b.hit() == WarlordRules.Hit.METEORS) {
+                    from += WarlordRules.FALL;
+                }
+                if (reach > 0.0 && Math.max(from, base + s.when(b.to())) >= t) {
+                    boolean flies = b.hit() == WarlordRules.Hit.SLASH || b.hit() == WarlordRules.Hit.BALL || b.hit() == WarlordRules.Hit.BEAM;
+                    double way = b.hit() == WarlordRules.Hit.SLASH ? distance / (WarlordRules.FLIGHT + b.size() * 0.05)
+                        : b.hit() == WarlordRules.Hit.BALL ? distance / com.hexhaki.piece.server.WarlordMoves.THROWN : 0.0;
+                    return new com.hexhaki.piece.haki.Strike(now + (long) Math.ceil(Math.max(0.0, from - t) + way), reach, flies);
+                }
+            }
+            base += s.ticks();
+        }
+        return null;
     }
 
     private void perform(ServerLevel level, long now) {

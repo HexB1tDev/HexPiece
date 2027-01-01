@@ -118,8 +118,9 @@ public final class PieceNetwork {
      * 133 (2.2.6): the named treasure worn (S2CProfile.trove).
      * 136 (2.4.1): the quest boards (S2CBoard 128; S2CQuests: what waits at a board, the nearest one), a vault's clock (S2CVault.CLOCK).
      * 137 (2.4.3): whether a quest board opens or is only read anew (S2CBoard).
-     * 138 (2.4.6): a new item, the guns' bullets (gun/BulletItem). */
-    private static final String PROTOCOL = "138";
+     * 138 (2.4.6): a new item, the guns' bullets (gun/BulletItem).
+     * 139 (2.5.2): what Visual Haki sees ahead (S2CPerceive: blows on their way, where foes will stand, shots in the air). */
+    private static final String PROTOCOL = "139";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -190,7 +191,7 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(45, S2CLock.class, S2CLock::encode, S2CLock::decode, S2CLock::handle);
         // 4.7.2: an NPC's words in a speech bubble for everyone near (client/npc/Bubbles)
         CHANNEL.registerMessage(46, S2CBubble.class, S2CBubble::encode, S2CBubble::decode, S2CBubble::handle);
-        // the Observation rework: J held (server/ObservationServer), the tiny flames (client/haki/ObservationFlames)
+        // Visual Haki: its key (server/ObservationServer), what it sees ahead (server/Foreseer, client/haki/Foreseen)
         CHANNEL.registerMessage(47, C2SObservation.class, C2SObservation::encode, C2SObservation::decode, power(C2SObservation::handle));
         CHANNEL.registerMessage(48, S2CPerceive.class, S2CPerceive::encode, S2CPerceive::decode, S2CPerceive::handle);
         // 4.9.5: the fleet (fleet/FleetShip, fleet/FleetServer, client/fleet/FleetClient)

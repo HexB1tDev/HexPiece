@@ -18,6 +18,11 @@ public abstract class EntityRenderersEvent extends net.minecraftforge.eventbus.a
             throw new UnsupportedOperationException();
         }
 
+        public <T extends net.minecraft.world.entity.LivingEntity, R extends net.minecraft.client.renderer.entity.LivingEntityRenderer<T,
+            ? extends net.minecraft.client.model.EntityModel<T>>> R getRenderer(net.minecraft.world.entity.EntityType<? extends T> entityType) {
+            throw new UnsupportedOperationException();
+        }
+
         public net.minecraft.client.renderer.entity.EntityRendererProvider.Context getContext() { throw new UnsupportedOperationException(); }
     }
 }

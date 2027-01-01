@@ -342,7 +342,7 @@ public final class HakiView {
     /** The symbol of each thing a Haki's points do. */
     static Glyph sign(Attribute a, int k) {
         return switch (a) {
-            case VISUAL -> k == 0 ? Glyph.WIND : Glyph.BOLT;
+            case VISUAL -> k == 0 ? Glyph.EYE : k == 1 ? Glyph.WIND : Glyph.BOLT;
             case CONQUEROR -> k == 0 ? Glyph.RINGS : k == 1 ? Glyph.CLOCK : Glyph.HAKI;
             default -> k == 0 ? Glyph.BOLT : k == 1 ? Glyph.GAUNTLET : Glyph.SHIELD;
         };

@@ -115,6 +115,20 @@ public final class WarlordRules {
         }
     }
 
+    /** How far from him blow {@code b} of stroke {@code s} catches somebody (blocks); 0: it hurts nobody. */
+    public static double reach(Who who, Stroke s, Blow b) {
+        return switch (b.hit()) {
+            case STEP, GUARD -> 0.0;
+            case BLADE -> com.hexhaki.piece.clash.ClashBlows.bladeReach(s.clip(), (int) b.at() - 1, (int) Math.ceil(b.to()), who.blade == null ? 0.0 : who.blade.reach(), 2.6)
+                * who.size + com.hexhaki.piece.sword.SwordRules.RADIUS * who.size + 0.45;
+            case DASH -> b.size() + 2.5 * who.size;
+            case SLASH -> FLIES;
+            case SLAM -> b.size() + 2.5 * who.size;
+            case LEAP, PRESS, METEORS, BALL -> LOST;
+            default -> b.size() + 0.5;
+        };
+    }
+
     /** The colours of what flies from their blades: its glow. */
     static final int GHOST_FIRE = 0x3FA8FF;
     static final int STAR = 0xFFD76A;

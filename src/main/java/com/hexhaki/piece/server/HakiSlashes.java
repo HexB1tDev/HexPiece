@@ -218,6 +218,20 @@ public final class HakiSlashes {
         PieceNetwork.around(slash.owner, message(slash, slash.range));
     }
 
+    /** The slashes in the air that will reach {@code player} (Visual Haki sees them coming: {@link Foreseer}). */
+    static void coming(ServerPlayer player, double range, int ahead, int lag, List<com.hexhaki.piece.network.S2CPerceive.Flight> out) {
+        for (Slash slash : ACTIVE) {
+            if (slash.owner == player || slash.level != player.m_9236_() || slash.travelled >= slash.range || slash.hit.contains(player.m_19879_())) {
+                continue;
+            }
+            Vec3 at = slash.start.m_82549_(slash.dir.m_82490_(slash.travelled)).m_82520_(0.0, slash.centre, 0.0);
+            if (at.m_82554_(player.m_20182_()) <= range) {
+                int left = (int) Math.ceil((slash.range - slash.travelled) / Math.max(0.1, slash.speed));
+                Foreseer.flight(player, 1 << 30 | slash.id, at, slash.dir.m_82490_(slash.speed), 0.0, slash.thick * 0.5 + 0.3, Math.min(ahead, left), lag, out);
+            }
+        }
+    }
+
     /** One tick of a slash; true when it is over. */
     static boolean step(Slash slash, int[] budget) {
         slash.age++;

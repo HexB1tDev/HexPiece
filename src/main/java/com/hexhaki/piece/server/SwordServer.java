@@ -1362,6 +1362,21 @@ public final class SwordServer {
         state.quickLast = player.m_20182_();
     }
 
+    /** When {@code player}'s blow begins to cut (the blow itself is over at {@code lands}): its next cut's first tick. */
+    static long cuts(ServerPlayer player, long now, long lands) {
+        State state = STATES.get(player.m_20148_());
+        if (state == null || state.move == null) {
+            return lands;
+        }
+        int k = slow(state);
+        for (SwordMove.Cut cut : state.move.cuts()) {
+            if (state.moveStart + (long) cut.to() * k >= now) {
+                return Math.max(now, state.moveStart + (long) cut.from() * k);
+            }
+        }
+        return lands;
+    }
+
     /**
      * 2.3.6: the cut {@code player}'s sword has on its way {@code now} ({@code ClashBlows}: a move's cut, the charged cut, the quick
      * draw's run), as a clash sees it; or null. The Haki slash flies off on its own and is not a blow here.

@@ -65,7 +65,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * </ul>
  * The world's count of them: server/SeaBeastServer (the Lord one at a time); alone a minute (no player near) it leaves.
  */
-public class SeaBeast extends PathfinderMob implements GeoAnimatable, com.hexhaki.piece.world.Seas.Born {
+public class SeaBeast extends PathfinderMob implements GeoAnimatable, com.hexhaki.piece.world.Seas.Born, com.hexhaki.piece.haki.Strike.Thrower {
     static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.m_135353_(SeaBeast.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> ACTION_START = SynchedEntityData.m_135353_(SeaBeast.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> MODE = SynchedEntityData.m_135353_(SeaBeast.class, EntityDataSerializers.f_135028_);
@@ -932,6 +932,28 @@ public class SeaBeast extends PathfinderMob implements GeoAnimatable, com.hexhak
                 this.script = FREE;
             }
         }
+    }
+
+    @Override
+    public boolean after(LivingEntity who) {
+        return who != null && this.target == who;
+    }
+
+    /** The strike under way, its jaws (or horns) where they will be at the contact (Visual Haki sees it coming). */
+    @Override
+    public com.hexhaki.piece.haki.Strike next(LivingEntity at, long now, double closing) {
+        if (this.action < 0 || this.action >= BeastPose.ACTIONS.length || this.struck) {
+            return null;
+        }
+        double contact = BeastRules.contact(this.kind, this.action, this.pose.length(BeastPose.ACTIONS[this.action]));
+        if (contact < 0.0) {
+            return null;
+        }
+        Vec3 jaws = mouthAt(this.action, contact);
+        double out = Math.hypot(jaws.f_82479_ - this.m_20185_(), jaws.f_82481_ - this.m_20189_());
+        double dash = this.action == 1 || this.action == 4 ? BeastRules.lungeReach(this.kind) : 0.0;
+        return com.hexhaki.piece.haki.Strike.blow(Math.max(now, this.actionStart + (long) Math.ceil(contact * 20.0)),
+            out + dash + BeastRules.biteReach(this.kind) * (this.action == 2 ? 1.6 : 1.4));
     }
 
     /** The contact: whoever is at its mouth now is bitten (or rammed, or tossed). */

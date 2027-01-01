@@ -42,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
  * breaks to one knee with its heart bare, and then every blow goes in. Its low sweep is jumped, its shocks run along the floor under
  * whoever is in the air, and the columns stand between it and whoever hides from its eyes. Never saved: server/VaultServer sets it in its place.
  */
-public final class Guardian extends PathfinderMob implements com.hexhaki.piece.boss.Vast {
+public final class Guardian extends PathfinderMob implements com.hexhaki.piece.boss.Vast, com.hexhaki.piece.haki.Strike.Thrower {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(Guardian.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.m_135353_(Guardian.class, EntityDataSerializers.f_135028_);
     static final EntityDataAccessor<Integer> SINCE = SynchedEntityData.m_135353_(Guardian.class, EntityDataSerializers.f_135028_);
@@ -311,6 +311,21 @@ public final class Guardian extends PathfinderMob implements com.hexhaki.piece.b
         }
         this.last = can.get(this.m_217043_().m_188503_(can.size()));
         this.begin(this.last);
+    }
+
+    @Override
+    public boolean after(LivingEntity who) {
+        return this.fighting() && this.move() != Move.BROKEN && this.move() != Move.FALLS && this.fair(who);
+    }
+
+    /** The blow of the move it is in the middle of (Visual Haki sees it coming). */
+    @Override
+    public com.hexhaki.piece.haki.Strike next(LivingEntity at, long now, double closing) {
+        Move move = this.move();
+        // what it hurls strikes where it comes down
+        double left = move.strikes + (move == Move.HURL ? com.hexhaki.piece.vault.Colossus.FLIES - 1 : 0) - this.ticks(0.0F);
+        return move.reach <= 0.0 || left < 0.0 ? null
+            : new com.hexhaki.piece.haki.Strike(now + (long) left, move.reach, move == Move.GAZE || move == Move.HURL);
     }
 
     /** The move under way: its face on whom it means until shortly before it strikes, then the blow. */

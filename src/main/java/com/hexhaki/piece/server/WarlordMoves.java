@@ -73,7 +73,7 @@ public final class WarlordMoves {
     static final double ASIDE = 22.0;
 
     /** A cannonball thrown by hand: its speed (blocks a tick), how long it flies (ticks) and its breadth (blocks). */
-    static final double THROWN = 1.7;
+    public static final double THROWN = 1.7;
     static final int FLIGHT = 40;
     static final double ROUND = 0.6;
     private static final List<Ball> THROWS = WorldMemory.of(new ArrayList<>());
@@ -374,6 +374,56 @@ public final class WarlordMoves {
                 }
             }
         }
+    }
+
+    private record Swing(Who who, String clip, Blow blow) {
+    }
+
+    private static final java.util.Map<Swing, double[]> SWINGS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Where a blade's blow strikes whoever stands right before him, in the same sweep as {@link #sweep}: from how near to how far (blocks;
+     * a giant's blade passes over whoever stands at his feet), and how many of the clip's ticks after its beginning it meets them.
+     */
+    public static double[] swings(Who who, WarlordRules.Stroke s, Blow b) {
+        return SWINGS.computeIfAbsent(new Swing(who, s.clip(), b), swing -> {
+            float[] path = BladePaths.of(s.clip());
+            double far = WarlordRules.reach(who, s, b);
+            if (path == null) {
+                return new double[] {0.0, far, 0.0};
+            }
+            double extend = who.blade == null ? 0.0 : who.blade.reach();
+            double k = who.size;
+            double wide = SwordRules.RADIUS * k + 0.15 + 0.3; // and half of whom it strikes
+            int pace = SwordAnims.pace(s.clip());
+            double near = Double.MAX_VALUE;
+            double most = 0.0;
+            double meets = 0.0;
+            int met = 0;
+            for (double d = 0.5; d < far + 1.0; d += 0.25) {
+                for (double c = b.at(); c <= b.to(); c += 0.25) {
+                    if (passes(path, c / pace, extend, k, wide, d)) {
+                        near = Math.min(near, d);
+                        most = d;
+                        meets += c - b.at();
+                        met++;
+                        break;
+                    }
+                }
+            }
+            return met == 0 ? new double[] {0.0, far, 0.0} : new double[] {near <= 1.0 ? 0.0 : near, most, meets / met};
+        });
+    }
+
+    /** Whether the blade at {@code tick} of its path is in a body standing {@code d} blocks right before him. */
+    private static boolean passes(float[] path, double tick, double extend, double k, double wide, double d) {
+        for (int j = 1; j <= 7; j++) {
+            double[] p = SwordServer.blade(path, tick, j / 7.0, extend);
+            if (Math.abs(p[0] * k) < wide && Math.abs(p[2] * k - d) < wide && p[1] * k > -wide && p[1] * k < 1.8 + wide + 1.3 * (k - 1.0)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Everyone he passes on his rush from {@code a} to {@code b}. */

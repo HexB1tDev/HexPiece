@@ -2,4 +2,5 @@
 package net.minecraft.client.renderer.entity;
 
 public interface RenderLayerParent<T extends net.minecraft.world.entity.Entity, M extends net.minecraft.client.model.EntityModel<T>> {
+    /** getTextureLocation */ net.minecraft.resources.ResourceLocation m_5478_(T entity);
 }

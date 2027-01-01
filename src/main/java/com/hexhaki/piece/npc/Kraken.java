@@ -45,7 +45,7 @@ import net.minecraft.world.phys.Vec3;
  * of bubbles; a roar now and then. 6.6.0: the Kraken v3 model and clips (Bosses-Rework.zip), its arms 28 blocks long. Beaten, it plays
  * its defeat and sinks; server/BossServer drops its mythical chest and pays everyone who hurt it.
  */
-public final class Kraken extends LegendBoss {
+public final class Kraken extends LegendBoss implements com.hexhaki.piece.haki.Strike.Thrower {
     static final String[] CLIPS = {"dive", "surface", "exposed_idle", "beak_lunge", "all_arm_slam", "ripple_slam", "defeat", "ink_beam",
         "bubble_volley", "roar"};
     /** Where its beak snaps shut, and its arms' tips meet the sea (seconds into their clips: its pack's own moments). */
@@ -275,6 +275,27 @@ public final class Kraken extends LegendBoss {
             }
         }
         this.nextAttack = this.f_19797_ + (int) Math.ceil(this.pose.length(next) * 20.0) + this.rest(25 + this.m_217043_().m_188503_(35));
+    }
+
+    @Override
+    public boolean after(net.minecraft.world.entity.LivingEntity who) {
+        return !this.quiet();
+    }
+
+    /** The blow of the clip it plays (Visual Haki sees it coming). */
+    @Override
+    public com.hexhaki.piece.haki.Strike next(net.minecraft.world.entity.LivingEntity at, long now, double closing) {
+        double t = this.clipSeconds(0.0F);
+        return switch (this.clip()) {
+            case "beak_lunge" -> this.struck ? null : coming(now, BEAK_AT - t, BossRules.BEAK_REACH, false);
+            case "all_arm_slam" -> this.struck ? null : coming(now, ARMS_AT - t, BossRules.ARMS_RADIUS, false);
+            case "ripple_slam" -> this.rippled >= BossMotion.RIPPLE_AT.length ? null
+                : coming(now, BossMotion.RIPPLE_AT[this.rippled] - t, BossRules.ARMS_RADIUS, false);
+            case "ink_beam" -> this.struck ? null : coming(now, BossMotion.INK_FROM - t, BossRules.KRAKEN_SIGHT, true);
+            case "bubble_volley" -> this.shot >= BossMotion.VOLLEY.length ? null
+                : coming(now, BossMotion.VOLLEY[this.shot] - t, BossRules.KRAKEN_SIGHT, true);
+            default -> null;
+        };
     }
 
     /** It turns toward {@code at} by at most {@code most} degrees. */

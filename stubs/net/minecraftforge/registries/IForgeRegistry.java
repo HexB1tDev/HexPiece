@@ -3,5 +3,6 @@ package net.minecraftforge.registries;
 
 public interface IForgeRegistry<V> {
     net.minecraft.resources.ResourceLocation getKey(V value);
+    java.util.Collection<V> getValues();
     V getValue(net.minecraft.resources.ResourceLocation key);
 }

@@ -206,6 +206,20 @@ public final class GunShots {
         }
     }
 
+    /** The balls in the air that will reach {@code player} (Visual Haki sees them coming: {@link Foreseer}). */
+    static void coming(ServerPlayer player, double range, int ahead, int lag, List<com.hexhaki.piece.network.S2CPerceive.Flight> out) {
+        for (Ball ball : ACTIVE) {
+            Vec3 at = at(ball, ball.age);
+            if (ball.practice || ball.owner == player || ball.level != player.m_9236_() || at.m_82554_(player.m_20182_()) > range
+                || ball.missed.contains(player.m_19879_())) {
+                continue;
+            }
+            Vec3 v = at(ball, ball.age + 1).m_82546_(at);
+            Vec3 then = at(ball, ball.age + 2).m_82546_(at(ball, ball.age + 1));
+            Foreseer.flight(player, -1 - ball.id, at, v, v.f_82480_ - then.f_82480_, GunRules.BALL, ahead, lag, out);
+        }
+    }
+
     /** One tick of a ball's flight; true when it is done. */
     static boolean step(Ball ball) {
         if (ball.owner.m_213877_() || ball.age > GunRules.life(ball.gun, ball.haki)) {

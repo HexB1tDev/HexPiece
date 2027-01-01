@@ -2,5 +2,5 @@
 package net.minecraft.world.item;
 /** 1.3.40: how a dish is used (eaten or drunk). */
 public enum UseAnim {
-    NONE, EAT, DRINK, TOOT_HORN
+    NONE, EAT, DRINK, BOW, SPEAR, CROSSBOW, TOOT_HORN
 }

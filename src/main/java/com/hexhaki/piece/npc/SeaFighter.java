@@ -67,7 +67,7 @@ import net.minecraft.world.phys.Vec3;
  * strikes it), and fights with the very moves players do: the same strings, signatures and specials, landed through the same combat ({@link
  * StyleCombat}) and drawn with the same choreography on every client.
  */
-public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, com.hexhaki.piece.world.Seas.Born {
+public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, com.hexhaki.piece.world.Seas.Born, com.hexhaki.piece.haki.Strike.Thrower {
     static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135028_);
     /** The player it is married to ({@link Wed}). */
     static final EntityDataAccessor<String> WED = SynchedEntityData.m_135353_(SeaFighter.class, EntityDataSerializers.f_135030_);
@@ -98,6 +98,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
 
     private boolean ready;
     private StyleMove move;
+    /** The blow it has settled on next, before it throws it (Visual Haki sees it coming: {@link #next}); null: not yet. */
+    private StyleMove planned;
     private long moveStart;
     private Slot nextString = Slot.M1_1;
     private long nextAttack;
@@ -1000,7 +1002,8 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         this.m_21573_().m_26573_();
         this.face(this.foe);
         if (now >= this.nextAttack && !com.hexhaki.piece.server.Clashes.staggered(this, now)) {
-            StyleMove next = this.choose(now);
+            StyleMove next = this.comes(now);
+            this.planned = null;
             this.begin(next, now);
         }
     }
@@ -1406,6 +1409,14 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         return move != null && (until == null || now >= until);
     }
 
+    /** Its next blow of its style: settled on once, by whoever asks first. */
+    private StyleMove comes(long now) {
+        if (this.planned == null || this.planned.style() != this.style()) {
+            this.planned = this.choose(now);
+        }
+        return this.planned;
+    }
+
     StyleMove choose(long now) {
         FightingStyle style = this.style();
         int rank = this.rank();
@@ -1715,6 +1726,112 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         }
     }
 
+    /** How far {@code move} with {@code katana} cuts from the middle of its body. */
+    private static double cutReach(SwordMove move, Katana katana) {
+        SwordMove.Cut[] cuts = move.cuts();
+        return com.hexhaki.piece.clash.ClashBlows.bladeReach(SwordAnims.npcName(SwordAnims.of(move), katana), cuts[0].from() - 1, cuts[cuts.length - 1].to(),
+            SwordRules.extend(katana) + reach(katana), 2.6) + SwordRules.RADIUS + 0.3;
+    }
+
+    /** How far the charged cut reaches, {@code charge} (0 to 1) charged. */
+    private static double releaseReach(Katana katana, double charge) {
+        return com.hexhaki.piece.clash.ClashBlows.bladeReach(SwordAnims.npcName(SwordAnims.RELEASE, katana), 0, com.hexhaki.piece.clash.ClashBlows.RELEASE_LANDS,
+            SwordRules.lerp(SwordRules.CUT_REACH_MIN, SwordRules.CUT_REACH_MAX, charge), 2.6) + SwordRules.RADIUS + 0.3;
+    }
+
+    // ------------------------------------------------------------------------------------------------------ what Visual Haki sees of it
+
+    @Override
+    public boolean after(LivingEntity who) {
+        return who != null && this.foe == who && !this.wits().losing();
+    }
+
+    /**
+     * Its next blow at {@code at}: what is left of the one under way, or the one it has settled on, begun as soon as its last is over, its
+     * pause is up and its foe is within its reach.
+     */
+    @Override
+    public com.hexhaki.piece.haki.Strike next(LivingEntity at, long now, double closing) {
+        double distance = Math.sqrt(at.m_20280_(this));
+        com.hexhaki.piece.haki.Strike under = this.underWay(now, distance);
+        if (under != null || !this.after(at)) {
+            return under;
+        }
+        if (this.style().sword()) {
+            return this.nextCut(now, distance, closing);
+        }
+        if (this.gun() != null && distance >= MarineGuns.CLOSE && distance <= MarineGuns.RANGE) {
+            return this.nextShot(now, distance);
+        }
+        double in = com.hexhaki.piece.haki.Foresight.strikes(distance, SeaRules.STRIKE, closing,
+            Math.max(this.nextAttack, this.move == null ? now : this.moveStart + this.move.duration() + 1) - now);
+        StyleMove next = in < 0.0 ? null : this.comes(now);
+        if (next == null || next.hits().length == 0) {
+            return null;
+        }
+        Hit first = next.hits()[0];
+        return new com.hexhaki.piece.haki.Strike(now + (long) Math.ceil(in) + first.tick(), first.reach(), first.line());
+    }
+
+    private com.hexhaki.piece.haki.Strike underWay(long now, double distance) {
+        if (this.move != null) {
+            for (Hit hit : this.move.hits()) {
+                if (this.moveStart + hit.tick() >= now) {
+                    return new com.hexhaki.piece.haki.Strike(this.moveStart + hit.tick(), hit.reach(), hit.line());
+                }
+            }
+            return null;
+        }
+        Katana katana = this.katana();
+        if (this.swordMove != null) {
+            int slow = slow(katana, this.swordMove);
+            for (SwordMove.Cut cut : this.swordMove.cuts()) {
+                if (this.swordStart + (long) cut.to() * slow >= now) {
+                    return com.hexhaki.piece.haki.Strike.blow(Math.max(now, this.swordStart + (long) cut.from() * slow), cutReach(this.swordMove, katana));
+                }
+            }
+            return null;
+        }
+        long release = this.releaseStart >= 0 ? this.releaseStart : this.chargeStart >= 0 ? this.chargeStart + this.chargeFor : -1;
+        if (release < 0 || release + com.hexhaki.piece.clash.ClashBlows.RELEASE_LANDS < now) {
+            return null;
+        }
+        if (this.slashes(katana)) {
+            return com.hexhaki.piece.haki.Strike.shot(release + 2 + Math.round(distance / SwordRules.SLASH_SPEED), SwordRules.NPC_SLASH_RANGE_MAX);
+        }
+        double charge = this.releaseStart >= 0 ? this.releaseCharge : SwordRules.charge(this.chargeFor, SwordRules.CHARGE_MAX);
+        return com.hexhaki.piece.haki.Strike.blow(Math.max(now, release + 1), releaseReach(katana, charge));
+    }
+
+    private com.hexhaki.piece.haki.Strike nextCut(long now, double distance, double closing) {
+        Katana katana = this.katana();
+        boolean under = this.swordMove != null;
+        long over = under ? this.swordStart + (long) this.swordMove.duration() * slow(katana, this.swordMove) : now;
+        double in = com.hexhaki.piece.haki.Foresight.strikes(distance, SeaRules.STRIKE + 0.4, closing, Math.max(this.nextAttack, over) - now);
+        if (in < 0.0) {
+            return null;
+        }
+        long starts = now + (long) Math.ceil(in);
+        Vec3 v = this.m_20184_();
+        SwordMove.Branch branch = SwordCombo.branch(this.m_20096_(), in > 0.0 ? 0.0 : Math.sqrt(v.f_82479_ * v.f_82479_ + v.f_82481_ * v.f_82481_));
+        SwordMove next = SwordCombo.next(branch, !this.drawn || this.sheathingUntil >= 0, under ? this.swordMove : this.swordLast,
+            under ? over : this.swordLastEnd, starts);
+        return com.hexhaki.piece.haki.Strike.blow(starts + (long) next.cuts()[0].from() * slow(katana, next), cutReach(next, katana));
+    }
+
+    /** Its gun's next ball: when it is done loading, shouldered and aimed, and has flown the way. */
+    private com.hexhaki.piece.haki.Strike nextShot(long now, double distance) {
+        int at = this.aimedAt();
+        if (at >= 0 && (at & MarineGuns.GUARD) != 0) {
+            return null;
+        }
+        if (at >= 0 && ((int) (now & 0x3FFFFFFF) - at & 0x3FFFFFFF) > MarineGuns.AIM) {
+            return com.hexhaki.piece.haki.Strike.shot(com.hexhaki.piece.haki.Strike.UNKNOWN, MarineGuns.RANGE); // somebody is in its line: it holds its fire
+        }
+        long fires = at >= 0 ? now + MarineGuns.AIM - ((int) (now & 0x3FFFFFFF) - at & 0x3FFFFFFF) : Math.max(now + 1, this.gunLoaded) + MarineGuns.AIM;
+        return com.hexhaki.piece.haki.Strike.shot(fires + Math.round(distance / com.hexhaki.piece.gun.GunRules.speed(this.gun(), false)), MarineGuns.RANGE);
+    }
+
     /**
      * 2.3.6: the blow it has on its way {@code now} (a style move's, or its sword's cut or charged cut), as a clash sees it; or null.
      * Sea fighters have no Haki: their bare blows cannot meet a blade.
@@ -1728,9 +1845,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
         Katana katana = this.katana();
         float edge = katana == null ? 1.0F : katana.edge();
         if (this.swordMove != null) {
-            SwordMove.Cut[] cuts = this.swordMove.cuts();
-            double reach = com.hexhaki.piece.clash.ClashBlows.bladeReach(SwordAnims.npcName(SwordAnims.of(this.swordMove), katana), cuts[0].from() - 1,
-                cuts[cuts.length - 1].to(), SwordRules.extend(katana) + reach(katana), 2.6) + SwordRules.RADIUS + 0.3;
+            double reach = cutReach(this.swordMove, katana);
             com.hexhaki.piece.clash.ClashBlows.Window window = com.hexhaki.piece.clash.ClashBlows.sword(this.swordMove,
                 (int) (now - this.swordStart) / slow(katana, this.swordMove), reach);
             int k = slow(katana, this.swordMove);
@@ -1740,9 +1855,7 @@ public class SeaFighter extends PathfinderMob implements SeaNpc, Wed, Bathes, co
             return window == null ? null : window.at(this.swordStart, window.hit() * edge * PieceRules.masteryDamage(mastery), false, 0);
         }
         if (this.releaseStart >= 0 && !this.slashes(katana)) {
-            double cut = SwordRules.lerp(SwordRules.CUT_REACH_MIN, SwordRules.CUT_REACH_MAX, this.releaseCharge);
-            double reach = com.hexhaki.piece.clash.ClashBlows.bladeReach(SwordAnims.npcName(SwordAnims.RELEASE, katana), 0, com.hexhaki.piece.clash.ClashBlows.RELEASE_LANDS,
-                cut, 2.6) + SwordRules.RADIUS + 0.3;
+            double reach = releaseReach(katana, this.releaseCharge);
             double damage = SwordRules.lerp(SwordRules.CUT_DAMAGE_MIN, SwordRules.CUT_DAMAGE_MAX, this.releaseCharge) * edge * 0.8;
             com.hexhaki.piece.clash.ClashBlows.Window window = com.hexhaki.piece.clash.ClashBlows.release((int) (now - this.releaseStart),
                 reach, damage);

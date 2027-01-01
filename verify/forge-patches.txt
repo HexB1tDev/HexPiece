@@ -98,6 +98,7 @@ scanned net/minecraft/client/renderer/entity/ItemRenderer 4242bdaf87ae9fd4eef8cc
 added net/minecraft/client/renderer/entity/ItemRenderer getBlockEntityRenderer BlockEntityWithoutLevelRenderer getBlockEntityRenderer()
 scanned net/minecraft/client/renderer/entity/LivingEntityRenderer 38940ab48f70b877a3151e7597999b0c4b9ce663f892af9cbd6370ddb9e6dbc5
 scanned net/minecraft/client/renderer/entity/MobRenderer none
+scanned net/minecraft/client/renderer/entity/RenderLayerParent none
 scanned net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer adb8b9eb493284a94d239cc2eb67614026a01144d6b5e4b319f05e555f1b2c7d
 added net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer getArmorModelHook net.minecraft.client.model.Model getArmorModelHook(T,ItemStack,EquipmentSlot,A)
 added net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer getArmorResource ResourceLocation getArmorResource(net.minecraft.world.entity.Entity,ItemStack,EquipmentSlot,String)
@@ -324,6 +325,7 @@ scanned net/minecraft/world/entity/decoration/HangingEntity fe8d27d2b8d3562f9057
 scanned net/minecraft/world/entity/item/ItemEntity 86aade10de5ba97b10ef98d16467770574e729dd05ab7eb4e975b64e55e9ebb2
 removed net/minecraft/world/entity/item/ItemEntity m_5489_ Entity m_5489_(ServerLevel)
 added net/minecraft/world/entity/item/ItemEntity changeDimension Entity changeDimension(ServerLevel,net.minecraftforge.common.util.ITeleporter)
+scanned net/minecraft/world/entity/monster/Creeper none
 scanned net/minecraft/world/entity/player/Abilities none
 scanned net/minecraft/world/entity/player/Inventory 832036d2409d4a2729e29dd12b106adb092cdd5d678bdd73c9e63b84d1f4c169
 scanned net/minecraft/world/entity/player/Player 33ab9dc747314283617ca3f68c36a543144f5788acc7556a0e531a98bfd27cb5
@@ -406,6 +408,7 @@ scanned net/minecraft/world/item/Rarity 0dc91044fd30ea1b97bbecb5ee21db6a6eed6d17
 added net/minecraft/world/item/Rarity create Rarity create(String,ChatFormatting)
 added net/minecraft/world/item/Rarity create Rarity create(String,java.util.function.UnaryOperator)
 added net/minecraft/world/item/Rarity getStyleModifier java.util.function.UnaryOperator getStyleModifier()
+scanned net/minecraft/world/item/UseAnim 6b2f892c87a8b7bc5178bc589f2a3ed4604ca6922b5634299c6fb30c2cae11f1
 scanned net/minecraft/world/item/crafting/AbstractCookingRecipe none
 scanned net/minecraft/world/item/crafting/Ingredient a54a73f13edd8cb5aeb9e64edd6d6404c79f52497d881a9e464a33ba3b681c80
 added net/minecraft/world/item/crafting/Ingredient checkInvalidation boolean checkInvalidation()

@@ -20,7 +20,6 @@ import com.hexhaki.piece.network.S2CPerceive;
 import com.hexhaki.registry.ModSounds;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -31,9 +30,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.EntityHitResult;
@@ -55,8 +51,8 @@ import net.minecraftforge.fml.common.Mod;
  *       (server/Dodges: a flip, a spin or a step away from a blow, the very part a shot would strike moved out of its line);</li>
  *   <li>a shot that comes as an entity (an arrow, a trident) is now and then caught in the air and thrown back instead, the original's own
  *       catch (HakiEvents.catchAndReturnProjectile);</li>
- *   <li>everyone near is felt as a small flame through the walls, red if hostile (S2CPerceive, client/haki/ObservationFlames), further
- *       with Visual's points; with Future Sight a flame about to strike leaps up.</li>
+ *   <li>of every foe in plain sight it shows the blow on its way, when it lands, and where they will stand in a moment (server/Foreseer,
+ *       S2CPerceive), further ahead with Visual's points and with Future Sight; never anybody behind a wall.</li>
  * </ul>
  * The original's switch ({@code observationOn}, with its automatic dodges, its counter and its immunity to shots) is never turned on: its
  * action does nothing ({@link #legacyToggle}), and it is switched off for anyone who still has it on.
@@ -65,21 +61,13 @@ import net.minecraftforge.fml.common.Mod;
 public final class ObservationServer {
     /** The original's switch, kept off. */
     static final String OLD = "observationOn";
-    /** Ticks between the feelings of who is round (S2CPerceive). */
-    static final int SENSE_EVERY = 4;
-    /** How far they are felt (blocks): from the first mastery to the full. */
-    static final double RANGE_MIN = 16.0;
     /** The dodge chance Future Sight (Advanced Visual, its quest done) adds. */
     static final double FUTURE_SIGHT = 0.10;
-    static final double RANGE_MAX = 64.0;
-    /** At most this many felt at once (the nearest). */
-    static final int MOST = 96;
     /** Of the shots let by that can be caught, how many are. */
     static final float CATCH = 0.35F;
     /** A shot wider than this is no arrow to tilt a head from: the whole body gets out of its way (blocks). */
     static final double WIDE = 0.9;
-    /** How near a creature has to be for its blow to be felt coming, past both their bodies, and how far off an aim is (blocks). */
-    static final double STRIKE = 1.2;
+    /** How far off an aim at a player is still felt (blocks). */
     static final double AIMED = 48.0;
 
     static final Set<UUID> HELD = WorldMemory.of(new HashSet<>());
@@ -137,12 +125,13 @@ public final class ObservationServer {
         }
         HELD.add(player.m_20148_());
         sound(player, ModSounds.OBSERVATION_ON.get(), 0.45F, 1.2F);
-        sense(player);
+        Foreseer.look(player);
     }
 
     static void release(ServerPlayer player) {
         if (HELD.remove(player.m_20148_())) {
             sound(player, ModSounds.OBSERVATION_OFF.get(), 0.35F, 1.2F);
+            Foreseer.forget(player.m_20148_());
             PieceNetwork.sendTo(player, S2CPerceive.OFF);
         }
     }
@@ -178,61 +167,15 @@ public final class ObservationServer {
         if (Dodges.travelling(player)) {
             player.f_19789_ = 0.0F; // a flip's own way down never hurts
         }
-        if (player.f_19797_ % SENSE_EVERY == 0) {
-            sense(player);
+        if (player.f_19797_ % Foreseer.EVERY == 0) {
+            Foreseer.look(player);
         }
     }
 
-    /** Everyone living within reach, the nearest {@link #MOST}: where their middle is and whether they are hostile. */
-    static void sense(ServerPlayer player) {
-        double range = RANGE_MIN + (RANGE_MAX - RANGE_MIN) * Math.min(1.0F, HakiData.mastery(player, HakiType.OBSERVATION) / 1000.0F);
-        double r2 = range * range;
-        List<LivingEntity> near = player.m_9236_().m_6443_(LivingEntity.class, player.m_20191_().m_82400_(range),
-            e -> e != player && e.m_6084_() && !(e instanceof ArmorStand) && e.m_20280_(player) <= r2);
-        boolean future = future(player);
-        near.sort((a, b) -> Double.compare(a.m_20280_(player), b.m_20280_(player)));
-        int n = Math.min(MOST, near.size());
-        int[] ids = new int[n];
-        float[] xyz = new float[n * 3];
-        byte[] marks = new byte[n];
-        for (int i = 0; i < n; i++) {
-            LivingEntity e = near.get(i);
-            ids[i] = e.m_19879_();
-            xyz[i * 3] = (float) e.m_20185_();
-            xyz[i * 3 + 1] = (float) (e.m_20186_() + e.m_20206_() * 0.55);
-            xyz[i * 3 + 2] = (float) e.m_20189_();
-            marks[i] = (byte) ((hostile(player, e) ? S2CPerceive.HOSTILE : 0) | (future && striking(player, e) ? S2CPerceive.STRIKING : 0));
-        }
-        PieceNetwork.sendTo(player, new S2CPerceive(true, ids, xyz, marks));
-    }
-
-    /**
-     * Future Sight: whether {@code body} is about to strike {@code player}: a creature after them within its reach, or drawing on them;
-     * another player with their eyes on them, a move or a weapon ready.
-     */
-    static boolean striking(ServerPlayer player, LivingEntity body) {
-        double distance = Math.sqrt(body.m_20280_(player));
-        if (body instanceof Mob mob) {
-            return mob.m_5448_() == player && (body.m_6117_() || distance <= (body.m_20205_() + player.m_20205_()) * 0.5 + STRIKE + 1.0);
-        }
-        if (!(body instanceof ServerPlayer other) || distance > AIMED || !other.m_6117_() && ClipHold.doing(other) == null) {
-            return false;
-        }
+    /** Whether {@code other} has their eyes on {@code player}, {@code distance} blocks off: within a body's width of their aim. */
+    static boolean aims(ServerPlayer other, ServerPlayer player, double distance) {
         Vec3 to = player.m_20182_().m_82520_(0.0, player.m_20206_() * 0.5, 0.0).m_82546_(other.m_146892_());
-        // within a body's width of their aim
-        double aim = to.m_82541_().m_82526_(other.m_20154_());
-        return aim > Math.cos(Math.atan2(player.m_20205_() + 0.5, Math.max(1.0, distance)));
-    }
-
-    /** A monster, a creature after the player, or whoever last hurt them. */
-    static boolean hostile(ServerPlayer player, LivingEntity body) {
-        if (body.m_6095_().m_20674_() == MobCategory.MONSTER) {
-            return true;
-        }
-        if (body instanceof Mob mob && mob.m_5448_() == player) {
-            return true;
-        }
-        return player.m_21188_() == body;
+        return to.m_82541_().m_82526_(other.m_20154_()) > Math.cos(Math.atan2(player.m_20205_() + 0.5, Math.max(1.0, distance)));
     }
 
     /** A blow at a player with Visual Haki on: left behind (or, a shot that never came as one, let by) at their chance. */
@@ -352,6 +295,7 @@ public final class ObservationServer {
     @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         HELD.remove(event.getEntity().m_20148_());
+        Foreseer.forget(event.getEntity().m_20148_());
         Dodges.forget(event.getEntity().m_20148_());
     }
 }

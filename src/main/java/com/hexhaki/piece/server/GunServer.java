@@ -61,6 +61,21 @@ public final class GunServer {
     private GunServer() {
     }
 
+    /** When the shot {@code player} has pulled the trigger of leaves the barrel; -1: none is on its way. */
+    static long fires(ServerPlayer player, long now) {
+        Hold hold = HOLDS.get(player.m_20148_());
+        if (hold == null || hold.gun < 0 || hold.fired || !GunAnims.firing(hold.anim)) {
+            return -1;
+        }
+        return now + Math.max(0, Gun.values()[hold.gun].spec().aim() - (now(player) - hold.start & 0x3FFFFFFF));
+    }
+
+    /** Whether {@code player} holds a loaded gun up to fire. */
+    static boolean aiming(ServerPlayer player) {
+        Hold hold = HOLDS.get(player.m_20148_());
+        return hold != null && hold.gun >= 0 && !hold.empty && hold.anim == GunAnims.RAISED;
+    }
+
     static int now(ServerPlayer player) {
         return (int) (player.m_9236_().m_46467_() & 0x3FFFFFFF);
     }

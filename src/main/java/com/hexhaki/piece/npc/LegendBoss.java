@@ -357,6 +357,11 @@ public abstract class LegendBoss extends PathfinderMob implements GeoAnimatable,
 
     // ------------------------------------------------------------------------------------------------------ the intro and the shake
 
+    /** The blow a clip has {@code seconds} from now (null: it has been), for Visual Haki. */
+    protected static com.hexhaki.piece.haki.Strike coming(long now, double seconds, double reach, boolean flies) {
+        return seconds < 0.0 ? null : new com.hexhaki.piece.haki.Strike(now + (long) Math.ceil(seconds * 20.0), reach, flies);
+    }
+
     /** Its intro for everyone near: the letterbox, "LEGENDARY", its name; nothing struck while it plays. */
     protected void intro(String name, String title) {
         this.intro(name, title, BossRules.INTRO);

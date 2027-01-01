@@ -67,7 +67,7 @@ import net.minecraft.world.phys.Vec3;
  * </ul>
  * Beaten, it falls on its side; server/BossServer drops its mythical chest.
  */
-public final class RedDragon extends LegendBoss {
+public final class RedDragon extends LegendBoss implements com.hexhaki.piece.haki.Strike.Thrower {
     static final String[] CLIPS = BossMotion.PYRRHAX_CLIPS;
     static final String MODEL = "red_dragon";
     public static final double BITE_AT = 0.75;
@@ -1478,6 +1478,34 @@ public final class RedDragon extends LegendBoss {
     }
 
     // ------------------------------------------------------------------------------------------------------------ its bite
+
+    @Override
+    public boolean after(LivingEntity who) {
+        return this.met && !this.quiet();
+    }
+
+    /** The blow of the clip it plays (Visual Haki sees it coming). */
+    @Override
+    public com.hexhaki.piece.haki.Strike next(LivingEntity at, long now, double closing) {
+        double t = this.clipSeconds(0.0F);
+        if (this.struck) {
+            return null;
+        }
+        return switch (this.clip()) {
+            case "bite" -> {
+                Vec3 jaw = this.boneAt("jaw", "bite", BITE_AT);
+                yield coming(now, BITE_AT - t, Math.hypot(jaw.f_82479_ - this.m_20185_(), jaw.f_82481_ - this.m_20189_()) + BossRules.BITE_HIT, false);
+            }
+            case "claw_slap_l", "claw_slap_r" -> coming(now, BossMotion.CLAW_AT - t, this.m_20205_() * 0.5 + BossRules.CLAW_NEAR, false);
+            case "tail_sweep" -> coming(now, BossMotion.TAIL_AT - t, BossRules.TAIL_REACH, false);
+            case "paw_slam" -> coming(now, BossMotion.SLAM_HIT - t, BossRules.QUAKE_REACH, false);
+            case "fireball" -> coming(now, BossMotion.FIREBALL_AT - t, BossRules.GROUND_SHOT_FAR, true);
+            case "air_fireball" -> coming(now, BossMotion.AIR_FIREBALL_AT - t, BossRules.GROUND_SHOT_FAR, true);
+            case "fire_breath" -> coming(now, BREATH_FROM - t, BossRules.BREATH_LENGTH, false);
+            case "air_fire_breath" -> coming(now, AIR_BREATH_FROM - t, BossRules.SKY_BREATH_LENGTH, false);
+            default -> null;
+        };
+    }
 
     void biteLands(ServerLevel level) {
         Vec3 jaw = this.boneAt("jaw", "bite", BITE_AT);

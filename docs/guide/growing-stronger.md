@@ -14,7 +14,7 @@ Levels, skill points, quests, and what there is to win for show: titles, auras a
   100 points:
   - **Masteries**: **Strength** (the damage of Devil Fruits, of every ability, and of punches thrown with Haki on), **Stamina** (how much
     Energy you have), **Vitality** (health) and **Expertise** (cooking, fishing and repairs).
-  - **Haki**: **Armament** (its coat burns less Energy), **Visual** (more blows dodged, less Energy burnt) and **Conqueror** (its release
+  - **Haki**: **Armament** (its coat burns less Energy), **Visual** (sees further ahead, more blows dodged, less Energy burnt) and **Conqueror** (its release
 
     reaches further). Each takes points once its quests are done.
     - **Legend ranks**: a [Haki](haki.md) filled to 100 becomes a **Legend** and its bar starts over, as often as you like. Nothing is lost, and Armament

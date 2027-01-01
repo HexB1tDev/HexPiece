@@ -48,8 +48,7 @@ public final class DodgeGhosts extends RenderLayer<AbstractClientPlayer, EntityM
     static final float STRENGTH = 0.42F;
     /** The most there are at once. */
     static final int MOST = 40;
-    /** Floats a corner takes: where it is, its place on the skin. */
-    private static final int STRIDE = 5;
+    private static final int STRIDE = ModelCorners.STRIDE;
 
     private record Ghost(ResourceLocation skin, Vec3 at, float[] corners, double born) {
     }
@@ -78,88 +77,6 @@ public final class DodgeGhosts extends RenderLayer<AbstractClientPlayer, EntityM
         back = null;
     }
 
-    /** Every corner the model writes, turned into the world. */
-    private static final class Taken implements VertexConsumer {
-        float[] corners = new float[STRIDE * 700];
-        int count;
-        private final Vector3f at = new Vector3f();
-        private float x;
-        private float y;
-        private float z;
-        private float u;
-        private float v;
-
-        @Override
-        public void m_5954_(float x, float y, float z, float r, float g, float b, float a, float u, float v, int overlay, int light, float nx,
-                            float ny, float nz) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            this.u = u;
-            this.v = v;
-            this.m_5752_();
-        }
-
-        @Override
-        public VertexConsumer m_5483_(double x, double y, double z) {
-            this.x = (float) x;
-            this.y = (float) y;
-            this.z = (float) z;
-            return this;
-        }
-
-        @Override
-        public VertexConsumer m_7421_(float u, float v) {
-            this.u = u;
-            this.v = v;
-            return this;
-        }
-
-        @Override
-        public void m_5752_() {
-            if (this.count * STRIDE + STRIDE > this.corners.length) {
-                this.corners = Arrays.copyOf(this.corners, this.corners.length * 2);
-            }
-            back.transformPosition(this.at.set(this.x, this.y, this.z));
-            int i = this.count++ * STRIDE;
-            this.corners[i] = this.at.x;
-            this.corners[i + 1] = this.at.y;
-            this.corners[i + 2] = this.at.z;
-            this.corners[i + 3] = this.u;
-            this.corners[i + 4] = this.v;
-        }
-
-        @Override
-        public VertexConsumer m_6122_(int r, int g, int b, int a) {
-            return this;
-        }
-
-        @Override
-        public VertexConsumer m_7122_(int u, int v) {
-            return this;
-        }
-
-        @Override
-        public VertexConsumer m_7120_(int u, int v) {
-            return this;
-        }
-
-        @Override
-        public VertexConsumer m_5601_(float x, float y, float z) {
-            return this;
-        }
-
-        @Override
-        public void m_7404_(int r, int g, int b, int a) {
-        }
-
-        @Override
-        public void m_141991_() {
-        }
-    }
-
-    private static final Taken TAKEN = new Taken();
-
     @Override
     public void m_6494_(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing, float limbSwingAmount,
                         float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
@@ -176,10 +93,10 @@ public final class DodgeGhosts extends RenderLayer<AbstractClientPlayer, EntityM
         }
         run.ghost = t;
         try {
-            TAKEN.count = 0;
-            this.m_117386_().m_7695_(pose, TAKEN, light, OverlayTexture.f_118083_, 1.0F, 1.0F, 1.0F, 1.0F);
-            if (TAKEN.count >= 4) {
-                GHOSTS.add(new Ghost(player.m_108560_(), eye, Arrays.copyOf(TAKEN.corners, TAKEN.count / 4 * 4 * STRIDE), clock + partialTick));
+            ModelCorners taken = new ModelCorners(back);
+            this.m_117386_().m_7695_(pose, taken, light, OverlayTexture.f_118083_, 1.0F, 1.0F, 1.0F, 1.0F);
+            if (taken.count() >= 4) {
+                GHOSTS.add(new Ghost(player.m_108560_(), eye, Arrays.copyOf(taken.corners(), taken.count() / 4 * 4 * STRIDE), clock + partialTick));
             }
         } catch (RuntimeException | LinkageError failure) {
             broken = true;

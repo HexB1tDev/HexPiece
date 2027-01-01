@@ -33,7 +33,7 @@ public final class ObservationClient {
     private ObservationClient() {
     }
 
-    /** Whether the player's own Visual Haki is on, as the server last said (the ability panel, the Energy bar, the flames). */
+    /** Whether the player's own Visual Haki is on, as the server last said (the ability panel, the Energy bar). */
     public static boolean on() {
         return on;
     }
@@ -60,6 +60,6 @@ public final class ObservationClient {
     public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         down = false;
         on = false;
-        ObservationFlames.clear();
+        Foreseen.clear();
     }
 }

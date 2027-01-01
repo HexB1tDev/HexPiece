@@ -301,7 +301,8 @@ public final class ProgressRules {
                 + " repair, +" + fmt(luck(points)) + " fishing luck";
             case ARMAMENT -> "-" + pct(1 - armamentDrain(points)) + " Energy burnt by the coat"
                 + (legend(a, points) > 0 ? ", its power x" + two(armamentPower(points)) + ", its guard x" + two(armamentGuard(points)) : "");
-            case VISUAL -> pct(dodge(points)) + " of blows slipped, -" + pct(1 - visualDrain(points)) + " Energy burnt";
+            case VISUAL -> "sees " + com.hexhaki.piece.haki.Foresight.seconds(com.hexhaki.piece.haki.Foresight.ahead(points, false)) + " ahead, "
+                + pct(dodge(points)) + " of blows slipped, -" + pct(1 - visualDrain(points)) + " Energy burnt";
             case CONQUEROR -> "+" + pct(conquerorRange(points) - 1) + " range" + (legend(a, points) > 0 ? ", its hold x" + two(conquerorHold(points)) : "");
         };
     }
@@ -323,9 +324,8 @@ public final class ProgressRules {
                 new Stat("Hull mended a plank", "+" + pct(repairYield(points) - 1)), new Stat("Fishing luck", "+" + fmt(luck(points))));
             case ARMAMENT -> java.util.List.of(new Stat("Energy a sec", fmt(com.hexhaki.piece.haki.HakiEnergy.coat(false, points))),
                 new Stat("Its power", "x" + two(armamentPower(points))), new Stat("Its guard", "x" + two(armamentGuard(points))));
-            case VISUAL -> java.util.List.of(new Stat("Blows slipped", pct(dodge(points))),
-                new Stat("Energy a sec", fmt(com.hexhaki.piece.haki.HakiEnergy.visual(points))),
-                new Stat("Energy a dodge", fmt(com.hexhaki.piece.haki.HakiEnergy.dodge(points))));
+            case VISUAL -> java.util.List.of(new Stat("Seen ahead", com.hexhaki.piece.haki.Foresight.seconds(com.hexhaki.piece.haki.Foresight.ahead(points, false))),
+                new Stat("Blows slipped", pct(dodge(points))), new Stat("Energy a sec", fmt(com.hexhaki.piece.haki.HakiEnergy.visual(points))));
             case CONQUEROR -> java.util.List.of(new Stat("Range", "x" + two(conquerorRange(points))), new Stat("Hold", "x" + two(conquerorHold(points))),
                 new Stat("Weight in a clash", String.valueOf(will(haki(a, true, true, points), points))));
         };
