@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The darkness and the tremor in one body ({@link Tremor}): the right hand drags in, the left breaks. Black Quake on the use button (tapped a
  * jab, held a blow that grows for seven seconds, and at seven the whole air breaks, {@link Ruin}), Void Breaker on C ({@link Breaker}),
- * Earthrender on N ({@link Render}) and World's End on M ({@link End}). One of them at a time is under way ({@link Act}); the clients are told in
+ * Earthrender on B ({@link Render}) and World's End on N ({@link End}). One of them at a time is under way ({@link Act}); the clients are told in
  * small messages (S2CUoFx 1140 to 1169, yami/TremorClock), which client/yami/TremorFx draws.
  */
 final class TremorMoves {
@@ -653,7 +653,7 @@ final class TremorMoves {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------ N: Earthrender
+    // ------------------------------------------------------------------------------------------------------ B: Earthrender
 
     /**
      * The left fist drawn back behind the head, and thrown down past the hip: the air cracks from it in a star, and the ground ahead goes up in
@@ -748,7 +748,7 @@ final class TremorMoves {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------ M: World's End
+    // ------------------------------------------------------------------------------------------------------ N: World's End
 
     /**
      * Up over everything with the whole Hoard, the quake growing on the fist, nobody beneath keeping their feet; let go, the fist goes through

@@ -177,7 +177,7 @@ public final class TremorTests {
     }
 
     static void kit() throws Exception {
-        String[][] want = {{"Black Quake", "[RMB]"}, {"Black Vortex", "[Z]"}, {"Black Hole", "[X]"}, {"Void Breaker", "[C]"}, {"Sink", "[V]"}, {"Earthrender", "[N]"}, {"World's End", "[M]"},
+        String[][] want = {{"Black Quake", "[RMB]"}, {"Black Vortex", "[Z]"}, {"Black Hole", "[X]"}, {"Void Breaker", "[C]"}, {"Sink", "[V]"}, {"Earthrender", "[B]"}, {"World's End", "[N]"},
             {"The Hoard", "passive"}, {"Body of Darkness", "passive"}};
         Check.that(YamiKit.BOTH.size() == want.length, "both powers: seven moves and two passives");
         for (int i = 0; i < want.length; i++) {
@@ -297,6 +297,17 @@ public final class TremorTests {
         Check.that(film.contains("public static float[][] robbed(") && film.contains("Run run = of(body.m_19879_(), partial);")
             && Files.readString(SRC.resolve("client/fx/Tumbles.java")).contains("TremorFilm.robbed(body, partial)"), "one of the townsfolk stands there as a player would");
         Check.that(theft.contains("PieceEntities.CIVILIAN.get()") && theft.contains("if (run.source != null) {"), "on an operator's word somebody comes for it, and nobody is wanted for their death");
+        // the power is the thief's, the fruit is the world's: gone from the robbed one, and in a chest again some day
+        com.hexhaki.piece.treasure.FruitLedger ledger = new com.hexhaki.piece.treasure.FruitLedger();
+        String gura = com.hexhaki.fruit.Fruit.GURA.name();
+        java.util.UUID robbed = new java.util.UUID(1, 2);
+        int rank = com.hexhaki.piece.treasure.FruitLedger.rank(gura);
+        ledger.eaten(gura, robbed);
+        Check.that(!ledger.free(rank).contains(gura) && ledger.mayEat(gura, robbed) == com.hexhaki.piece.treasure.FruitLedger.REFUSE, "one of it in a world while somebody has it");
+        Check.that(ledger.lost(gura, robbed) && ledger.free(rank).contains(gura) && ledger.mayEat(gura, null) == com.hexhaki.piece.treasure.FruitLedger.CLAIM, "stolen, it is free to be found");
+        Check.that(ledger.map(gura, robbed, 100, 100) && ledger.unplaced().contains(gura), "in a chest under somebody's X");
+        Check.that(theft.contains("FruitServer.removeFruit(robbed);") && theft.contains(".lost(Tremor.FRUIT, robbed.m_20148_())") && !theft.contains(".claim(") && !theft.contains(".eaten(")
+            && !Files.readString(SRC.resolve("server/TreasureServer.java")).contains("Tremor."), "and the thief never stands in the world's ledger for it");
         Check.that(theft.contains("!run.taken && (run.robbed.m_213877_()"), "the scene goes on to its end when the dead are gone before it is");
     }
 

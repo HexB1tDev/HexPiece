@@ -56,13 +56,13 @@ hotbar. The fuller the Hoard, the harder it comes back out.
 | `X` **Black Hole** | Quicksand under whoever is aimed at, for ten seconds | The dark spreads from the feet and swallows trees and houses; let go, and it lies there as quicksand for eight seconds more. What it took comes back later |
 | `C` **Liberation** | The Hoard thrown straight ahead | The Hoard falls out of the sky on the place aimed at |
 | `V` **Sink** | Down into the dark, and up where you aim | Stay under, untouchable, and move; let go to burst out |
-| `N` **Singularity** | A ball that hangs, pulls everything in, falls silent and blows | |
-| `M` **The Dark Awakens** | With a full Hoard: every move greater for a minute. Again: **Black World** | |
+| `B` **Singularity** | A ball that hangs, pulls everything in, falls silent and blows | |
+| `N` **The Dark Awakens** | With a full Hoard: every move greater for a minute. Again: **Black World** | |
 
 - **Whoever the darkness holds has no Devil Fruit.** Their move stops, their form drops, their body is solid again. Swords, guns and Haki are still theirs.
 - **The Black Hole is quicksand.** Whoever stands in it sinks, slower and slower on their feet the deeper they are. Mashing the jump key pulls them out, and somebody fast enough crosses it without
   sinking. Until they are all the way under it does not hurt them; then it crushes them and throws them out, limp and stunned.
-- With somebody in the hand, the next key decides: left click punches through them, `X` slams them into the pit, `N` seals them in the ball, `C` empties the Hoard into
+- With somebody in the hand, the next key decides: left click punches through them, `X` slams them into the pit, `B` seals them in the ball, `C` empties the Hoard into
   them.
 - **Its weakness:** the darkness draws blows in as well. Nothing passes through its eater, and every blow hurts a fifth more.
 
@@ -72,21 +72,23 @@ Whoever eats the Yami Yami no Mi and **kills a player who ate the Gura Gura no M
 cloth over them and goes under it, it shakes, and when it comes off the thief stands with the darkness in one hand and the quake in the other. Then the robbed one dies,
 without their fruit. Both of them see the scene, and so does everyone near by; nobody can touch either of them until it is over.
 
-From then on the eater controls both. `Z`, `X` and `V` stay the darkness's; the quake takes the right mouse button, `C`, `N` and `M`:
+From then on the eater controls both. `Z`, `X` and `V` stay the darkness's; the quake takes the right mouse button, `C`, `B` and `N`:
 
 | Key | Tap | Hold |
 | --- | --- | --- |
 | Right click **Black Quake** | A left that cracks the air | The quake grows in the fist; let go, and the air bursts ahead. Held for seven seconds, the whole air breaks |
 | `C` **Void Breaker** | The right hand drags in whoever is aimed at and takes them by the throat; the left goes through them | The quake grows in the left first, and the blow sends them through whatever is behind them |
-| `N` **Earthrender** | A fist thrown down past the hip: the ground ahead goes up in splinters under everyone on it | Farther, higher, harder |
-| `M` **World's End** | With a full Hoard: up into the sky, and the fist breaks it over the place aimed at | Stay up there, the quake growing, while nobody beneath keeps their feet |
+| `B` **Earthrender** | A fist thrown down past the hip: the ground ahead goes up in splinters under everyone on it | Farther, higher, harder |
+| `N` **World's End** | With a full Hoard: up into the sky, and the fist breaks it over the place aimed at | Stay up there, the quake growing, while nobody beneath keeps their feet |
 
 - **In the air** it is done another way: the eater hangs there, wound up behind the fist and sinking slowly, and the whole body goes into the blow; aimed steeply down,
   it goes down. The full seven seconds and Earthrender work up there as well. Rocks only ever come out of ground the eater stands on.
 - **The eyes burn red** while the quake is in the hand, and its lightning is the eater's own Conqueror's Haki, in its own colour.
 - **Standing still with empty hands**, the eater holds both powers up, looks at one and the other, and laughs. That is seen from outside; in the first person the hand stays
   Minecraft's own, and so does the left click.
-- **It is kept through death** and lives in the darkness: whoever gives up the Yami Yami no Mi loses the tremor too, and the Gura Gura no Mi can be found in the world again.
+- **The fruit itself goes back to the world**: the robbed one has it no longer, and from then on the Gura Gura no Mi can be found in chests again. Whoever eats it has a
+  tremor of their own, and can be robbed of it in turn.
+- **The stolen tremor is kept through death** and lives in the darkness: whoever gives up the Yami Yami no Mi loses it too.
 
 ## Gear 5
 

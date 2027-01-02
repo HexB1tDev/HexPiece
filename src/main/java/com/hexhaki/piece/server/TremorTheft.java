@@ -22,7 +22,6 @@ import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.npc.Civilian;
 import com.hexhaki.piece.npc.CivilianRules;
-import com.hexhaki.piece.treasure.FruitLedger;
 import com.hexhaki.piece.yami.TremorClock;
 import com.hexhaki.piece.yami.TremorScenes;
 import com.hexhaki.piece.yami.YamiSounds;
@@ -296,16 +295,12 @@ public final class TremorTheft {
     /** The tremor is the thief's, and whoever had it dies. */
     private static void taken(Run run) {
         run.taken = true;
-        FruitLedger ledger = TreasureServer.ledger(run.level);
         if (run.robbed instanceof ServerPlayer robbed && FruitData.fruit(robbed) == Fruit.GURA) {
             FruitServer.removeFruit(robbed);
-            ledger.lost(Tremor.FRUIT, robbed.m_20148_());
-            ledger.eaten(Tremor.FRUIT, run.thief.m_20148_());
-        } else {
-            ledger.claim(Tremor.FRUIT, run.thief.m_20148_());
+            TreasureServer.ledger(run.level).lost(Tremor.FRUIT, robbed.m_20148_()); // the power is the thief's, the fruit is the world's again
         }
         Tremor.take(run.thief);
-        Say.to(run.thief, Say.Look.FRUIT, "The Tremor is yours", "Right click, C, N and M are the quake's from now on");
+        Say.to(run.thief, Say.Look.FRUIT, "The Tremor is yours", "Right click, C, B and N are the quake's from now on");
         dies(run);
     }
 

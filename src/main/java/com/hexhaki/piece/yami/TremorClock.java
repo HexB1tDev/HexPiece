@@ -134,7 +134,7 @@ public final class TremorClock {
     public static final int BREAK_FULL = 26;
     public static final double THROWN = 3.0;
 
-    // ------------------------------------------------------------------------------------------------------ N: Earthrender
+    // ------------------------------------------------------------------------------------------------------ B: Earthrender
 
     /** The soonest it can be let go, how long it may be held, and how long until it is full; on which tick of its clip the fist lands. */
     public static final int WIND_LEAST = 7;
@@ -160,7 +160,7 @@ public final class TremorClock {
     public static final double REND_LEFT = 0.75;
     public static final double REND_UP = 1.05;
 
-    // ------------------------------------------------------------------------------------------------------ M: World's End
+    // ------------------------------------------------------------------------------------------------------ N: World's End
 
     /** How long it goes up and how high; how long it hangs there at the least and at the most; on which tick of its clip the fist meets the air, and how long it is from there to the ground. */
     public static final int LEAPS = 14;

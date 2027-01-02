@@ -217,7 +217,7 @@ public final class YamiClock {
     public static final int UNDER_MOST = 84;
     public static final double RISE_SIZE = 3.0;
 
-    // ------------------------------------------------------------------------------------------------------ N: Singularity
+    // ------------------------------------------------------------------------------------------------------ B: Singularity
 
     public static final int CRUSH = 14;
     public static final double SPHERE_SPEED = 1.6;
@@ -235,7 +235,7 @@ public final class YamiClock {
         return SPHERE_SIZE * (1.0 + 1.2 * Math.sqrt(grow)) * (1.0 - 0.8 * shut * shut);
     }
 
-    // ------------------------------------------------------------------------------------------------------ M: The Dark Awakens
+    // ------------------------------------------------------------------------------------------------------ N: The Dark Awakens
 
     public static final int AWAKENS = 30;
     public static final int AWAKE_FOR = 1200;

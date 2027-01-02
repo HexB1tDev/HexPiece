@@ -904,7 +904,7 @@ public final class YamiMoves {
         fx(player, YamiClock.RISE, 0, player.m_20182_(), Vec3.f_82478_, YamiClock.RISE_SIZE, 0);
     }
 
-    // ------------------------------------------------------------------------------------------------------ M: The Dark Awakens
+    // ------------------------------------------------------------------------------------------------------ N: The Dark Awakens
 
     private static void awaken(ServerPlayer player, State s, long now) {
         s.awakeUntil = now + YamiClock.AWAKE_FOR;

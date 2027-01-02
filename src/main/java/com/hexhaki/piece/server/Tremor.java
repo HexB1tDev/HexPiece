@@ -13,7 +13,6 @@ package com.hexhaki.piece.server;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.piece.yami.YamiClock;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -23,8 +22,9 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * Who holds the tremor beside the darkness: an eater of the Yami Yami no Mi who took the Gura Gura no Mi out of its eater as they fell
- * ({@link TremorTheft}). It is kept with the player, over death and over sessions, for as long as the darkness is theirs; the world's one Gura
- * Gura no Mi is then theirs too (server/TreasureServer). What it does is {@link TremorMoves}.
+ * ({@link TremorTheft}). It is kept with the player, over death and over sessions, for as long as the darkness is theirs. The fruit itself
+ * is the world's again from the theft on (server/TreasureServer): it is found in chests, and whoever eats it has a tremor of their own.
+ * What it does is {@link TremorMoves}.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")
 public final class Tremor {
@@ -54,7 +54,6 @@ public final class Tremor {
         }
         YamiMoves.end(player);
         ProfileServer.root(player).m_128473_(KEPT);
-        TreasureServer.ledger((ServerLevel) player.m_9236_()).lost(FRUIT, player.m_20148_());
         tell(player);
         return true;
     }
@@ -64,13 +63,12 @@ public final class Tremor {
         FruitServer.sync(player);
     }
 
-    /** It lives in the darkness: with that gone, it is gone too, and the world's one is free again. */
+    /** It lives in the darkness: with that gone, it is gone too. */
     @SubscribeEvent
     public static void fades(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player && player.f_19797_ % 40 == 7 && player.m_6084_()
             && ProfileServer.root(player).m_128471_(KEPT) && !YamiMoves.eater(player)) {
             ProfileServer.root(player).m_128473_(KEPT);
-            TreasureServer.ledger((ServerLevel) player.m_9236_()).lost(FRUIT, player.m_20148_());
         }
     }
 

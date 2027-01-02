@@ -26,7 +26,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Singularity (N): the darkness pressed between both hands into a ball, thrown, and hanging where it stops. It pulls in everyone round it,
+ * Singularity (B): the darkness pressed between both hands into a ball, thrown, and hanging where it stops. It pulls in everyone round it,
  * shots, powers and the ground itself; then not a sound, and it blows. Whoever Z had in its grip is sealed inside from the start and takes
  * the worst of it. N again ends the hanging at once.
  */

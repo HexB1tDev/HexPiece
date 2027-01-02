@@ -84,18 +84,18 @@ public final class YamiTests {
         Check.that(held.getWidth() == 18 && held.getHeight() == 18, "the effect's icon 18 by 18");
     }
 
-    /** Six keys and two things it simply is. */
+    /** Six keys, Z to N with none left out between them, and two things it simply is. */
     static void kit() {
         List<FruitMove> moves = new YamiKit().moves();
-        String[][] want = {{"Black Vortex", "[Z]"}, {"Black Hole", "[X]"}, {"Liberation", "[C]"}, {"Sink", "[V]"}, {"Singularity", "[N]"},
-            {"The Dark Awakens", "[M]"}, {"The Hoard", "passive"}, {"Body of Darkness", "passive"}};
+        String[][] want = {{"Black Vortex", "[Z]"}, {"Black Hole", "[X]"}, {"Liberation", "[C]"}, {"Sink", "[V]"}, {"Singularity", "[B]"},
+            {"The Dark Awakens", "[N]"}, {"The Hoard", "passive"}, {"Body of Darkness", "passive"}};
         Check.that(new YamiKit().fruit() == Fruit.YAMI && moves.size() == want.length, "six moves and two passives");
         for (int i = 0; i < want.length; i++) {
             Check.that(moves.get(i).name().equals(want[i][0]) && moves.get(i).key().startsWith(want[i][1]), want[i][0] + " on " + want[i][1]);
         }
-        Check.that(YamiKit.pressed(com.hexhaki.piece.server.SoruKit.N_SLOT) == YamiKit.SINGULARITY && YamiKit.pressed(com.hexhaki.piece.server.SoruKit.M_SLOT) == YamiKit.AWAKEN,
-            "N and M by their own numbers");
-        for (int i = 0; i < 4; i++) {
+        Check.that(YamiKit.pressed(com.hexhaki.piece.server.SoruKit.N_SLOT) == YamiKit.AWAKEN && YamiKit.pressed(com.hexhaki.piece.server.SoruKit.M_SLOT) == null,
+            "N by its own number, and nothing past it");
+        for (int i = 0; i < 5; i++) {
             Check.that(YamiKit.pressed(moves.get(i).slot()) == moves.get(i), moves.get(i).name() + " by its key's number");
         }
         Check.near(YamiKit.DRAWN_IN, 1.2, 1.0E-6, "every blow hurts a fifth more");

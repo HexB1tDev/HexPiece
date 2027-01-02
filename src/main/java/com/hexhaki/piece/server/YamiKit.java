@@ -25,7 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class YamiKit extends FruitKit {
     public static final FruitMove VORTEX = new FruitMove("Black Vortex", "[Z] hold", 0, "yami_vortex",
         "Tap: rips the one aimed at into the hand. Hold: a vortex drags in everyone ahead and swallows every ability, however big. The nearest"
-            + " is taken by the neck. Let go: a kick in the chest. Left click, X, N or C end it their own way.");
+            + " is taken by the neck. Let go: a kick in the chest. Left click, X, B or C end it their own way.");
     public static final FruitMove HOLE = new FruitMove("Black Hole", "[X] hold", 0, "yami_hole",
         "Quicksand. Tap: under whoever is aimed at. Hold: spreads from the feet, swallowing trees and houses; let go, it lies there."
             + " Whoever goes all the way under is crushed and thrown out stunned; mashing jump or speed gets them out.");
@@ -35,9 +35,9 @@ public final class YamiKit extends FruitKit {
     public static final FruitMove SINK = new FruitMove("Sink", "[V] hold", 0, "yami_sink",
         "Tap: down into the dark, and up again at the place aimed at, behind whoever is there. Hold: stay under and move, untouchable; let go,"
             + " burst out.");
-    public static final FruitMove SINGULARITY = new FruitMove("Singularity", "[N]", 0, "yami_singularity",
+    public static final FruitMove SINGULARITY = new FruitMove("Singularity", "[B]", 0, "yami_singularity",
         "Crush the darkness into a ball and throw it. It hangs and pulls everything in, goes silent, then blows. Press again to end it sooner.");
-    public static final FruitMove AWAKEN = new FruitMove("The Dark Awakens", "[M]", 0, "yami_awaken",
+    public static final FruitMove AWAKEN = new FruitMove("The Dark Awakens", "[N]", 0, "yami_awaken",
         "With a full Hoard: for 60 s every move hits harder, reaches wider and rests half as long. Again: Black World ends it. The sun goes out"
             + " and every other Devil Fruit with it, all are lifted to a black sun, and the fist closes.");
     public static final List<FruitMove> MOVES = List.of(VORTEX, HOLE, LIBERATION, SINK, SINGULARITY, AWAKEN,
@@ -52,10 +52,10 @@ public final class YamiKit extends FruitKit {
     public static final FruitMove VOID_BREAKER = new FruitMove("Void Breaker", "[C] hold", 0, "yami_breaker",
         "The right hand drags in whoever is aimed at and takes them by the throat. Hold: the quake grows in the left. Let go: it goes through"
             + " them, and they fly through whatever is behind them. Whoever Z holds is taken straight into it.");
-    public static final FruitMove EARTHRENDER = new FruitMove("Earthrender", "[N] hold", 0, "yami_rend",
+    public static final FruitMove EARTHRENDER = new FruitMove("Earthrender", "[B] hold", 0, "yami_rend",
         "The left drawn back behind the head and thrown down past the hip: the air cracks from the fist, and the ground ahead goes up in"
             + " splinters under everyone on it. Hold: farther, higher, harder.");
-    public static final FruitMove WORLDS_END = new FruitMove("World's End", "[M] hold", 0, "yami_end",
+    public static final FruitMove WORLDS_END = new FruitMove("World's End", "[N] hold", 0, "yami_end",
         "With a full Hoard: up into the sky, the quake growing on the fist, while nobody beneath keeps their feet. Let go: the fist breaks the"
             + " sky, and it lands on the place aimed at.");
     /** The eater's moves with the tremor. */
@@ -63,15 +63,12 @@ public final class YamiKit extends FruitKit {
     /** How much harder every blow lands on the eater. */
     public static final float DRAWN_IN = 1.2F;
 
-    /** The move on the key whose ability number came in (client/FruitKeyN: N and M have numbers of their own), or null. */
+    /** The move on the key whose ability number came in (client/FruitKeyN: N has a number of its own), or null. Its keys run from Z to N with none left out. */
     public static FruitMove pressed(int ability) {
         if (ability == SoruKit.N_SLOT) {
-            return SINGULARITY;
-        }
-        if (ability == SoruKit.M_SLOT) {
             return AWAKEN;
         }
-        for (FruitMove move : MOVES.subList(0, 4)) {
+        for (FruitMove move : MOVES.subList(0, 5)) {
             if (move.slot() == ability) {
                 return move;
             }
