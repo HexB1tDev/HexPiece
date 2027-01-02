@@ -20,6 +20,7 @@ import com.hexhaki.piece.yami.DarkArt;
 import com.hexhaki.piece.yami.DarkMoves;
 import com.hexhaki.piece.yami.Hoard;
 import com.hexhaki.piece.yami.Ink;
+import com.hexhaki.piece.yami.Mire;
 import com.hexhaki.piece.yami.OwnView;
 import com.hexhaki.piece.yami.YamiClock;
 import com.hexhaki.piece.yami.YamiSounds;
@@ -39,8 +40,8 @@ public final class YamiTests {
     static final Path SRC = Path.of("src/main/java/com/hexhaki/piece/");
     static final Path RES = Path.of("src/main/resources/assets/hexhaki/");
     /** Every clip of its own moves; the two whose arms are not the eater's have no first-person hand. */
-    static final String[] CLIPS = {"awaken", "ball", "call", "close", "devour", "fist", "grip", "hole", "kick", "liberate", "punch", "rain", "reach",
-        "rip", "rise", "sink", "slam", "snap", "spread", "vortex", "world"};
+    static final String[] CLIPS = {"awaken", "ball", "call", "close", "fist", "grip", "hole", "lay", "kick", "liberate", "punch", "rain", "reach",
+        "rip", "rise", "sink", "slam", "spread", "vortex", "world"};
     static final Set<String> KICKS = Set.of("kick");
 
     private YamiTests() {
@@ -57,6 +58,11 @@ public final class YamiTests {
         sounds();
         picture();
         effects();
+        called();
+        overWater();
+        onSteps();
+        swallowed();
+        quicksand();
         sealed();
         wiring();
         talk();
@@ -78,18 +84,18 @@ public final class YamiTests {
         Check.that(held.getWidth() == 18 && held.getHeight() == 18, "the effect's icon 18 by 18");
     }
 
-    /** Seven keys and two things it simply is. */
+    /** Six keys and two things it simply is. */
     static void kit() {
         List<FruitMove> moves = new YamiKit().moves();
-        String[][] want = {{"Black Vortex", "[Z]"}, {"Black Hole", "[X]"}, {"Liberation", "[C]"}, {"Sink", "[V]"}, {"Devour", "[B]"}, {"Singularity", "[N]"},
+        String[][] want = {{"Black Vortex", "[Z]"}, {"Black Hole", "[X]"}, {"Liberation", "[C]"}, {"Sink", "[V]"}, {"Singularity", "[N]"},
             {"The Dark Awakens", "[M]"}, {"The Hoard", "passive"}, {"Body of Darkness", "passive"}};
-        Check.that(new YamiKit().fruit() == Fruit.YAMI && moves.size() == want.length, "seven moves and two passives");
+        Check.that(new YamiKit().fruit() == Fruit.YAMI && moves.size() == want.length, "six moves and two passives");
         for (int i = 0; i < want.length; i++) {
             Check.that(moves.get(i).name().equals(want[i][0]) && moves.get(i).key().startsWith(want[i][1]), want[i][0] + " on " + want[i][1]);
         }
         Check.that(YamiKit.pressed(com.hexhaki.piece.server.SoruKit.N_SLOT) == YamiKit.SINGULARITY && YamiKit.pressed(com.hexhaki.piece.server.SoruKit.M_SLOT) == YamiKit.AWAKEN,
             "N and M by their own numbers");
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 4; i++) {
             Check.that(YamiKit.pressed(moves.get(i).slot()) == moves.get(i), moves.get(i).name() + " by its key's number");
         }
         Check.near(YamiKit.DRAWN_IN, 1.2, 1.0E-6, "every blow hurts a fifth more");
@@ -114,7 +120,7 @@ public final class YamiTests {
         Check.that(out.length == 4 && out[0] == Hoard.KEPT + 4 && out[3] == Hoard.KEPT + 1, "the newest blocks come out first");
         Check.that(h.throwOut(100).length == Hoard.KEPT - 4, "and the rest once each");
         Check.that(h.throwOut(100).length == 0, "then there are none");
-        Check.near(Hoard.blow(0.5), Hoard.BLOW_LEAST, 1.0E-9, "a small blow devoured is worth something");
+        Check.near(Hoard.blow(0.5), Hoard.BLOW_LEAST, 1.0E-9, "a small blow swallowed is worth something");
         Check.near(Hoard.blow(1000.0), Hoard.BLOW_MOST, 1.0E-9, "a huge one has its limit");
     }
 
@@ -265,6 +271,183 @@ public final class YamiTests {
         Check.that(hand < 400, "the hand that is always there hardly costs anything: " + hand + " quads");
     }
 
+    /** The Hoard called up floats clear of the hand: nothing but small torn flecks between the two, however full it is. */
+    static void called() {
+        for (double held : new double[] {0.0, 30.0, 100.0}) {
+            for (double t = 1.0; t < YamiClock.CALL_MOST; t += 1.0) {
+                double[] lowest = {100.0};
+                Ink ink = (xyz, uv, alpha) -> {
+                    double low = Math.min(Math.min(xyz[1], xyz[4]), Math.min(xyz[7], xyz[10]));
+                    double high = Math.max(Math.max(xyz[1], xyz[4]), Math.max(xyz[7], xyz[10]));
+                    if (high - low > 0.7) {
+                        lowest[0] = Math.min(lowest[0], low);
+                    }
+                };
+                DarkMoves.call(new Ink() {
+                    @Override
+                    public void quad(double[] xyz, float[] uv, double alpha) {
+                        ink.quad(xyz, uv, alpha);
+                    }
+
+                    @Override
+                    public void soft(double[] xyz, float[] uv, double alpha) {
+                    }
+                }, 0, 2.0, 6, held, t, 0, t, 3);
+                Check.that(lowest[0] > 2.0, "the Hoard floats clear of the hand: " + held + " held, tick " + t + ": " + lowest[0]);
+            }
+        }
+    }
+
+    /** Under Fabulous graphics whatever writes no depth is painted over by the water behind it. */
+    static void overWater() throws Exception {
+        String pass = Files.readString(SRC.resolve("client/yami/DarkPass.java"));
+        String ink = pass.substring(pass.indexOf("RenderType INK"), pass.indexOf("RenderType SHADE"));
+        Check.that(ink.contains("f_110114_") && ink.contains("f_110126_"), "the ink writes its depth, into the particles' own picture");
+        Check.that(pass.contains("Dusk.DIMS, RenderStateShard.f_110125_"), "its shade dims the water's picture");
+        Check.that(Files.readString(SRC.resolve("client/yami/YamiFx.java")).contains("RenderType type = DarkPass.INK;"), "the world's ink is drawn with it");
+        String dusk = Files.readString(SRC.resolve("client/fx/Dusk.java"));
+        Check.that(dusk.contains("cube(matrix, rgb, alpha, Types.WATER, false)"), "a day gone dark is dark on the water as well");
+    }
+
+    /** The black sea lies on the ground as it is: on every step of it, in none of it, and nowhere that there is none. */
+    static void onSteps() {
+        DarkArt.Lie steps = (x, z) -> {
+            int column = (int) Math.floor(x) * 7 + (int) Math.floor(z) * 13;
+            return Math.floor(x) == 3.0 ? Double.NaN : Math.floorMod(column, 5) == 0 ? 1.0 : Math.floorMod(column, 5) == 1 ? -1.0 : 0.0;
+        };
+        boolean[][] black = new boolean[24][24];
+        int[] under = {0};
+        int[] over = {0};
+        Ink ink = new Ink() {
+            @Override
+            public void quad(double[] q, float[] uv, double alpha) {
+                double low = Math.min(Math.min(q[1], q[4]), Math.min(q[7], q[10]));
+                double high = Math.max(Math.max(q[1], q[4]), Math.max(q[7], q[10]));
+                if (high - low > 0.05) {
+                    return; // the side of a step, or something standing in it
+                }
+                for (int i = 0; i < 24; i++) {
+                    for (int j = 0; j < 24; j++) {
+                        black[i][j] |= inside(q, (i - 11.5) * 0.25, (j - 11.5) * 0.25);
+                    }
+                }
+                double x = (q[0] + q[3] + q[6] + q[9]) * 0.25;
+                double z = (q[2] + q[5] + q[8] + q[11]) * 0.25;
+                if (Math.abs(x - Math.rint(x)) < 0.05 || Math.abs(z - Math.rint(z)) < 0.05) {
+                    return; // a seam, where one piece laps over the next
+                }
+                double ground = steps.at(x, z);
+                over[0] += Double.isNaN(ground) ? 1 : 0;
+                under[0] += low < ground - 0.001 ? 1 : 0;
+            }
+
+            @Override
+            public void soft(double[] q, float[] uv, double alpha) {
+            }
+        };
+        DarkArt.sea(ink, 0, 0, 0, 6.0, 0, 0.0, 10.0, 5, steps);
+        int bare = 0;
+        for (int i = 0; i < 24; i++) {
+            for (int j = 0; j < 24; j++) {
+                double x = (i - 11.5) * 0.25;
+                double z = (j - 11.5) * 0.25;
+                bare += Math.hypot(x, z) < 3.0 && !black[i][j] && !Double.isNaN(steps.at(x, z)) ? 1 : 0;
+            }
+        }
+        Check.that(under[0] == 0, "none of the sea lies under the ground: " + under[0]);
+        Check.that(over[0] == 0, "none of it where there is no ground: " + over[0]);
+        Check.that(bare == 0, "no block of the ground shows through it: " + bare);
+    }
+
+    /** Whether a flat quad lies over a place, whichever way round it goes. */
+    static boolean inside(double[] q, double x, double z) {
+        int left = 0;
+        int right = 0;
+        for (int i = 0; i < 4; i++) {
+            int j = (i + 1) % 4;
+            double side = (q[j * 3] - q[i * 3]) * (z - q[i * 3 + 2]) - (q[j * 3 + 2] - q[i * 3 + 2]) * (x - q[i * 3]);
+            left += side >= -1.0E-9 ? 1 : 0;
+            right += side <= 1.0E-9 ? 1 : 0;
+        }
+        return left == 4 || right == 4;
+    }
+
+    /** The open vortex ends every power that comes at it from ahead, whatever its size; and the move that did it before is gone. */
+    static void swallowed() throws Exception {
+        // a mouth at the origin that looks east; the power comes from twenty blocks east of it
+        Check.near(YamiClock.drawnIn(-40, 0, 0, -20, 0, 0, 1, 0, 0), 0.5, 1.0E-9, "a beam through the mouth ends there");
+        Check.near(YamiClock.drawnIn(-40, 0, 0, -20, 4.5, 0, 1, 0, 0), 0.5, 1.0E-9, "one that would pass near is drawn in as well");
+        Check.that(YamiClock.drawnIn(-40, 0, 0, -20, 9, 0, 1, 0, 0) < 0, "one that goes far by is not");
+        Check.that(YamiClock.drawnIn(-2, 0, 0, -20, 0, 0, 1, 0, 0) < 0, "a shot still on its way flies on");
+        Check.that(YamiClock.drawnIn(-2, 0, 0, -5, 0, 0, 1, 0, 0) < 0, "until it is there");
+        Check.near(YamiClock.drawnIn(-2, 0, 0, -3, 0, 0, 1, 0, 0), 1.0, 1.0E-9, "then it goes in");
+        Check.that(YamiClock.drawnIn(16, 0, 0, 20, 0, 0, 1, 0, 0) < 0, "what comes from behind is not drawn in");
+        Check.that(YamiClock.drawnIn(0, 0, 0, 0, 0, 0, 1, 0, 0) >= 0, "what stands in it is");
+        Check.that(YamiClock.heap(1, 5) < YamiClock.heap(8, 60) && YamiClock.heap(1000, 1000) <= 2.8, "the greater the power the greater the heap of it, to a limit");
+        for (String[] at : new String[][] {{"fleet/Hulls", "Mouths.meets("}, {"server/UoMoves", "YamiSeal.swallowed("}, {"server/Craters", "Mouths.round("},
+            {"network/PieceNetwork", "Mouths.told("}, {"server/YamiMoves", "Mouths.open("}, {"client/yami/YamiFx", "Mouths.open("}}) {
+            Check.that(Files.readString(SRC.resolve(at[0] + ".java")).contains(at[1]), at[0] + " asks the open vortex");
+        }
+        try (var all = Files.walk(Path.of("src/main"))) {
+            for (Path file : all.filter(f -> f.toString().matches(".*[yY]ami.*\\.(java|json)|.*MoveBook\\.java|.*HandMoves\\.java|.*en_us\\.json|.*/sounds\\.json")).toList()) {
+                String text = Files.readString(file).toLowerCase(java.util.Locale.ROOT);
+                Check.that(!text.contains("yami_devour") && !text.contains("yami.maw") && !file.toString().contains("devour"), file + " knows no Devour");
+            }
+        }
+    }
+
+    /** The Black Hole: deep in a few seconds left alone, out of it by pulling or by speed, hurt by nothing but going all the way under. */
+    static void quicksand() throws Exception {
+        Check.that(deep(0.0, 0, Mire.GOES_UNDER + 2) >= 1.0 && deep(0.0, 0, Mire.GOES_UNDER - 2) < 1.0, "left alone they are under after " + Mire.GOES_UNDER + " ticks");
+        Check.that(deep(0.1, 0, Mire.GOES_UNDER + 2) >= 1.0, "walking slowly does not help");
+        Check.that(deep(0.28, 0, 200) == 0.0, "a sprint goes over it");
+        double half = Mire.step(0.5, 1.0, 0);
+        Check.that(half < 0.5 && Mire.step(0.5, 9.0, 0) >= 0.5 - Mire.LIFTS_MOST - 1.0E-9, "a dash lifts, no more than so much a tick");
+        Check.that(pulled(0.5, 20.0 / 6.0) < 90, "six presses a second get somebody half sunk out: " + pulled(0.5, 20.0 / 6.0) + " ticks");
+        Check.that(pulled(0.5, 20.0 / 3.0) > 1000, "three do not");
+        Check.that(Mire.PULLS * 20 <= 12.0, "no more than twelve a second count");
+        Check.that(Mire.strength(20, false) * Mire.PULL < 1.0 / Mire.GOES_UNDER && Mire.strength(400, false) * Mire.PULL > 1.0 / Mire.GOES_UNDER,
+            "the weak go under, the strong pull free");
+        Check.that(Mire.drags(0.0) < 0 && Mire.drags(0.5) > Mire.drags(0.15) && Mire.drags(1.0) <= 4, "the deeper the slower");
+        Check.that(Mire.down(0.0, 1.8) == 0.0 && Mire.down(1.0, 1.8) > 1.8, "from standing on it to over the head");
+        Check.that(YamiClock.PIT_LIFE > 2 * Mire.GOES_UNDER && YamiClock.SPREAD_LIES_FOR >= 2 * Mire.GOES_UNDER, "either lies there long enough to sink in twice");
+        String mire = Files.readString(SRC.resolve("server/YamiMire.java"));
+        Check.that(mire.split("YamiMoves\\.strike\\(", -1).length == 2 && mire.indexOf("YamiMoves.strike(") > mire.indexOf("private void thrown("), "one blow alone: for those who were under");
+        Check.that(mire.contains("HakiFalls.knockDown("), "and they lie stunned after it");
+        String hole = Files.readString(SRC.resolve("server/YamiHole.java"));
+        Check.that(!hole.contains("strike(") && !hole.contains("burst("), "nothing else about the hole hurts");
+        String fx = Files.readString(SRC.resolve("client/yami/MireFx.java"));
+        Check.that(fx.contains("f_108572_ = false") && fx.contains("new C2SPull("), "the jump key pulls instead of jumping");
+        Check.that(Files.readString(Path.of("src/main/resources/hexpiece.mixins.json")).contains("client.CameraMireMixin"), "one's own eyes go down as well");
+        Check.that(com.hexhaki.piece.ui.MireView.black(0.0, true) == 0.0 && com.hexhaki.piece.ui.MireView.black(1.0, false) == 1.0
+            && com.hexhaki.piece.ui.MireView.black(0.9, true) < 0.7, "the black climbs the screen, and shuts it only at the end");
+    }
+
+    private static double deep(double pace, int pulls, int ticks) {
+        double depth = 0.0;
+        for (int i = 0; i < ticks; i++) {
+            depth = Mire.step(depth, pace, pulls);
+        }
+        return depth;
+    }
+
+    /** How long somebody that deep who pulls every {@code every} ticks needs to get out (2000: never). */
+    private static int pulled(double depth, double every) {
+        double next = 0.0;
+        for (int t = 0; t < 2000; t++) {
+            int pulls = t >= next ? 1 : 0;
+            next += pulls * every;
+            depth = Mire.step(depth, 0.0, pulls);
+            if (depth <= 0.0) {
+                return t;
+            }
+            if (depth >= 1.0) {
+                return 2000;
+            }
+        }
+        return 2000;
+    }
+
     /** What makes it the end of every other fruit, without one line in the fruits' own files. */
     static void sealed() throws Exception {
         String sea = Files.readString(SRC.resolve("FruitSea.java"));
@@ -289,7 +472,7 @@ public final class YamiTests {
         String hand = Files.readString(SRC.resolve("client/HandPass.java"));
         Check.that(hand.contains("YamiFx.handWanted") && hand.contains("YamiFx.handPass"), "the black hand on the game's own first-person arm");
         StringBuilder all = new StringBuilder(fx);
-        for (String file : new String[] {"YamiMoves", "YamiHole", "YamiFall", "YamiBall", "YamiWorld"}) {
+        for (String file : new String[] {"YamiMoves", "YamiHole", "YamiMire", "YamiFall", "YamiBall", "YamiWorld"}) {
             all.append(Files.readString(SRC.resolve("server/" + file + ".java")));
         }
         String text = all.toString();

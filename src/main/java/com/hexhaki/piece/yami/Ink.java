@@ -19,6 +19,11 @@ public interface Ink {
     /** A quad: four corners round from the eye (x, y, z each), where each is on the picture (u, v each), and how much of it is there (0 to 1). */
     void quad(double[] xyz, float[] uv, double alpha);
 
+    /** The same for a soft shade that fades to nothing at its rim: laid over the ink, and never cut off where it is faint. */
+    default void soft(double[] xyz, float[] uv, double alpha) {
+        this.quad(xyz, uv, alpha);
+    }
+
     /** The picture, and its size in pixels. */
     String PICTURE = "textures/piece/ink.png";
     double WIDE = 2048.0;

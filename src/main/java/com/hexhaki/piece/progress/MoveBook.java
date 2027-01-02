@@ -243,7 +243,6 @@ public final class MoveBook {
         move("yami_hole", Weight.HEAVY, 18);
         move("yami_liberation", Weight.HEAVY, 10);
         move("yami_sink", Weight.UTILITY, 8);
-        move("yami_devour", Weight.SIGNATURE, 11);
         move("yami_singularity", Weight.ULTIMATE, 50);
         move("yami_awaken", Weight.AWAKENING, 60);
         // the lesser fruits

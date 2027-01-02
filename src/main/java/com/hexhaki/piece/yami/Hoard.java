@@ -18,13 +18,13 @@ public final class Hoard {
     public static final double FULL = 100.0;
     /** What each thing it swallows is worth: a body caught, a tick of a body sinking, a shot, somebody's power in flight. */
     public static final double BODY = 7.0;
-    public static final double SINKING = 0.25;
+    public static final double SINKING = 0.12;
     public static final double SHOT = 4.0;
     public static final double POWER = 9.0;
     /** A block, and the most one Black Hole gets out of blocks. */
     public static final double BLOCK = 0.045;
     public static final double BLOCKS_MOST = 48.0;
-    /** A blow devoured is worth this much of its damage, at least and at most this. */
+    /** A blow swallowed is worth this much of its damage, at least and at most this. */
     public static final double BLOW = 3.0;
     public static final double BLOW_LEAST = 15.0;
     public static final double BLOW_MOST = 60.0;

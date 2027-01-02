@@ -375,21 +375,35 @@ public final class DarkMoves {
 
     /** How big the Hoard gathered over a raised hand is, {@code age} ticks into the call, of a Hoard {@code held} 0 to 100. */
     public static double callSize(double held, double age) {
-        return (0.45 + 1.5 * clamp(held / 100.0)) * burstOut(age, 18.0);
+        return (0.45 + 1.1 * clamp(held / 100.0)) * burstOut(age, 18.0);
     }
 
-    /** The Hoard called up over a hand at ({@code x}, {@code y}, {@code z}). */
+    /** How far over the hand its underside floats: clear of it, nothing joining the two. */
+    private static final double CALL_CLEAR = 0.75;
+
+    /**
+     * The Hoard called up over a hand at ({@code x}, {@code y}, {@code z}): a storm of it hanging free above, lesser heaps of it driven round
+     * its heart, which burns upward; torn flecks leap off the hand into it.
+     */
     public static void call(Ink ink, double x, double y, double z, double held, double age, double floor, double time, int seed) {
         double r = callSize(held, age);
-        double cy = y + 0.5 + r;
-        DarkArt.gloom(ink, x, cy, z, r * 3.0, 0.6, floor);
-        DarkArt.inhale(ink, x, cy, z, 0.0, 0.0, 0.0, r * 3.0 + 1.5, 18, 0.05 + r * 0.05, floor, time, seed + 300);
-        DarkArt.stream(ink, x, y, z, x, cy - r * 0.3, z, 0.1, 0.16 + r * 0.2, 0.2, 1.3, time, seed + 1);
-        for (int k = 0; k < 4; k++) {
-            double a = k * 1.571 + time * 0.07;
-            DarkArt.mass(ink, x + Math.cos(a) * r * 0.5, cy + 0.2 * r * Math.sin(k * 2.3), z + Math.sin(a) * r * 0.5, r * 0.6, 3, time * 1.4, seed + 40 + k * 23);
+        double cy = y + CALL_CLEAR + r * 0.8 + 0.06 * Math.sin(time * 0.13);
+        DarkArt.gloom(ink, x, cy, z, r * 2.6, 0.6, floor);
+        for (int k = 0; k < 6; k++) {
+            double a = k * 1.047 + time * 0.14;
+            double swell = 0.36 + 0.10 * Math.sin(k * 2.3 + time * 0.09);
+            DarkArt.mass(ink, x + Math.cos(a) * r * 0.78, cy - r * (0.16 - 0.10 * Math.sin(k * 1.9)), z + Math.sin(a) * r * 0.78, r * swell, 2, time * 1.6, seed + 40 + k * 23);
         }
-        DarkArt.mass(ink, x, cy, z, r * 0.9, 7, time * 1.4, seed);
+        DarkArt.mass(ink, x, cy + r * 0.05, z, r * 0.78, 7, time * 1.4, seed);
+        for (int i = 0; i < 7; i++) {
+            double t = time / 11.0 + i / 7.0;
+            double k = t - Math.floor(t);
+            int own = seed + 500 + i * 31 + (int) Math.floor(t) * 7;
+            double a = 6.283 * FireMesh.rand(own, 1) + k * 2.6;
+            double out = 0.1 + (0.25 + 0.5 * FireMesh.rand(own, 2)) * r * k;
+            double size = (0.05 + 0.07 * FireMesh.rand(own, 3)) * Math.sin(Math.PI * Math.min(1.0, 0.15 + k));
+            DarkArt.scrap(ink, x + Math.cos(a) * out, y + 0.12 + (cy - r * 0.4 - y) * k * k, z + Math.sin(a) * out, size, own, time);
+        }
     }
 
     /**
@@ -434,20 +448,20 @@ public final class DarkMoves {
     // ------------------------------------------------------------------------------------------------------ V: sink
 
     /** Its master is under here ({@code age} ticks): a small sea of it, low fire on it. */
-    public static void under(Ink ink, double x, double y, double z, double age, double time, int seed) {
+    public static void under(Ink ink, double x, double y, double z, double age, double time, int seed, Lie lie) {
         double open = burstOut(age, 5.0);
-        DarkArt.sea(ink, x, y, z, 1.4 * open, 10, 1.9 - 1.25 * ramp(age, 5.0, 14.0), time, seed, null);
+        DarkArt.sea(ink, x, y, z, 1.4 * open, 10, 1.9 - 1.25 * ramp(age, 5.0, 14.0), time, seed, lie);
     }
 
     public static final int RISE_LIFE = 24;
 
     /** Up out of the ground: a twister of it stands up round them and tears away upward. */
-    public static void rise(Ink ink, double x, double y, double z, double r, double age, double time, int seed) {
+    public static void rise(Ink ink, double x, double y, double z, double r, double age, double time, int seed, Lie lie) {
         double up = burstOut(age, 4.0) * (1.0 - ramp(age, 7.0, RISE_LIFE));
         if (up <= 0.02) {
             return;
         }
-        DarkArt.sea(ink, x, y, z, r * 0.8 * (0.3 + 0.7 * up), 14, 2.6 * up, time, seed, null);
+        DarkArt.sea(ink, x, y, z, r * 0.8 * (0.3 + 0.7 * up), 14, 2.6 * up, time, seed, lie);
         double thin = 1.0 - ramp(age, 3.0, 11.0);
         if (thin > 0.03) {
             DarkArt.column(ink, x, y + 1.2 * (1.0 - thin), z, r * 0.36 * thin, 5.2 * burstOut(age, 3.5), time * 1.6, seed + 200);
@@ -455,30 +469,11 @@ public final class DarkMoves {
         rags(ink, x, y + 1.6, z, 0.0, 1.2, 0.0, r * 0.9, age, 4.0, y, time, seed + 300);
     }
 
-    // ------------------------------------------------------------------------------------------------------ B: devour
-
-    /** How far the maw is open, {@code age} of its {@code life}. */
-    public static double mawOpen(double age, double life) {
-        return burstOut(age, 4.0) * (1.0 - ramp(age, life, life + 5.0));
-    }
-
-    /**
-     * The maw before its master's chest, open along the unit ({@code nx}, {@code ny}, {@code nz}): the vortex at its fiercest, a second wheel
-     * of it behind turning the other way round, and everything about it drawn in.
-     */
-    public static void maw(Ink ink, double x, double y, double z, double nx, double ny, double nz, double r, double open, double floor, double time, int seed) {
-        if (open <= 0.03) {
-            return;
-        }
-        DarkArt.gloom(ink, x, y, z, r * 2.6, 0.6 * open, floor);
-        DarkArt.inhale(ink, x, y, z, nx, ny, nz, 5.5 * open, 38, 0.085, floor, time * 1.5, seed + 77);
-        DarkArt.wheel(ink, x - nx * 0.18, y - ny * 0.18, z - nz * 0.18, nx, ny, nz, r * 1.3, open, time * 0.15 + 0.4, time, seed + 500);
-        DarkArt.wheel(ink, x, y, z, nx, ny, nz, r, open, time * 0.34, time, seed);
-    }
+    // ------------------------------------------------------------------------------------------------------ swallowed
 
     public static final int GULP_LIFE = 11;
 
-    /** A blow swallowed: it comes off the one who struck it and goes down into the hand. */
+    /** A power swallowed: torn to ink where it was met, and down into the hand. */
     public static void gulp(Ink ink, double x, double y, double z, double tx, double ty, double tz, double size, double age, double time, int seed) {
         double k = clamp(age / GULP_LIFE);
         for (int i = 0; i < 4; i++) {
@@ -543,11 +538,11 @@ public final class DarkMoves {
     // ------------------------------------------------------------------------------------------------------ on its master
 
     /** Awake ({@code rise} 0 to 1): a sea of it lies round their feet, low fire standing on its edge; they themselves are left clear. */
-    public static void awake(Ink ink, double x, double y, double z, double rise, double time, int seed) {
+    public static void awake(Ink ink, double x, double y, double z, double rise, double time, int seed, Lie lie) {
         if (rise <= 0.03) {
             return;
         }
-        DarkArt.sea(ink, x, y, z, 2.3 * rise, 12, 1.0 * rise, time, seed + 1400, null);
+        DarkArt.sea(ink, x, y, z, 2.3 * rise, 12, 1.0 * rise, time, seed + 1400, lie);
     }
 
     // ------------------------------------------------------------------------------------------------------ the Black World
@@ -572,7 +567,8 @@ public final class DarkMoves {
             double a = k * Math.PI / 15.0 + 0.2 * FireMesh.rand(own, 1);
             double px = Math.cos(a) * wide;
             double pz = Math.sin(a) * wide;
-            double low = y + (lie == null ? 0.0 : lie.at(px, pz));
+            double there = lie == null ? 0.0 : lie.at(px, pz);
+            double low = y + (there == there ? there : 0.0);
             DarkArt.lick(ink, x + px, low - 0.2, z + pz, -Math.cos(a) * 0.1, 0.99, -Math.sin(a) * 0.1, (4.0 + 6.0 * FireMesh.rand(own, 2)) * left, 0.9 + 0.5 * FireMesh.rand(own, 3), time * 0.6,
                 own);
         }

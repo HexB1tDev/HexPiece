@@ -22,6 +22,7 @@ import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.progress.MoveBook;
 import com.hexhaki.piece.yami.Hoard;
+import com.hexhaki.piece.yami.Mouths;
 import com.hexhaki.piece.yami.YamiClock;
 import com.hexhaki.piece.yami.YamiSounds;
 import java.util.ArrayList;
@@ -48,7 +49,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The Yami Yami no Mi's keys and the moves of its hands: Black Vortex (Z) and what follows a catch ({@link Grip}), Sink (V), Devour (B) and
+ * The Yami Yami no Mi's keys and the moves of its hands: Black Vortex (Z) and what follows a catch ({@link Grip}), Sink (V) and
  * the awakening (M); the ground's are {@link YamiHole}, the Hoard's {@link YamiFall}, the ball's {@link YamiBall}, the Black World's
  * {@link YamiWorld}. Every catch, pull and blow is worked out here on the server's ticks (yami/YamiClock has the times), and told to the
  * clients in small messages (S2CUoFx 1100 to 1139) which client/yami/YamiFx draws.
@@ -86,8 +87,9 @@ public final class YamiMoves {
         long callSince = -1;
         long underSince = -1;
         boolean warp;
-        long mawUntil = -1;
-        boolean fed;
+        /** Whether the vortex has had anything since the key went down, and when it last had whose. */
+        boolean drank;
+        final Map<Integer, Long> had = new HashMap<>();
         YamiBall.Ball ball;
         long awakeUntil = -1;
         YamiWorld.World world;
@@ -174,7 +176,7 @@ public final class YamiMoves {
     }
 
     static boolean busy(State s, long now) {
-        return s.key != NONE || s.grip != null || s.vortexSince >= 0 || s.spread != null || s.callSince >= 0 || s.underSince >= 0 || s.mawUntil >= now
+        return s.key != NONE || s.grip != null || s.vortexSince >= 0 || s.spread != null || s.callSince >= 0 || s.underSince >= 0
             || s.ball != null && s.ball.inHands() || s.world != null || now < s.busyUntil;
     }
 
@@ -270,9 +272,7 @@ public final class YamiMoves {
         if (busy(s, now) || !MoveRests.ready(player, move)) {
             return;
         }
-        if (move == YamiKit.DEVOUR) {
-            maw(player, s, now);
-        } else if (move == YamiKit.SINGULARITY) {
+        if (move == YamiKit.SINGULARITY) {
             YamiBall.press(player, s, List.of());
         } else if (move == YamiKit.AWAKEN) {
             if (awake(player)) {
@@ -286,7 +286,9 @@ public final class YamiMoves {
             s.key = ability;
             s.since = now;
             s.holding = false;
+            s.drank = false;
             if (move == YamiKit.VORTEX) {
+                s.had.clear();
                 animate(player, "yami_reach");
                 sound(player, palm(player), YamiSounds.CALL, 0.9F, 1.0F);
             } else if (move == YamiKit.SINK) {
@@ -366,6 +368,7 @@ public final class YamiMoves {
             return;
         }
         s.busyUntil = now(player) + 7;
+        Mouths.shut(player.m_9236_(), player.m_19879_());
         Vec3 at = body != null ? middle(body) : PikaMoves.point(player, 18.0);
         fx(player, YamiClock.HOLD, 0, palm(player), at, 0.0, 9);
         if (body != null) {
@@ -374,6 +377,8 @@ public final class YamiMoves {
             YamiSeal.seal(player, body, YamiClock.SEAL);
             strike(player, body, CRUSH_DAMAGE, null, true);
             feed(player, Hoard.BODY * 0.5);
+        } else if (s.drank) {
+            cool(player, YamiKit.VORTEX);
         } else {
             missed(player, YamiKit.VORTEX, 20);
         }
@@ -402,7 +407,37 @@ public final class YamiMoves {
         ConquerorAura.mixed(player, mouth(player), 2.4, 6, -1.0);
     }
 
-    /** One tick of it: everyone ahead drawn to its mouth, those in it chewed, whatever flies at it eaten. */
+    /** Whether powers go down the vortex now: from the moment the key is down until it has shut. */
+    static boolean drinks(State s) {
+        return s.vortexSince >= 0 || s.key != NONE && !s.holding && YamiKit.pressed(s.key) == YamiKit.VORTEX;
+    }
+
+    /**
+     * {@code by}'s power, {@code radius} wide and about to do {@code damage}, goes down the vortex from where it was met; whoever sent it
+     * is without their fruit for it, near enough. One that goes on and on (a beam) is swallowed again every few ticks.
+     */
+    static void drink(ServerPlayer player, Entity by, Vec3 from, double radius, double damage) {
+        State s = state(player);
+        long now = now(player);
+        Long last = s.had.get(by.m_19879_());
+        if (last != null && now - last < YamiClock.SWALLOWS) {
+            return;
+        }
+        s.had.put(by.m_19879_(), now);
+        s.drank = true;
+        feed(player, last == null ? Hoard.blow(damage) : Hoard.SHOT);
+        Vec3 mouth = mouth(player);
+        double heap = YamiClock.heap(radius, damage);
+        fx(player, YamiClock.GULP, 0, from, mouth, heap, 0);
+        sound(player, mouth, YamiSounds.GULP, (float) (1.0 + 0.4 * heap), (float) (1.25 - 0.2 * heap));
+        ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), mouth, 1.5 + heap);
+        if (by instanceof LivingEntity body && body.m_9236_() == player.m_9236_() && FruitUtil.foe(player, body)
+            && middle(body).m_82554_(mouth) <= wide(player, YamiClock.DRAWS)) {
+            YamiSeal.seal(player, body, 24);
+        }
+    }
+
+    /** One tick of it: everyone ahead drawn to its mouth, those in it chewed. */
     private static void draw(ServerPlayer player, State s, long now) {
         long age = now - s.vortexSince;
         Vec3 eye = player.m_146892_();
@@ -439,7 +474,6 @@ public final class YamiMoves {
                 body.f_19789_ = 0.0F;
             }
         }
-        feed(player, YamiSeal.swallow(player, mouth, YamiClock.MOUTH_SIZE + 0.8, 14.0));
         if (age % 12 == 6) {
             sound(player, mouth, YamiSounds.DRAW, 1.2F, 0.8F + 0.1F * (age / 12 % 3));
             ShipStrikes.ahead(player, 8.0, YamiClock.WIDE, might(player, 6.0));
@@ -456,6 +490,7 @@ public final class YamiMoves {
             return;
         }
         s.vortexSince = -1;
+        Mouths.shut(player.m_9236_(), player.m_19879_());
         Vec3 mouth = mouth(player);
         List<LivingEntity> in = new ArrayList<>();
         for (LivingEntity body : PikaMoves.foes(player, mouth, 3.4)) {
@@ -839,49 +874,6 @@ public final class YamiMoves {
         fx(player, YamiClock.RISE, 0, player.m_20182_(), Vec3.f_82478_, YamiClock.RISE_SIZE, 0);
     }
 
-    // ------------------------------------------------------------------------------------------------------ B: Devour
-
-    private static void maw(ServerPlayer player, State s, long now) {
-        s.mawUntil = now + YamiClock.MAW_OPEN;
-        s.fed = false;
-        cool(player, YamiKit.DEVOUR);
-        animate(player, "yami_devour");
-        fx(player, YamiClock.MAW, YamiClock.MAW_OPEN);
-        sound(player, palm(player), YamiSounds.MAW, 1.2F, 0.9F);
-        ConquerorAura.mixed(player, palm(player), 1.8, 4, -1.0);
-    }
-
-    /** A blow of {@code damage} by {@code by} goes down the maw. */
-    private static void gulp(ServerPlayer player, State s, Entity by, Entity from, float damage) {
-        long now = now(player);
-        double worth = Hoard.blow(damage);
-        feed(player, worth);
-        s.mawUntil = Math.min(s.mawUntil, now + 8);
-        Vec3 at = from != null ? from.m_20182_().m_82520_(0.0, from.m_20206_() * 0.5, 0.0) : palm(player);
-        fx(player, YamiClock.GULP, 0, at, palm(player), worth, 0);
-        sound(player, palm(player), YamiSounds.GULP, 1.5F, (float) (1.15 - 0.005 * worth));
-        ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), palm(player), 2.0);
-        if (s.fed) {
-            return;
-        }
-        s.fed = true;
-        missed(player, YamiKit.DEVOUR, 70);
-        if (by instanceof LivingEntity body && body != player && body.m_6084_() && FruitUtil.foe(player, body)) {
-            YamiSeal.seal(player, body, YamiClock.SEAL);
-            if (body.m_9236_() == player.m_9236_() && middle(body).m_82554_(player.m_146892_()) <= YamiClock.MAW_REACH && s.grip == null && holdable(player, body)
-                && CrowdControl.allow(body, player, YamiClock.GRIP)) {
-                // (after this blow has been dealt with: nobody is moved in the middle of it)
-                later(player, 1, () -> {
-                    if (s.grip == null && body.m_6084_()) {
-                        s.mawUntil = -1;
-                        animate(player, "yami_rip");
-                        take(player, s, List.of(body), false);
-                    }
-                });
-            }
-        }
-    }
-
     // ------------------------------------------------------------------------------------------------------ M: The Dark Awakens
 
     private static void awaken(ServerPlayer player, State s, long now) {
@@ -919,6 +911,13 @@ public final class YamiMoves {
         if (s.key != NONE && !s.holding && now - s.since >= YamiClock.TAP) {
             held(player, s, now);
         }
+        if (drinks(s)) {
+            Vec3 mouth = mouth(player);
+            Mouths.open(player.m_9236_(), player.m_19879_(), mouth, player.m_20154_(), by -> FruitUtil.foe(player, by));
+            double worth = YamiSeal.swallow(player, mouth, YamiClock.MOUTH_SIZE + 0.8, YamiClock.DRAWN_IN, 14.0);
+            s.drank |= worth > 0.0;
+            feed(player, worth);
+        }
         if (s.vortexSince >= 0) {
             draw(player, s, now);
         }
@@ -927,13 +926,6 @@ public final class YamiMoves {
         }
         if (s.underSince >= 0) {
             under(player, s, now);
-        }
-        if (s.mawUntil >= now) {
-            Vec3 at = player.m_146892_().m_82520_(0.0, -0.4, 0.0);
-            double worth = YamiSeal.swallow(player, at, YamiClock.MAW_SIZE + 1.2, 7.0);
-            if (worth > 0.0) {
-                feed(player, worth);
-            }
         }
         if (s.awakeUntil >= 0) {
             s.hoard.feed(0.04);
@@ -973,7 +965,7 @@ public final class YamiMoves {
         if (s.underSince >= 0) {
             surface(player, s);
         }
-        s.mawUntil = -1;
+        Mouths.shut(player.m_9236_(), player.m_19879_());
         if (s.ball != null && (s.ball.inHands() || com.hexhaki.piece.FruitSea.taken(player))) {
             s.ball.drop();
         }
@@ -992,12 +984,13 @@ public final class YamiMoves {
 
     static void clear() {
         STATES.clear();
+        Mouths.clear(false);
     }
 
     // ------------------------------------------------------------------------------------------------------ blows
 
     /**
-     * A blow about to land: on somebody who is under, it finds nobody; into the maw, it is eaten; and by the eater on whom they hold, it is
+     * A blow about to land: on somebody who is under, it finds nobody; on one whose vortex is open, from ahead, it is swallowed; and by the eater on whom they hold, it is
      * the fist through them.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -1023,12 +1016,15 @@ public final class YamiMoves {
         if (s == null) {
             return;
         }
-        long now = now(player);
         if (s.underSince >= 0) {
             event.setCanceled(true);
-        } else if (s.mawUntil >= now && event.getSource().m_7639_() != null && event.getSource().m_7639_() != player && event.getAmount() > 0.0F) {
-            event.setCanceled(true);
-            gulp(player, s, event.getSource().m_7639_(), event.getSource().m_7640_(), event.getAmount());
+        } else if (drinks(s) && event.getSource().m_7639_() != null && event.getSource().m_7639_() != player && event.getAmount() > 0.0F) {
+            Entity by = event.getSource().m_7640_() != null ? event.getSource().m_7640_() : event.getSource().m_7639_();
+            Vec3 from = by.m_20182_().m_82520_(0.0, by.m_20206_() * 0.5, 0.0);
+            if (from.m_82546_(player.m_146892_()).m_82526_(player.m_20154_()) >= 0.0) {
+                event.setCanceled(true);
+                drink(player, event.getSource().m_7639_(), from, 0.0, event.getAmount());
+            }
         }
     }
 

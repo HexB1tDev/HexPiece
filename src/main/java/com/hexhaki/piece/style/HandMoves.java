@@ -230,10 +230,9 @@ public final class HandMoves {
         {78, -0.2, 0.13, -0.1, 36, 36, 0}};
     static final double[][] YAMI_KICK = {{0, -0.2, 0.13, -0.1, 36, 36, 0}, {5, -0.2, 0.05, -0.12, 30, 33, 0}, {6, 0.06, 0.08, 0.0, 4, -14, -12},
         {12, 0.1, 0.0, 0.05, -5, -12, -10}, {24, 0, 0, 0, 0, 0, 0}};
-    /** The dark spreading from under both palms, shut with a clap (12); pressed between the hands (13) and thrown (14). */
+    /** The dark spreading from under both palms, which are torn up off it; pressed between the hands (13) and thrown (14). */
     static final double[][] YAMI_SPREAD = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.06, 0.14, 0.02, 20, -8, -6}, {6, -0.04, -0.1, -0.2, -28, 4, 0}, {88, -0.04, -0.11, -0.2, -30, 4, 0}};
-    static final double[][] YAMI_SNAP = {{0, -0.04, -0.11, -0.2, -30, 4, 0}, {4, 0.12, 0.04, -0.1, 0, -20, -12}, {11, 0.08, 0.04, -0.12, 2, -14, -10},
-        {12, -0.26, 0.06, -0.24, 4, 24, 0}, {18, 0, 0, 0, 0, 0, 0}};
+    static final double[][] YAMI_LAY = {{0, -0.04, -0.11, -0.2, -30, 4, 0}, {4, 0.1, 0.1, -0.12, 14, -10, -10}, {8, 0.08, 0.07, -0.1, 11, -8, -8}, {16, 0, 0, 0, 0, 0, 0}};
     static final double[][] YAMI_BALL = {{0, 0, 0, 0, 0, 0, 0}, {5, -0.2, 0.06, -0.14, 4, 22, 0}, {11, -0.24, 0.07, -0.13, 4, 26, 0}, {13, 0.08, 0.05, 0.1, -4, -10, -12},
         {14, -0.2, 0.1, -0.44, 8, 14, 0}, {20, -0.17, 0.08, -0.38, 6, 12, 0}, {32, 0, 0, 0, 0, 0, 0}};
     /** Held in and thrown open (15); the raised hand clenched (3) and brought down with all of it (12). */
@@ -737,12 +736,11 @@ public final class HandMoves {
             case "yami_slam", "yami_rain" -> new Move(SLAM, 0);
             case "yami_hole" -> new Move(DOWN, 0);
             case "yami_spread" -> new Move(YAMI_SPREAD, 0.7);
-            case "yami_snap" -> new Move(YAMI_SNAP, 0);
+            case "yami_lay" -> new Move(YAMI_LAY, 0);
             case "yami_liberate" -> new Move(BIG, 0);
             case "yami_call" -> new Move(UP, 0.6);
             case "yami_sink" -> new Move(MELT, 0);
             case "yami_rise" -> new Move(RISE, 0);
-            case "yami_devour" -> new Move(SPREAD, 0.3);
             case "yami_ball" -> new Move(YAMI_BALL, 0.5);
             case "yami_awaken" -> new Move(YAMI_AWAKEN, 0.5);
             case "yami_world" -> new Move(UP, 0.3);

@@ -24,26 +24,23 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class YamiKit extends FruitKit {
     public static final FruitMove VORTEX = new FruitMove("Black Vortex", "[Z] hold", 0, "yami_vortex",
-        "Tap: rips the one aimed at into the hand. Hold: a vortex drags in everyone ahead, and shots and powers in flight; the nearest is taken"
-            + " by the neck. Let go: a kick in the chest. Left click, X, N or C end it their own way. Whoever is held has no Devil Fruit.");
+        "Tap: rips the one aimed at into the hand. Hold: a vortex drags in everyone ahead and swallows every ability, however big. The nearest"
+            + " is taken by the neck. Let go: a kick in the chest. Left click, X, N or C end it their own way.");
     public static final FruitMove HOLE = new FruitMove("Black Hole", "[X] hold", 0, "yami_hole",
-        "Tap: the ground opens under whoever is aimed at, and they sink. Hold: the darkness spreads from the feet and swallows trees,"
-            + " houses and people; let go, it snaps shut. The land comes back later.");
+        "Quicksand. Tap: under whoever is aimed at. Hold: spreads from the feet, swallowing trees and houses; let go, it lies there."
+            + " Whoever goes all the way under is crushed and thrown out stunned; mashing jump or speed gets them out.");
     public static final FruitMove LIBERATION = new FruitMove("Liberation", "[C] hold", 0, "yami_liberation",
         "Throws out everything swallowed. Tap: a torrent straight ahead. Hold: it falls from the sky on the place aimed at. The fuller the"
             + " Hoard, the harder it lands.");
     public static final FruitMove SINK = new FruitMove("Sink", "[V] hold", 0, "yami_sink",
         "Tap: down into the dark, and up again at the place aimed at, behind whoever is there. Hold: stay under and move, untouchable; let go,"
             + " burst out.");
-    public static final FruitMove DEVOUR = new FruitMove("Devour", "[B]", 0, "yami_devour",
-        "For a moment the darkness stands open. The next blow goes down it, however big, feeds the Hoard, and whoever struck is dragged into"
-            + " the palm.");
     public static final FruitMove SINGULARITY = new FruitMove("Singularity", "[N]", 0, "yami_singularity",
         "Crush the darkness into a ball and throw it. It hangs and pulls everything in, goes silent, then blows. Press again to end it sooner.");
     public static final FruitMove AWAKEN = new FruitMove("The Dark Awakens", "[M]", 0, "yami_awaken",
         "With a full Hoard: for 60 s every move hits harder, reaches wider and rests half as long. Again: Black World ends it. The sun goes out"
             + " and every other Devil Fruit with it, all are lifted to a black sun, and the fist closes.");
-    public static final List<FruitMove> MOVES = List.of(VORTEX, HOLE, LIBERATION, SINK, DEVOUR, SINGULARITY, AWAKEN,
+    public static final List<FruitMove> MOVES = List.of(VORTEX, HOLE, LIBERATION, SINK, SINGULARITY, AWAKEN,
         new FruitMove("The Hoard", "passive", 0, null,
             "Everything swallowed is kept: bodies, blows, shots and houses. Liberation spends it; a full one wakes the dark."),
         new FruitMove("Body of Darkness", "passive", 0, null,
@@ -59,7 +56,7 @@ public final class YamiKit extends FruitKit {
         if (ability == SoruKit.M_SLOT) {
             return AWAKEN;
         }
-        for (FruitMove move : MOVES.subList(0, 5)) {
+        for (FruitMove move : MOVES.subList(0, 4)) {
             if (move.slot() == ability) {
                 return move;
             }

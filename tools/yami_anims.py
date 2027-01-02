@@ -12,7 +12,7 @@ Writes src/main/resources/assets/hexhaki/player_animation/yami_<move>.json and t
 them: the darkness comes out of the posed hands, client/yami/YamiFx). The dark is called with an open palm and obeys a closing fist: the
 palm thrust out and the one aimed at snatched in (Black Vortex), held at the arm's length, and then the other fist through them, the slam,
 or the squeeze; the palms pressed down at the ground (Black Hole); both arms thrown forward, or one raised to call it down (Liberation); the
-arms folded in as the body sinks and thrown open as it rises (Sink); the arms spread in welcome (Devour); the ball crushed between both
+arms folded in as the body sinks and thrown open as it rises (Sink); the ball crushed between both
 hands (Singularity); the chest thrown open (The Dark Awakens); the open hand over the whole world, and the fist (Black World). Every beat
 lands on the tick server/YamiMoves and its kin land it (yami/YamiClock). No clip keys a leg, the head, nor the body's place or pitch, and
 nobody stoops: the back bends a few degrees at the most. None of them goes round: a held one is as long as it may be held.
@@ -143,10 +143,9 @@ def hole():
     beats = [(0, "linear", REST), (3, "outsine", p(rightArm=arm(-84, 0, 40, -50), leftArm=mirror(arm(-84, 0, 40, -50)), body={"bend": -4})), (6, "outexpo", PRESSED)]
     beats += tremble(PRESSED, 9, 82, 3, lambda b, s: p(b, rightArm={"roll": 34 + 1.6 * s}, leftArm={"roll": -34 - 1.6 * s}, body={"roll": 0.5 * s}))
     write("spread", 88, beats, "Black Hole: both palms pressed down at the ground, the dark running out from the feet.")
-    shut = p(rightArm=arm(-78, -34, 0, -12), leftArm=mirror(arm(-78, -34, 0, -12)), body={"bend": 5})
-    write("snap", 18, [(0, "constant", PRESSED), (4, "insine", p(rightArm=arm(-58, 20, 44, -16), leftArm=mirror(arm(-58, 20, 44, -16)), body={"bend": -3})),
-                       (11, "inexpo", p(rightArm=arm(-66, 4, 26, -18), leftArm=mirror(arm(-66, 4, 26, -18)), body={"bend": -1})), (12, "outexpo", shut), (18, "inoutsine", REST)],
-          "Black Hole: the hands brought together, and it snaps shut.")
+    write("lay", 16, [(0, "constant", PRESSED), (4, "outexpo", p(rightArm=arm(-22, 0, 58, -34), leftArm=mirror(arm(-22, 0, 58, -34)), body={"bend": -4})),
+                      (8, "outsine", p(rightArm=arm(-20, 0, 50, -30), leftArm=mirror(arm(-20, 0, 50, -30)), body={"bend": -3})), (16, "inoutsine", REST)],
+          "Black Hole: both palms torn up off it, and it lies there.")
 
 
 def liberation():
@@ -175,11 +174,6 @@ def sink():
     write("rise", 18, [(0, "constant", folded), (2, "outexpo", p(rightArm=arm(-96, 0, 74, -8), leftArm=mirror(arm(-96, 0, 74, -8)), body={"bend": -7})),
                        (6, "outsine", p(rightArm=arm(-64, 0, 60, -14), leftArm=mirror(arm(-64, 0, 60, -14)), body={"bend": -4})), (18, "inoutsine", REST)],
           "Sink: up out of the ground, the arms thrown open.")
-
-
-def devour():
-    beats = [(0, "linear", REST), (2, "outback", WELCOME)] + tremble(WELCOME, 5, 19, 2, lambda b, s: p(b, body={"bend": -6 + 0.7 * s, "roll": 0.5 * s}))
-    write("devour", 30, beats + [(30, "inoutsine", REST)], "Devour: the arms spread wide, the darkness standing open between them.")
 
 
 def ball():
@@ -217,7 +211,6 @@ def main():
     hole()
     liberation()
     sink()
-    devour()
     ball()
     awaken()
     names = sorted(n for n in WRITTEN if n.startswith("yami_"))

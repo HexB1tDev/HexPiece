@@ -52,15 +52,16 @@ hotbar. The fuller the Hoard, the harder it comes back out.
 
 | Key | Tap | Hold |
 | --- | --- | --- |
-| `Z` **Black Vortex** | Rips whoever is aimed at into the hand | Drags in everyone ahead, with bullets, cannonballs and powers in flight; the nearest is taken by the neck. Let go, and a kick in the chest sends them flying |
-| `X` **Black Hole** | The ground opens under whoever is aimed at | The dark spreads from the feet and swallows trees, houses and people; the land comes back later |
+| `Z` **Black Vortex** | Rips whoever is aimed at into the hand | Drags in everyone ahead and swallows every ability that comes at it from there, however big: bullets, cannonballs, beams, blasts, blows. Whoever sent it is without their fruit for a while. The nearest is taken by the neck; let go, and a kick in the chest sends them flying |
+| `X` **Black Hole** | Quicksand under whoever is aimed at, for ten seconds | The dark spreads from the feet and swallows trees and houses; let go, and it lies there as quicksand for eight seconds more. What it took comes back later |
 | `C` **Liberation** | The Hoard thrown straight ahead | The Hoard falls out of the sky on the place aimed at |
 | `V` **Sink** | Down into the dark, and up where you aim | Stay under, untouchable, and move; let go to burst out |
-| `B` **Devour** | For a moment the next blow is eaten, and whoever struck is dragged into the hand | |
 | `N` **Singularity** | A ball that hangs, pulls everything in, falls silent and blows | |
 | `M` **The Dark Awakens** | With a full Hoard: every move greater for a minute. Again: **Black World** | |
 
 - **Whoever the darkness holds has no Devil Fruit.** Their move stops, their form drops, their body is solid again. Swords, guns and Haki are still theirs.
+- **The Black Hole is quicksand.** Whoever stands in it sinks, slower and slower on their feet the deeper they are. Mashing the jump key pulls them out, and somebody fast enough crosses it without
+  sinking. Until they are all the way under it does not hurt them; then it crushes them and throws them out, limp and stunned.
 - With somebody in the hand, the next key decides: left click punches through them, `X` slams them into the pit, `N` seals them in the ball, `C` empties the Hoard into
   them.
 - **Its weakness:** the darkness draws blows in as well. Nothing passes through its eater, and every blow hurts a fifth more.

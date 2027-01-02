@@ -2060,6 +2060,18 @@ public class UiPreview {
         });
     }
 
+    /** In the darkness up to the knees, the chest and the eyes, as one's own eyes see it, and from behind. */
+    static void mire(String dir) throws Exception {
+        Object[][] states = {{"mire-knees", 0.25, true}, {"mire-chest", 0.6, true}, {"mire-eyes", 0.9, true}, {"mire-behind", 0.6, false}};
+        for (Object[] s : states) {
+            save(dir, (String) s[0], 427, 240, c -> {
+                c.gradient(0, 0, 427, 120, 0xFF7FB2E5, 0xFFB9D5EE);
+                c.gradient(0, 120, 427, 240, 0xFF7FA856, 0xFF5E8340);
+                com.hexhaki.piece.ui.MireView.draw(c, 427, 240, (Double) s[1], (Boolean) s[2], "SPACE", 0.4, 57.0);
+            });
+        }
+    }
+
     static void bosses(String dir) throws Exception {
         double len = com.hexhaki.piece.boss.BossRules.INTRO / 20.0;
         Object[][] intros = {{"intro-kraken-in", "KRAKEN", "Terror of the Deep", 0.35}, {"intro-kraken", "KRAKEN", "Terror of the Deep", 2.5},
@@ -2617,6 +2629,10 @@ public class UiPreview {
         String dir = args[0];
         if (args.length > 1 && args[1].equals("quests")) {
             quests(args[0]);
+            return;
+        }
+        if (args.length > 1 && args[1].equals("mire")) {
+            mire(dir); // sinking into a Black Hole
             return;
         }
         if (args.length > 1 && args[1].equals("hoard")) {

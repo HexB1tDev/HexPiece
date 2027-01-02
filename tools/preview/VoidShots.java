@@ -11,12 +11,13 @@
 import com.hexhaki.piece.client.npc.StylePoser;
 import com.hexhaki.piece.pika.LightArt;
 import com.hexhaki.piece.yami.DarkMoves;
+import com.hexhaki.piece.yami.Mire;
 import com.hexhaki.piece.yami.OwnView;
 import com.hexhaki.piece.yami.YamiClock;
 
 /**
  * The Yami Yami no Mi's moves whole ({@link MoveScene}): {@code VoidShots MOVE OUT/ WxH FROM-TO:STEP}, MOVE one of rip (and the punch), vortex,
- * slam, pit, spread, torrent, rain, sink, devour, ball, awaken, worn, world; own_grip, own_kick, own_vortex, own_devour, own_ball, own_liberate through
+ * slam, pit, spread, torrent, rain, sink, swallow, ball, awaken, worn, world; own_grip, own_kick, own_vortex, own_ball, own_liberate through
  * the eater's own eyes.
  */
 public final class VoidShots extends MoveScene {
@@ -166,7 +167,6 @@ public final class VoidShots extends MoveScene {
         String clip = "yami_" + move.substring(4);
         switch (move) {
             case "own_vortex" -> DarkMoves.vortex(ink, -OwnView.VORTEX[1], OwnView.VORTEX[2], OwnView.VORTEX[0], 0.0, 0.0, 1.0, OwnView.VORTEX_SIZE, Math.min(1.0, t / 9.0), 9.0, ey, t, SEED);
-            case "own_devour" -> DarkMoves.maw(ink, 0.0, OwnView.MAW[2], OwnView.MAW[0], 0.0, 0.0, 1.0, OwnView.MAW_SIZE, DarkMoves.mawOpen(t, YamiClock.MAW_OPEN), ey, t, SEED);
             case "own_ball" -> DarkMoves.pressed(ink, 0.0, OwnView.BALL[2], OwnView.BALL[0], t, YamiClock.CRUSH, ey, t, SEED);
             case "own_kick" -> {
                 if (t >= YamiClock.KICKS) {
@@ -220,23 +220,30 @@ public final class VoidShots extends MoveScene {
                     b.y = 0.7 * Math.sin(Math.PI * Math.min(1.0, k * 1.2)) + 0.5 * k;
                 }
             }
-            case "pit" -> {
-                this.look(-6.6, 5.6, 3.4, 0.2, 0.3, 11.0, 58.0);
+            case "pit" -> { // three in the quicksand: one goes under and is thrown out, one pulls free, one is on the way
+                this.look(-6.6, 4.4, 4.6, 0.2, 0.4, 11.0, 50.0);
                 this.clip("yami_hole", t);
-                People.Body b = this.somebody(0.0, 11.0, "marine_1", 180.0);
-                b.y = -Math.min(2.6, Math.max(0.0, t - 8) * 0.07);
-                People.Body c = this.somebody(1.7, 12.0, "marine_2", 190.0);
-                c.y = -Math.min(2.6, Math.max(0.0, t - 11) * 0.06);
+                double going = (t - 8) / (double) Mire.GOES_UNDER;
+                People.Body a = this.somebody(0.0, 11.0, "marine_1", 180.0);
+                double out = t - 8 - Mire.GOES_UNDER - Mire.UNDER;
+                a.y = out < 0 ? -Mire.down(going, 1.8) : Math.max(0.0, 0.5 * out - 0.08 * out * out);
+                a.x += out < 0 ? 0.0 : Math.min(2.4, 0.3 * out);
+                double free = t - 44;
+                People.Body b = this.somebody(1.7, 12.0, "marine_2", 190.0);
+                b.y = free < -18 ? -Mire.down(going, 1.8) : free < 0 ? -Mire.down(0.225 * -free / 18.0, 1.8) + 0.05 * Math.sin(t * 2.6) : Math.max(0.0, 0.42 * free - 0.04 * free * free);
+                b.x += Math.max(0.0, Math.min(4.0, 0.42 * free));
+                People.Body c = this.somebody(-1.6, 12.2, "marine_3", 170.0);
+                c.y = -Mire.down(going * 0.7, 1.8);
             }
             case "spread" -> {
                 this.look(-20.0, 11.0, -13.0, 0.0, 0.4, 2.0, 62.0);
-                this.clip(t < 62 ? "yami_spread" : "yami_snap", t < 62 ? t : t - 62);
+                this.clip(t < 62 ? "yami_spread" : "yami_lay", t < 62 ? t : t - 62);
                 for (int i = 0; i < CROWD.length; i++) {
                     People.Body b = this.somebody(CROWD[i][0] * 1.1, CROWD[i][1] * 0.9, "marine_" + (i % 3 + 1), 180.0);
                     double off = Math.hypot(b.x, b.z);
                     double in = 0.0;
-                    for (int k = 0; k < t && k < 74; k++) {
-                        in += YamiClock.spread(k, YamiClock.SPREAD_SIZE) > off ? 0.05 : 0.0;
+                    for (int k = 0; k < t && k < 140; k++) {
+                        in += YamiClock.spread(Math.min(k, 62), YamiClock.SPREAD_SIZE) > off ? Mire.down(1.0, 1.8) / Mire.GOES_UNDER : 0.0;
                     }
                     b.y = -Math.min(1.9, in);
                 }
@@ -261,11 +268,9 @@ public final class VoidShots extends MoveScene {
                 this.me = new double[] {0.0, up ? 0.0 : t < 5 ? -0.5 * t : -9.0, up ? 8.4 : 0.0};
                 thrown(this.somebody(0.2, 10.0, "marine_1", 180.0), 0.1, 1.0, t - 23, 0.6, 0.85);
             }
-            case "devour" -> {
-                this.look(-4.6, 2.6, 5.4, 0.2, 1.4, 1.4, 58.0);
-                this.clip("yami_devour", t);
-                People.Body b = this.somebody(0.3, 5.6, "marine_1", 180.0);
-                b.z = 5.6 - 2.6 * ease(t, 9, 15);
+            case "swallow" -> {
+                this.look(-7.5, 3.0, -3.0, 0.3, 1.5, 3.0, 62.0);
+                this.clip("yami_vortex", Math.min(t, 50));
             }
             case "ball" -> {
                 double off = ease(t, 12, 30);
@@ -318,6 +323,9 @@ public final class VoidShots extends MoveScene {
             }
         }
     }
+
+    /** The steps of the ground as the game's client reads them (client/yami/DarkGround). */
+    private static final com.hexhaki.piece.yami.DarkArt.Lie LAND = System.getenv("STEPS") == null ? null : (x, z) -> high((int) Math.floor(x), (int) Math.floor(z));
 
     @Override
     int ground(String move, int t, int x, int z) {
@@ -383,20 +391,18 @@ public final class VoidShots extends MoveScene {
                     DarkMoves.necked(ink, ex + elbow[0], ey + elbow[1], ez + elbow[2], hx, hy, hz, 1.0, t, SEED);
                 }
                 if (t >= 9) {
-                    DarkMoves.pit(ink, ex, ey, ez + SLAMMED, YamiClock.PIT_SIZE, t - 9, YamiClock.PIT_LIFE, t, SEED, null);
+                    DarkMoves.pit(ink, ex, ey, ez + SLAMMED, YamiClock.PIT_SIZE, t - 9, YamiClock.PIT_LIFE, t, SEED, LAND);
                 }
             }
             case "vortex" -> {
                 double open = Math.min(1.0, Math.max(0.0, t - 6) / 9.0) * (1.0 - ease(t, 56, 60));
                 DarkMoves.vortex(ink, hx, hy, hz + 0.25, 0.0, 0.0, 1.0, YamiClock.MOUTH_SIZE, open, 9.0, ey, t, SEED);
             }
-            case "pit" -> DarkMoves.pit(ink, ex, ey, ez + 11.0, YamiClock.PIT_SIZE, t - 3, YamiClock.PIT_LIFE, t, SEED, null);
+            case "pit" -> DarkMoves.pit(ink, ex, ey, ez + 11.0, YamiClock.PIT_SIZE, t - 3, YamiClock.PIT_LIFE, t, SEED, LAND);
             case "spread" -> {
-                double shut = Math.max(0.0, Math.min(1.0, (t - 62) / (double) YamiClock.SPREAD_SHUTS));
-                if (t < 62 + YamiClock.SPREAD_SHUTS) {
-                    DarkMoves.spread(ink, ex, ey, ez, YamiClock.spread(Math.min(t, 62), YamiClock.SPREAD_SIZE), shut, t, SEED, null);
-                } else {
-                    DarkMoves.burst(ink, ex, ey + 0.8, ez, 0.0, 1.0, 0.0, 6.0, t - 74, ey, t, SEED);
+                double shut = Math.max(0.0, Math.min(1.0, (t - 140) / (double) YamiClock.SPREAD_SHUTS));
+                if (shut < 1.0) {
+                    DarkMoves.spread(ink, ex, ey, ez, YamiClock.spread(Math.min(t, 62), YamiClock.SPREAD_SIZE), shut, t, SEED, LAND);
                 }
             }
             case "torrent", "behind" -> {
@@ -431,15 +437,18 @@ public final class VoidShots extends MoveScene {
             }
             case "sink" -> {
                 if (t < 22) {
-                    DarkMoves.under(ink, ex, ey, ez, t, t, SEED);
+                    DarkMoves.under(ink, ex, ey, ez, t, t, SEED, LAND);
                 } else {
-                    DarkMoves.rise(ink, ex, ey, ez + 8.4, YamiClock.RISE_SIZE, t - 22, t, SEED);
+                    DarkMoves.rise(ink, ex, ey, ez + 8.4, YamiClock.RISE_SIZE, t - 22, t, SEED, LAND);
                 }
             }
-            case "devour" -> {
-                DarkMoves.maw(ink, ex, ey + 1.35, ez + 1.1, 0.0, 0.0, 1.0, YamiClock.MAW_SIZE * 0.72, DarkMoves.mawOpen(t, YamiClock.MAW_OPEN), ey, t, SEED);
-                if (t >= 8) {
-                    DarkMoves.gulp(ink, ex + 0.3, ey + 1.3, ez + 5.6, ex, ey + 1.35, ez + 1.1, 0.9, t - 8, t, SEED);
+            case "swallow" -> { // a dragon's breath and a great ball of it, met by the vortex
+                DarkMoves.vortex(ink, hx, hy, hz + 0.25, 0.0, 0.0, 1.0, YamiClock.MOUTH_SIZE * (1.0 + 0.45 * Math.min(1.0, t / 14.0)), 1.0, 9.0, ey, t, SEED);
+                for (int k = 0; k * YamiClock.SWALLOWS < t; k++) {
+                    double age = t - k * YamiClock.SWALLOWS;
+                    if (age < DarkMoves.GULP_LIFE) {
+                        DarkMoves.gulp(ink, ex + 0.4, ey + 1.7, ez + 4.6, hx, hy, hz + 0.25, k % 2 == 0 ? 2.4 : 1.4, age, t, SEED + k * 91);
+                    }
                 }
             }
             case "ball" -> {
@@ -458,7 +467,7 @@ public final class VoidShots extends MoveScene {
                 }
             }
             case "awaken" -> {
-                DarkMoves.awake(ink, ex, ey, ez, ease(t, 13, 24), t, SEED);
+                DarkMoves.awake(ink, ex, ey, ez, ease(t, 13, 24), t, SEED, LAND);
                 if (t >= 14) {
                     DarkMoves.burst(ink, ex, ey + 1.3, ez - 0.9, 0.0, 0.3, -0.5, 2.4, t - 14, ey, t, SEED + 3);
                 }

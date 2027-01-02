@@ -42,8 +42,7 @@ public final class YamiSounds {
     /** Sunk into it, and up again. */
     public static final String SINK = "piece.yami.sink";
     public static final String RISE = "piece.yami.rise";
-    /** The maw open, and a blow gone down it. */
-    public static final String MAW = "piece.yami.maw";
+    /** Somebody's power gone down the vortex. */
     public static final String GULP = "piece.yami.gulp";
     /** A dark blow landing. */
     public static final String BURST = "piece.yami.burst";
@@ -61,7 +60,7 @@ public final class YamiSounds {
 
     /** Every event, and the clips of its own that it plays (none: every one is Minecraft's). */
     public static final String[][] EVENTS = {
-        {CALL}, {BREATH}, {REACH}, {CATCH}, {CRUSH}, {KICK}, {VORTEX}, {DRAW}, {SHUT}, {EAT}, {PIT}, {SPREAD}, {TORRENT}, {MASS}, {SINK}, {RISE}, {MAW}, {GULP},
+        {CALL}, {BREATH}, {REACH}, {CATCH}, {CRUSH}, {KICK}, {VORTEX}, {DRAW}, {SHUT}, {EAT}, {PIT}, {SPREAD}, {TORRENT}, {MASS}, {SINK}, {RISE}, {GULP},
         {BURST}, {PRESS}, {THROW}, {HANG}, {SILENCE}, {NOVA}, {AWAKEN}, {ECLIPSE}, {WORLD}, {FIST},
     };
 }

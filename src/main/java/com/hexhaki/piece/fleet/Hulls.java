@@ -37,13 +37,16 @@ public final class Hulls {
     private Hulls() {
     }
 
-    /** As the game's own block clip from {@code a} to {@code b} (solid blocks, no fluids), ships' hulls among the blocks; no further than the world is there. */
+    /** As the game's own block clip from {@code a} to {@code b} (solid blocks, no fluids), ships' hulls among the blocks, and a foe's open vortex of the darkness; no further than the world is there. */
     public static BlockHitResult clip(Level level, Vec3 a, Vec3 b, Entity user) {
         Vec3 end = Loaded.reach(level, a, b);
         BlockHitResult block = level.m_45547_(new ClipContext(a, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
         Vec3 hull = first(level, user, a, block.m_6662_() == HitResult.Type.BLOCK ? block.m_82450_() : end, LINE);
-        return hull == null ? block
+        BlockHitResult met = hull == null ? block
             : new BlockHitResult(hull, Direction.UP, BlockPos.m_274561_(hull.f_82479_, hull.f_82480_, hull.f_82481_), false);
+        Vec3 dark = com.hexhaki.piece.yami.Mouths.meets(level, user, a, met.m_6662_() == HitResult.Type.BLOCK ? met.m_82450_() : end);
+        return dark == null ? met
+            : new BlockHitResult(dark, Direction.UP, BlockPos.m_274561_(dark.f_82479_, dark.f_82480_, dark.f_82481_), false);
     }
 
     /**

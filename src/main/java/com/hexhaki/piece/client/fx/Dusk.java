@@ -10,6 +10,8 @@
  */
 package com.hexhaki.piece.client.fx;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -40,13 +42,32 @@ public final class Dusk {
     private Dusk() {
     }
 
-    /** All that is drawn so far, {@code alpha} of the way to {@code rgb}. */
+    /**
+     * What is there dimmed by how much is laid over it, and nothing of its own: for the picture Fabulous graphics keep the water and the glass
+     * in until the frame is put together, where a shade laid as colour would stand before the land wherever there is no water.
+     */
+    public static final RenderStateShard.TransparencyStateShard DIMS = new RenderStateShard.TransparencyStateShard("hexpiece_dims", () -> {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ZERO,
+            GlStateManager.DestFactor.ONE);
+    }, () -> {
+        RenderSystem.disableBlend();
+        RenderSystem.defaultBlendFunc();
+    });
+
+    /** All that is drawn so far, {@code alpha} of the way to {@code rgb}; the water under Fabulous graphics as well. */
     public static void world(Matrix4f matrix, int rgb, double alpha) {
         if (alpha <= 0.004 || Shaders.shadowPass()) {
             return;
         }
+        if (Minecraft.m_91085_()) {
+            cube(matrix, rgb, alpha, Types.WATER, false);
+        }
         boolean textured = Shaders.plainQuadsDimmed();
-        RenderType type = textured ? Types.TEXTURED : Types.PLAIN;
+        cube(matrix, rgb, alpha, textured ? Types.TEXTURED : Types.PLAIN, textured);
+    }
+
+    private static void cube(Matrix4f matrix, int rgb, double alpha, RenderType type, boolean textured) {
         MultiBufferSource.BufferSource buffers = Minecraft.m_91087_().m_91269_().m_110104_();
         VertexConsumer out = buffers.m_6299_(type);
         for (int[] face : CUBE) {
@@ -95,6 +116,10 @@ public final class Dusk {
         static final RenderType PLAIN = RenderType.m_173215_("hexpiece_dusk", DefaultVertexFormat.f_85815_, VertexFormat.Mode.QUADS, 256, false, false,
             RenderType.CompositeState.m_110628_().m_173292_(RenderStateShard.f_173104_).m_110685_(RenderStateShard.f_110139_)
                 .m_110661_(RenderStateShard.f_110110_).m_110687_(RenderStateShard.f_110115_).m_110691_(false));
+        /** The same over the water's own picture. */
+        static final RenderType WATER = RenderType.m_173215_("hexpiece_dusk_water", DefaultVertexFormat.f_85815_, VertexFormat.Mode.QUADS, 256, false, false,
+            RenderType.CompositeState.m_110628_().m_173292_(RenderStateShard.f_173104_).m_110685_(DIMS)
+                .m_110661_(RenderStateShard.f_110110_).m_110675_(RenderStateShard.f_110125_).m_110687_(RenderStateShard.f_110115_).m_110691_(false));
         /** The same with a white texture, for a shader pack that reads plain coloured quads as overlays. */
         static final RenderType TEXTURED = RenderType.m_173215_("hexpiece_dusk_textured", DefaultVertexFormat.f_85819_, VertexFormat.Mode.QUADS, 256, false,
             false, RenderType.CompositeState.m_110628_().m_173292_(new RenderStateShard.ShaderStateShard(GameRenderer::m_172820_))

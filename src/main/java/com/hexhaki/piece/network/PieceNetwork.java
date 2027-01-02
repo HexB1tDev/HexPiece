@@ -119,8 +119,9 @@ public final class PieceNetwork {
      * 136 (2.4.1): the quest boards (S2CBoard 128; S2CQuests: what waits at a board, the nearest one), a vault's clock (S2CVault.CLOCK).
      * 137 (2.4.3): whether a quest board opens or is only read anew (S2CBoard).
      * 138 (2.4.6): a new item, the guns' bullets (gun/BulletItem).
-     * 139 (2.5.2): what Visual Haki sees ahead (S2CPerceive: blows on their way, where foes will stand, shots in the air). */
-    private static final String PROTOCOL = "140";
+     * 139 (2.5.2): what Visual Haki sees ahead (S2CPerceive: blows on their way, where foes will stand, shots in the air).
+     * 141 (2.5.7): the Black Hole as quicksand (S2CMire 129, C2SPull 130; S2CUoFx kind 1119 is a spread let go of). */
+    private static final String PROTOCOL = "141";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;
@@ -305,6 +306,9 @@ public final class PieceNetwork {
         CHANNEL.registerMessage(127, S2CFind.class, S2CFind::encode, S2CFind::decode, S2CFind::handle);
         // a town's quest board (server/QuestBoards, client/BoardScreen)
         CHANNEL.registerMessage(128, S2CBoard.class, S2CBoard::encode, S2CBoard::decode, S2CBoard::handle);
+        // the darkness as quicksand (server/YamiMire, client/yami/MireFx)
+        CHANNEL.registerMessage(129, S2CMire.class, S2CMire::encode, S2CMire::decode, S2CMire::handle);
+        CHANNEL.registerMessage(130, C2SPull.class, C2SPull::encode, C2SPull::decode, C2SPull::handle);
     }
 
     /**
@@ -371,7 +375,7 @@ public final class PieceNetwork {
 
     /** To every client tracking {@code subject}, and {@code subject} itself if it is a player. */
     public static void around(Entity subject, Object message) {
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> subject), message);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> subject), com.hexhaki.piece.yami.Mouths.told(subject, message));
     }
 
     /** 4.9.5: to every client tracking {@code subject} (not itself). */

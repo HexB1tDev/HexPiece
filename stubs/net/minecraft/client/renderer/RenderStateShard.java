@@ -10,6 +10,10 @@ public abstract class RenderStateShard {
     /** DEPTH_WRITE (1.5.3): depth written, no colour */ protected static final WriteMaskStateShard f_110116_ = null;
     /** PARTICLES_TARGET (6.6.8): with Fabulous graphics the particles' own target (composited by depth against water, glass and clouds); else nothing changes */ protected static final OutputStateShard f_110126_ = null;
 
+    /** TRANSLUCENT_TARGET (2.5.7): with Fabulous graphics the picture the water and glass are kept in until the frame is put together; else nothing changes */ protected static final OutputStateShard f_110125_ = null;
+    /** RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER (2.5.7): entities, unlit, with the fog; nothing fainter than a tenth */ protected static final ShaderStateShard f_234323_ = null;
+    /** OVERLAY (2.5.7): the hurt and flash colours an entity's shader reads */ protected static final OverlayStateShard f_110154_ = null;
+
     public RenderStateShard(String name, Runnable setup, Runnable clear) {
     }
 
@@ -27,11 +31,15 @@ public abstract class RenderStateShard {
     }
 
     public static class TransparencyStateShard extends RenderStateShard {
-        private TransparencyStateShard() { super(null, null, null); }
+        public TransparencyStateShard(String name, Runnable setup, Runnable clear) { super(name, setup, clear); }
     }
 
     public static class CullStateShard extends RenderStateShard {
         private CullStateShard() { super(null, null, null); }
+    }
+
+    public static class OverlayStateShard extends RenderStateShard {
+        private OverlayStateShard() { super(null, null, null); }
     }
 
     public static class WriteMaskStateShard extends RenderStateShard {

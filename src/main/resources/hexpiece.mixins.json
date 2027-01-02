@@ -20,6 +20,7 @@
   ],
   "client": [
     "client.CameraDryMixin",
+    "client.CameraMireMixin",
     "client.ChatPlaceMixin",
     "client.FarBodyMixin",
     "client.FullHandsMixin",

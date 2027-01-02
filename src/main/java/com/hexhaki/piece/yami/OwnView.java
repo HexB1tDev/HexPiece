@@ -23,9 +23,6 @@ public final class OwnView {
     /** The vortex's mouth, and its size. */
     public static final double[] VORTEX = {2.7, 1.0, -0.85};
     public static final double VORTEX_SIZE = 1.15;
-    /** The maw, and its size. */
-    public static final double[] MAW = {2.2, 0.0, -0.75};
-    public static final double MAW_SIZE = YamiClock.MAW_SIZE * 0.6;
     /** The ball between the hands. */
     public static final double[] BALL = {1.7, 0.0, -0.6};
     /** How far over the feet the Hoard gathers. */

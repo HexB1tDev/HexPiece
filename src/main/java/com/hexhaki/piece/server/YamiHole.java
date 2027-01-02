@@ -10,7 +10,6 @@
  */
 package com.hexhaki.piece.server;
 
-import com.hexhaki.fx.Impact;
 import com.hexhaki.piece.PieceConfig;
 import com.hexhaki.piece.yami.Hoard;
 import com.hexhaki.piece.yami.YamiClock;
@@ -29,14 +28,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Black Hole (X). Tapped, a {@link Pit} opens in the ground under whoever is aimed at: the ground is really gone (server/Scars, which puts it
- * back later), the darkness lies over it, and they sink. Held, the darkness {@link Spread spreads} from the eater's feet and takes down
- * everything that stands on it, a few hundred blocks a tick at the very most; let go, it snaps shut on whoever is in it.
+ * Black Hole (X). Tapped, a {@link Pit} opens in the ground under whoever is aimed at. Held, the darkness {@link Spread spreads} from the
+ * eater's feet and takes down everything that stands on it, a few hundred blocks a tick at the very most; let go, it lies there. Either is
+ * quicksand to whoever stands in it (server/YamiMire): nothing else about it hurts. What it takes is really gone (server/Scars, which puts
+ * it back later), the ground under a pit last of all, as it shuts.
  */
 final class YamiHole {
-    static final float SINK_DAMAGE = 3.0F;
-    static final float SPIT_DAMAGE = 7.0F;
-    static final float SNAP_DAMAGE = 13.0F;
     /** The land comes back this long after the darkness has gone (ticks). */
     static final int HEALS = 200;
     /** The most blocks one spread swallows, how many of them are shown going down a tick, and how many cells it looks at a tick. */
@@ -108,6 +105,7 @@ final class YamiHole {
         final long born;
         final int[] cells;
         final List<double[]> supports;
+        final YamiMire mire;
         int next;
         int torn;
 
@@ -117,6 +115,7 @@ final class YamiHole {
             this.at = at;
             this.r = YamiMoves.wide(player, YamiClock.PIT_SIZE);
             this.born = this.level.m_46467_();
+            this.mire = new YamiMire(player, at);
             this.supports = terrain(this.level) ? hangings(this.level, at, this.r + 1.0) : List.of();
             this.cells = terrain(this.level) ? this.hollow() : new int[0];
         }
@@ -130,7 +129,7 @@ final class YamiHole {
                 for (int z = -reach; z <= reach; z++) {
                     double off = Math.sqrt(x * x + z * z);
                     for (int y = 1; y <= YamiClock.PIT_DEPTH; y++) {
-                        if (off <= this.r - 0.35 * (y - 1) * (y - 1)) {
+                        if (off <= this.r - 1.2 * (y - 1)) { // in steps anybody can climb
                             keyed[n++] = (long) (off * 16.0 + y * 4.0) << 24 | (long) (x + 128) << 16 | (long) (y + 128) << 8 | (long) (z + 128);
                         }
                     }
@@ -158,6 +157,26 @@ final class YamiHole {
         @Override
         public boolean tick(long now) {
             long age = now - this.born;
+            boolean over = age >= YamiClock.PIT_LIFE || this.player.m_213877_();
+            if (age >= YamiClock.PIT_LIFE - YamiClock.PIT_TAKES) {
+                this.caves(age);
+            }
+            if (over) {
+                this.mire.end(now);
+                YamiMoves.feed(this.player, Math.min(8.0, this.torn * 0.12));
+                YamiMoves.sound(this.player, this.at, YamiSounds.SHUT, 1.2F, 0.9F);
+                ConquerorAura.mixed(this.player, this.at.m_82520_(0.0, 0.6, 0.0), this.r * 0.7, 4, 0.8);
+                return true;
+            }
+            this.mire.tick(this.r, now);
+            if (age % 40 == 20) {
+                YamiMoves.sound(this.player, this.at, YamiSounds.SPREAD, 1.0F, 0.8F);
+            }
+            return false;
+        }
+
+        /** The ground under it goes with it. */
+        private void caves(long age) {
             BlockPos middle = BlockPos.m_274561_(this.at.f_82479_, this.at.f_82480_ - 0.01, this.at.f_82481_);
             for (int i = 0; i < 40 && this.next < this.cells.length; i++) {
                 int cell = this.cells[this.next++];
@@ -169,53 +188,6 @@ final class YamiHole {
                     this.torn++;
                 }
             }
-            boolean over = age >= YamiClock.PIT_LIFE || this.player.m_213877_();
-            for (LivingEntity body : PikaMoves.foes(this.player, this.at, this.r + 3.5)) {
-                Vec3 off = this.at.m_82546_(body.m_20182_());
-                double flat = Math.hypot(off.f_82479_, off.f_82481_);
-                if (flat > this.r + 1.2 || off.f_82480_ < -2.2 || off.f_82480_ > YamiClock.PIT_DEPTH + 2.0) {
-                    continue;
-                }
-                YamiSeal.seal(this.player, body, 24);
-                if (over) {
-                    continue;
-                }
-                // drawn under, and to its middle
-                double k = flat < 0.3 ? 0.0 : Math.min(0.3, flat * 0.2) / flat;
-                Vec3 motion = body.m_20184_();
-                JikiMoves.push(body, new Vec3(off.f_82479_ * k, Math.min(motion.f_82480_, 0.0) - 0.14, off.f_82481_ * k));
-                body.f_19789_ = 0.0F;
-                if (body instanceof net.minecraft.world.entity.Mob && YamiMoves.holdable(this.player, body)) {
-                    Pins.pin(body, now + 3);
-                }
-                if (age % 10 == 5) {
-                    YamiMoves.strike(this.player, body, SINK_DAMAGE, null, false);
-                }
-                YamiMoves.feed(this.player, Hoard.SINKING);
-            }
-            if (over) {
-                this.spit();
-            }
-            return over;
-        }
-
-        /** It gives them back: up and out, and the ground closes. */
-        private void spit() {
-            YamiMoves.feed(this.player, Math.min(8.0, this.torn * 0.08));
-            for (LivingEntity body : PikaMoves.foes(this.player, this.at, this.r + 3.5)) {
-                Vec3 feet = body.m_20182_();
-                if (Math.hypot(feet.f_82479_ - this.at.f_82479_, feet.f_82481_ - this.at.f_82481_) > this.r + 0.8 || feet.f_82480_ > this.at.f_82480_ + 1.5) {
-                    continue;
-                }
-                if (feet.f_82480_ < this.at.f_82480_) {
-                    PhoenixMoves.place(body, new Vec3(feet.f_82479_, this.at.f_82480_ + 0.1, feet.f_82481_), Vec3.f_82478_);
-                }
-                YamiMoves.strike(this.player, body, SPIT_DAMAGE, new Vec3(0.0, 1.15, 0.0), true);
-            }
-            YamiMoves.fx(this.player, YamiClock.BURST, YamiMoves.seed(), this.at.m_82520_(0.0, 0.5, 0.0), new Vec3(0.0, 1.0, 0.0), this.r, 0);
-            YamiMoves.sound(this.player, this.at, YamiSounds.BURST, 1.6F, 0.7F);
-            ConquerorAura.exploded(this.player, this.level, this.at.m_82520_(0.0, 0.5, 0.0), this.r);
-            Impact.quake(this.level, this.at, 16.0, 0.4F, 7);
         }
     }
 
@@ -231,6 +203,7 @@ final class YamiHole {
         UoMoves.live(s.spread);
     }
 
+    /** The key let go: it lies there from now on. */
     static void shut(YamiMoves.State s) {
         if (s.spread != null) {
             s.spread.let = true;
@@ -252,7 +225,10 @@ final class YamiHole {
         int height;
         int torn;
         int lately;
+        final YamiMire mire;
         boolean let;
+        /** Since when it lies there by itself, and since when it shuts. */
+        long lies = -1;
         long shuts = -1;
 
         Spread(ServerPlayer player, YamiMoves.State s, Vec3 at) {
@@ -262,6 +238,7 @@ final class YamiHole {
             this.at = at;
             this.widest = YamiMoves.wide(player, YamiClock.SPREAD_SIZE);
             this.born = this.level.m_46467_();
+            this.mire = new YamiMire(player, at);
             boolean takes = terrain(this.level);
             this.supports = takes ? hangings(this.level, at, this.widest + 1.0) : List.of();
             int reach = (int) Math.ceil(this.widest);
@@ -297,51 +274,46 @@ final class YamiHole {
         public boolean tick(long now) {
             long age = now - this.born;
             boolean gone = !this.player.m_6084_() || this.player.m_213877_() || this.player.m_9236_() != this.level;
-            if (this.shuts < 0 && (this.let || gone || age >= YamiClock.SPREAD_MOST)) {
-                this.shuts = now;
-                if (this.s.key != YamiMoves.NONE && this.s.holding && YamiKit.pressed(this.s.key) == YamiKit.HOLE) {
-                    this.s.key = YamiMoves.NONE;
-                    this.s.holding = false;
-                }
-                YamiMoves.fx(this.player, YamiClock.SPREAD_OFF, this.seed, this.at, Vec3.f_82478_, this.r(age), YamiClock.SPREAD_SHUTS);
-                YamiMoves.cool(this.player, YamiKit.HOLE);
-                if (!gone) {
-                    YamiMoves.animate(this.player, "yami_snap");
-                }
+            if (this.lies < 0 && (this.let || gone || age >= YamiClock.SPREAD_MOST)) {
+                this.letGo(now, age, gone);
             }
-            double r = this.r(this.shuts < 0 ? age : this.shuts - this.born);
-            if (this.shuts < 0) {
+            double r = this.r(this.lies < 0 ? age : this.lies - this.born);
+            if (this.lies < 0) {
                 this.devour(r, age);
-                if (age % 14 == 0) {
-                    YamiMoves.sound(this.player, this.at, YamiSounds.SPREAD, 1.8F, 0.8F);
-                }
-                if (age % 20 == 10) {
-                    ConquerorAura.mixed(this.player, this.at.m_82520_(0.0, 0.8, 0.0), r * 0.8, 6, 0.8);
-                }
             }
-            double shutting = this.shuts < 0 ? 0.0 : (now - this.shuts) / (double) YamiClock.SPREAD_SHUTS;
-            for (LivingEntity body : PikaMoves.foes(this.player, this.at.m_82520_(0.0, 1.0, 0.0), r + 1.5)) {
-                Vec3 off = this.at.m_82546_(body.m_20182_());
-                double flat = Math.hypot(off.f_82479_, off.f_82481_);
-                if (flat > r + 0.4 || off.f_82480_ < -3.0 || off.f_82480_ > 3.0) {
-                    continue;
-                }
-                YamiSeal.seal(this.player, body, 24);
-                // it holds them by the legs; shutting, it drags them to its middle
-                double k = flat < 0.8 ? 0.0 : (this.shuts < 0 ? 0.06 : Math.min(flat, 1.5 * shutting + 0.4)) / flat;
-                Vec3 motion = body.m_20184_();
-                double slow = this.shuts < 0 ? 0.35 : 0.0;
-                JikiMoves.push(body, new Vec3(motion.f_82479_ * slow + off.f_82479_ * k, Math.min(0.0, motion.f_82480_) - 0.12, motion.f_82481_ * slow + off.f_82481_ * k));
-                if (this.shuts < 0 && age % 10 == 5) {
-                    YamiMoves.strike(this.player, body, SINK_DAMAGE, null, false);
-                }
-                YamiMoves.feed(this.player, Hoard.SINKING);
+            if (this.shuts < 0 && this.lies >= 0 && (gone || now - this.lies >= YamiClock.SPREAD_LIES_FOR)) {
+                this.shuts = now;
+                this.mire.end(now);
+                YamiMoves.fx(this.player, YamiClock.SPREAD_OFF, this.seed, this.at, Vec3.f_82478_, r, YamiClock.SPREAD_SHUTS);
+                YamiMoves.sound(this.player, this.at, YamiSounds.SHUT, 2.0F, 0.6F);
+                ConquerorAura.mixed(this.player, this.at.m_82520_(0.0, 1.0, 0.0), Math.min(6.0, r * 0.6), 6, 0.8);
             }
-            if (this.shuts >= 0 && now - this.shuts >= YamiClock.SPREAD_SHUTS) {
-                this.snap(r);
-                return true;
+            if (this.shuts >= 0) {
+                return now - this.shuts >= YamiClock.SPREAD_SHUTS;
+            }
+            this.mire.tick(r, now);
+            if (age % (this.lies < 0 ? 14 : 40) == 0) {
+                YamiMoves.sound(this.player, this.at, YamiSounds.SPREAD, this.lies < 0 ? 1.8F : 1.2F, 0.8F);
+            }
+            if (age % (this.lies < 0 ? 20 : 40) == 10) {
+                ConquerorAura.mixed(this.player, this.at.m_82520_(0.0, 0.8, 0.0), r * 0.8, 6, 0.8);
             }
             return false;
+        }
+
+        /** The eater's hands are off it: it spreads no further, and lies there. */
+        private void letGo(long now, long age, boolean gone) {
+            this.lies = now;
+            this.s.spread = null;
+            if (this.s.key != YamiMoves.NONE && this.s.holding && YamiKit.pressed(this.s.key) == YamiKit.HOLE) {
+                this.s.key = YamiMoves.NONE;
+                this.s.holding = false;
+            }
+            YamiMoves.fx(this.player, YamiClock.SPREAD_LIES, this.seed, this.at, Vec3.f_82478_, this.r(age), YamiClock.SPREAD_LIES_FOR);
+            YamiMoves.cool(this.player, YamiKit.HOLE);
+            if (!gone) {
+                YamiMoves.animate(this.player, "yami_lay");
+            }
         }
 
         private double r(long age) {
@@ -366,7 +338,7 @@ final class YamiHole {
                     continue;
                 }
                 BlockPos pos = new BlockPos((int) Math.floor(this.at.f_82479_) + dx, floor + this.height++, (int) Math.floor(this.at.f_82481_) + dz);
-                int state = take(this.player, this.level, pos, this.supports, YamiClock.SPREAD_MOST - age + HEALS + this.height * 2L);
+                int state = take(this.player, this.level, pos, this.supports, YamiClock.SPREAD_MOST + YamiClock.SPREAD_LIES_FOR - age + HEALS + this.height * 2L);
                 if (state < 0) {
                     continue;
                 }
@@ -382,13 +354,6 @@ final class YamiHole {
                         10 + (int) Math.min(16.0, 2.0 * (pos.m_123342_() - this.at.f_82480_)));
                 }
             }
-        }
-
-        private void snap(double r) {
-            this.s.spread = null;
-            YamiMoves.burst(this.player, this.at.m_82520_(0.0, 0.8, 0.0), new Vec3(0.0, 1.0, 0.0), Math.max(3.5, Math.min(6.0, r * 0.5)), SNAP_DAMAGE, 1.7, true);
-            YamiMoves.sound(this.player, this.at, YamiSounds.SHUT, 2.4F, 0.6F);
-            Impact.quake(this.level, this.at, 24.0, 0.8F, 11);
         }
     }
 }

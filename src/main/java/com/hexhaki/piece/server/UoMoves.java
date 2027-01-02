@@ -583,6 +583,9 @@ public final class UoMoves {
 
     /** {@code radius} around {@code at}: damage falling off to the edge, fire, a throw away from the middle (and on along {@code dir}). */
     static void explode(ServerPlayer user, ServerLevel level, Vec3 at, Vec3 dir, double radius, float damage, int fire, double knock) {
+        if (YamiSeal.swallowed(user, level, at, radius, damage)) {
+            return;
+        }
         ConquerorAura.exploded(user, level, at, radius);
         ShipStrikes.sphere(user, at, radius, damage); // the ships it meets
         Predicate<LivingEntity> foe = other -> FruitUtil.foe(user, other);
@@ -829,6 +832,9 @@ public final class UoMoves {
      * up).
      */
     static void blowAway(ServerPlayer user, ServerLevel level, Vec3 at, double radius, double speed) {
+        if (YamiSeal.swallowed(user, level, at, radius, 0.0)) {
+            return;
+        }
         Predicate<LivingEntity> foe = other -> FruitUtil.foe(user, other);
         long start = level.m_46467_();
         for (LivingEntity body : level.m_6443_(LivingEntity.class, box(at, at).m_82400_(radius + 1.0),

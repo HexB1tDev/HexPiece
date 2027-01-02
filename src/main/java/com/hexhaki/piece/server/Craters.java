@@ -67,6 +67,9 @@ public final class Craters {
 
     /** Opens a rough ball of {@code radius} blocks round {@code at}, torn out by {@code owner}. */
     public static void open(ServerLevel level, LivingEntity owner, Vec3 at, double radius) {
+        if (com.hexhaki.piece.yami.Mouths.round(level, owner, at) != null) {
+            return; // gone down the vortex: the ground is spared
+        }
         double rr = Math.min(MOST, radius);
         if (rr < 0.8 || !level.m_46469_().m_46207_(net.minecraft.world.level.GameRules.f_46132_)) {
             return;

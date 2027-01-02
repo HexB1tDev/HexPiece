@@ -56,6 +56,9 @@ public final class YamiSeal {
             RESTS.put(body.m_19879_(), now + BOSS_SEAL + BOSS_REST);
         }
         body.m_7292_(new MobEffectInstance(PieceEffects.DARK_HELD.get(), ticks, 0, false, false, true));
+        if (had == null && !(body instanceof ServerPlayer)) {
+            putOut(body); // (a warlord's: a player's own go out with the fruit that made them)
+        }
         if (had != null || !(body instanceof ServerPlayer t)) {
             return;
         }
@@ -101,15 +104,39 @@ public final class YamiSeal {
         }
     }
 
-    /** What was eaten: how much it is worth to the Hoard. */
+    /**
+     * What {@code user} would have burst at {@code at}, {@code radius} wide, for {@code damage}: whether a foe's open vortex swallows all of
+     * it. Asked by everything that explodes, tears the ground or blows people away.
+     */
+    static boolean swallowed(LivingEntity user, net.minecraft.world.level.Level level, Vec3 at, double radius, double damage) {
+        com.hexhaki.piece.yami.Mouths.Mouth mouth = com.hexhaki.piece.yami.Mouths.round(level, user, at);
+        if (mouth == null) {
+            return false;
+        }
+        if (level.m_6815_(mouth.owner()) instanceof ServerPlayer player) {
+            YamiMoves.drink(player, user, at, radius, damage);
+        }
+        return true;
+    }
+
     static double swallow(ServerPlayer player, Vec3 at, double radius, double draws) {
+        return swallow(player, at, radius, radius, draws);
+    }
+
+    /** What was eaten: how much it is worth to the Hoard. Shots within {@code radius}, powers that pass within {@code wide}. */
+    static double swallow(ServerPlayer player, Vec3 at, double radius, double wide, double draws) {
         ServerLevel level = (ServerLevel) player.m_9236_();
         double worth = 0.0;
         for (ClashFlights.Flight flight : ClashFlights.FLIGHTS) {
-            if (!flight.gone && flight.level == level && flight.owner != player && flight.foe.test(player) && passes(flight, at, radius)) {
+            if (!flight.gone && flight.level == level && flight.owner != player && flight.foe.test(player) && passes(flight, at, wide)) {
                 flight.gone = true; // its next step finds it stopped, as if it had met something stronger
                 worth += com.hexhaki.piece.yami.Hoard.POWER;
-                eaten(player, flight.beam() ? at : new Vec3(flight.to[0], flight.to[1], flight.to[2]), at, 0.9);
+                Vec3 from = flight.beam() ? at : new Vec3(flight.to[0], flight.to[1], flight.to[2]);
+                if (wide > radius) {
+                    YamiMoves.drink(player, flight.owner, from, flight.attack.radius(), 0.0);
+                } else {
+                    eaten(player, from, at, 0.9);
+                }
             }
         }
         int balls = GunShots.swallow(player, at, radius);

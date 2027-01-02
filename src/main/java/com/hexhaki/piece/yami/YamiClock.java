@@ -40,6 +40,8 @@ public final class YamiClock {
     /** The darkness spreading round the user from x, y, z, size its widest, ticks it grows, id its seed; and drawn back in, over ticks. */
     public static final int SPREAD = 1108;
     public static final int SPREAD_OFF = 1109;
+    /** The darkness spread on the ground is let go of: it lies there, as wide as it has become. */
+    public static final int SPREAD_LIES = 1119;
     /** A block drawn in: id its state, x, y, z from, a where to, ticks on its way. */
     public static final int BLOCK = 1110;
     /** A swallowed block thrown out: id its state, x, y, z from, a its velocity, ticks its flight. */
@@ -55,8 +57,7 @@ public final class YamiClock {
     /** The user sunk into it for ticks at most; and up again at x, y, z. */
     public static final int UNDER = 1117;
     public static final int RISE = 1118;
-    /** The maw open round the user for ticks; and a blow swallowed from x, y, z, size how much it gave. */
-    public static final int MAW = 1119;
+    /** A power swallowed by the vortex, whatever it was: from x, y, z, size how big the heap of it is. */
     public static final int GULP = 1120;
     /** The ball pressed between the user's hands for ticks; thrown: x, y, z from, a its step, size its radius, ticks its flight, id its seed. */
     public static final int BALL = 1121;
@@ -134,6 +135,32 @@ public final class YamiClock {
     public static final double WIDE = 36.0;
     public static final double MOUTH = 2.9;
     public static final double MOUTH_SIZE = 1.9;
+    /** Every power that passes this near the mouth, before it, is drawn in, whatever its size; one still coming is let come this near first. */
+    public static final double DRAWN_IN = 5.0;
+    private static final double DRAWN_NEAR = 1.6;
+    /** The same attacker's power is swallowed again and again while it lasts: seen and heard, and worth something, this often. */
+    public static final int SWALLOWS = 5;
+
+    /**
+     * Where along its step ({@code dx}, {@code dy}, {@code dz}) a power goes into a mouth that lies ({@code mx}, {@code my}, {@code mz}) from its
+     * start and looks along a unit: 0 to 1, where it passes nearest; or -1, when it goes by, comes from behind or is not there yet.
+     */
+    public static double drawnIn(double dx, double dy, double dz, double mx, double my, double mz, double lx, double ly, double lz) {
+        double l = dx * dx + dy * dy + dz * dz;
+        double t = l < 1.0E-9 ? 0.0 : Math.max(0.0, Math.min(1.0, (mx * dx + my * dy + mz * dz) / l));
+        double ox = dx * t - mx;
+        double oy = dy * t - my;
+        double oz = dz * t - mz;
+        double off = Math.sqrt(ox * ox + oy * oy + oz * oz);
+        boolean ahead = ox * lx + oy * ly + oz * lz >= -MOUTH;
+        return ahead && off <= (t >= 1.0 ? DRAWN_NEAR : DRAWN_IN) ? t : -1.0;
+    }
+
+    /** How big a heap of ink a power of {@code radius} that would have done {@code damage} makes as it goes in. */
+    public static double heap(double radius, double damage) {
+        return Math.min(2.8, 0.5 + 0.22 * Math.max(0.0, radius) + 0.02 * Math.max(0.0, damage));
+    }
+
     /** How long a fruit stays gone once its eater is let go of. */
     public static final int SEAL = 80;
 
@@ -147,13 +174,16 @@ public final class YamiClock {
 
     public static final double PIT_REACH = 30.0;
     public static final double PIT_SIZE = 3.4;
-    public static final int PIT_LIFE = 64;
-    public static final int PIT_DEPTH = 3;
-    /** Held: how wide it spreads from, and to, in how long, how long it may be kept open, and how long it takes to shut. */
+    /** How long it lies open; the ground under it goes with it as it shuts, this deep, begun so long before. */
+    public static final int PIT_LIFE = 200;
+    public static final int PIT_DEPTH = 2;
+    public static final int PIT_TAKES = 6;
+    /** Held: how wide it spreads from, and to, in how long, how long it may be fed, how long it lies there after that, and how long it takes to shut. */
     public static final double SPREAD_FROM = 1.6;
     public static final double SPREAD_SIZE = 14.0;
     public static final int SPREAD_GROWS = 60;
     public static final int SPREAD_MOST = 78;
+    public static final int SPREAD_LIES_FOR = 160;
     public static final int SPREAD_SHUTS = 12;
     /** How high over it things are swallowed from. */
     public static final int SPREAD_HIGH = 26;
@@ -186,13 +216,6 @@ public final class YamiClock {
     public static final int SINKS = 4;
     public static final int UNDER_MOST = 84;
     public static final double RISE_SIZE = 3.0;
-
-    // ------------------------------------------------------------------------------------------------------ B: Devour
-
-    public static final int MAW_OPEN = 18;
-    public static final double MAW_SIZE = 2.1;
-    /** Whoever's blow was swallowed is pulled in from within this. */
-    public static final double MAW_REACH = 26.0;
 
     // ------------------------------------------------------------------------------------------------------ N: Singularity
 

@@ -122,6 +122,11 @@ abstract class MoveScene {
         return (x + z & 1) == 0 ? 0x7FA05A : 0x789954;
     }
 
+    /** How high the ground is at block ({@code x}, {@code z}): with STEPS set in the environment it falls away in steps before the user and rises behind them. */
+    static int high(int x, int z) {
+        return System.getenv("STEPS") == null ? 0 : Math.max(-3, Math.min(3, (int) Math.floor((Math.sin(x * 0.55) * 1.3 - z + 1.5) / 3.5) + (x * 7 + z * 3) % 13 / 12));
+    }
+
     /** The clip {@code clip} at {@code tick}, as the body is drawn in it. */
     float[][] pose(String clip, double tick) throws java.io.IOException {
         return BoltShots.pose(clip, tick);
@@ -191,7 +196,16 @@ abstract class MoveScene {
                 int rgb = this.ground(move, t, x, z);
                 rgb = rgb >= 0 && this.dusk > 0.0 ? FireMesh.mix(rgb, 0x141A30, 0.35 * this.dusk) : rgb;
                 if (rgb >= 0) {
-                    to.quad(new double[][] {{x, 0, z}, {x + 1, 0, z}, {x + 1, 0, z + 1}, {x, 0, z + 1}}, null, null, rgb, false);
+                    int y = high(x, z);
+                    to.quad(new double[][] {{x, y, z}, {x + 1, y, z}, {x + 1, y, z + 1}, {x, y, z + 1}}, null, null, rgb, false);
+                    int east = high(x + 1, z);
+                    int south = high(x, z + 1);
+                    if (east != y) {
+                        to.quad(new double[][] {{x + 1, y, z}, {x + 1, east, z}, {x + 1, east, z + 1}, {x + 1, y, z + 1}}, null, null, 0x6B4A30, false);
+                    }
+                    if (south != y) {
+                        to.quad(new double[][] {{x, y, z + 1}, {x, south, z + 1}, {x + 1, south, z + 1}, {x + 1, y, z + 1}}, null, null, 0x7A5638, false);
+                    }
                 }
             }
         }

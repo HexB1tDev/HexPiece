@@ -98,13 +98,17 @@ public final class DarkArt {
 
     /** The tile set in {@link #UV}, turned to the eye, {@code w} and {@code h} from its middle to its sides. */
     private static void sprite(Ink ink, double x, double y, double z, double w, double h, double roll, double alpha) {
+        facing(x, y, z, w, h, roll);
+        ink.quad(Q, UV, alpha);
+    }
+
+    private static void facing(double x, double y, double z, double w, double h, double roll) {
         screen(x, y, z, roll);
         for (int i = 0; i < 4; i++) {
             double a = (i == 0 || i == 3 ? -1.0 : 1.0) * w;
             double b = (i < 2 ? -1.0 : 1.0) * h;
             corner(i, x + RIGHT[0] * a + UP[0] * b, y + RIGHT[1] * a + UP[1] * b, z + RIGHT[2] * a + UP[2] * b);
         }
-        ink.quad(Q, UV, alpha);
     }
 
     /** The tile set in {@link #UV} standing on ({@code x}, {@code y}, {@code z}) along the unit {@code d}, {@code high}, {@code half} to either side. */
@@ -439,9 +443,20 @@ public final class DarkArt {
 
     // ------------------------------------------------------------------------------------------------------ on the ground
 
-    /** How high the ground is at a point off a middle, over that middle. */
+    /** How the ground lies round a middle. */
     public interface Lie {
+        /** How high it is at a point off the middle, over that middle; not a number where there is none. */
         double at(double x, double z);
+
+        /** How far the middle is from the western edge of the block it is in, 0 to 1. */
+        default double east() {
+            return 0.0;
+        }
+
+        /** How far from its northern edge. */
+        default double south() {
+            return 0.0;
+        }
     }
 
     /**
@@ -457,29 +472,16 @@ public final class DarkArt {
         int sides = r > 7.0 ? 40 : r > 2.5 ? 28 : 20;
         double round = Math.max(1, Math.round(r / 5.0));
         double over = 0.03 + 0.0015 * Math.sqrt(x * x + y * y + z * z);
+        DarkSea.picture(round, -0.45 / flat, 0.45 - time * 0.0035, Ink.SWELL_Y, 0.0, flat);
         for (int ring = 0; ring < 3; ring++) {
-            double in = flat * ring / 3.0;
-            double out = flat * (ring + 1) / 3.0;
             for (int i = 0; i < sides; i++) {
-                lay(x, y, z, in, out, i, sides, over, lie);
-                for (int k = 0; k < 4; k++) {
-                    double o = k < 2 ? in : out;
-                    double a = (i + (k == 1 || k == 2 ? 1.0 : 0.0)) / sides;
-                    UV[k * 2] = (float) (a * round + 0.45 * (1.0 - o / flat) - time * 0.0035);
-                    UV[k * 2 + 1] = (float) ((Ink.SWELL_Y + 1.0 + 254.0 * o / flat) / Ink.HIGH);
-                }
-                ink.quad(Q, UV, 1.0);
+                DarkSea.piece(ink, x, y, z, flat * ring / 3.0, flat * (ring + 1) / 3.0, i, sides, over, lie);
             }
         }
         double along = Math.max(1, Math.round(2.0 * Math.PI * r / (8.0 * rim)));
+        DarkSea.picture(along, 0.0, FireMesh.rand(seed, 5) - time * 0.002, Ink.SHORE_Y, flat, rim);
         for (int i = 0; i < sides; i++) {
-            lay(x, y, z, flat, flat + rim, i, sides, over, lie);
-            for (int k = 0; k < 4; k++) {
-                double a = (i + (k == 1 || k == 2 ? 1.0 : 0.0)) / sides;
-                UV[k * 2] = (float) (a * along - time * 0.002 + FireMesh.rand(seed, 5));
-                UV[k * 2 + 1] = (float) ((Ink.SHORE_Y + (k < 2 ? 1.0 : 255.0)) / Ink.HIGH);
-            }
-            ink.quad(Q, UV, 1.0);
+            DarkSea.piece(ink, x, y, z, flat, flat + rim, i, sides, over, lie);
         }
         for (int i = 0; i < tongues; i++) {
             int own = seed + 900 + i * 29;
@@ -487,19 +489,12 @@ public final class DarkArt {
             double off = r * (0.55 + 0.45 * Math.sqrt(FireMesh.rand(own, 2)));
             double c = Math.cos(a) * off;
             double s = Math.sin(a) * off;
+            double low = lie == null ? 0.0 : lie.at(c, s);
+            if (low != low) {
+                continue; // nothing to stand on
+            }
             double tall = high * (0.45 + 0.65 * FireMesh.rand(own, 3)) * (0.85 + 0.15 * Math.sin(time * 0.1 + own));
-            lick(ink, x + c, y + (lie == null ? 0.0 : lie.at(c, s)) - 0.04, z + s, 0.0, 1.0, 0.0, tall, tall * 0.13 + 0.05, time, own);
-        }
-    }
-
-    /** The {@code i}-th of {@code sides} pieces of a ring on the ground. */
-    private static void lay(double x, double y, double z, double in, double out, int i, int sides, double over, Lie lie) {
-        for (int k = 0; k < 4; k++) {
-            double a = (i + (k == 1 || k == 2 ? 1 : 0)) * Math.PI * 2.0 / sides;
-            double o = k < 2 ? in : out;
-            double c = Math.cos(a) * o;
-            double s = Math.sin(a) * o;
-            corner(k, x + c, y + over + (lie == null ? 0.0 : lie.at(c, s)), z + s);
+            lick(ink, x + c, y + low - 0.04, z + s, 0.0, 1.0, 0.0, tall, tall * 0.13 + 0.05, time, own);
         }
     }
 
@@ -610,7 +605,8 @@ public final class DarkArt {
         double near = Math.max(0.3, far - r);
         double k = near / far;
         tile(0, 2176, 128, 128, false);
-        sprite(ink, x * k, y * k, z * k, r * k, r * k, 0.0, 0.5 * alpha * Math.min(1.0, far / r));
+        facing(x * k, y * k, z * k, r * k, r * k, 0.0);
+        ink.soft(Q, UV, 0.5 * alpha * Math.min(1.0, far / r));
     }
 
     /** A limb of it along a line of {@code n} points ({@code wide}: half as thick as it is at each). */

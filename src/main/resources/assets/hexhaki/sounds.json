@@ -8568,18 +8568,6 @@
       }
     ]
   },
-  "piece.yami.maw": {
-    "subtitle": "subtitles.hexhaki.piece.yami.maw",
-    "sounds": [
-      {
-        "name": "minecraft:entity.evoker_fangs.attack",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 32
-      }
-    ]
-  },
   "piece.yami.gulp": {
     "subtitle": "subtitles.hexhaki.piece.yami.gulp",
     "sounds": [

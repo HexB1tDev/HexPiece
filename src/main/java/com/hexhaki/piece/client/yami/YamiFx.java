@@ -22,6 +22,7 @@ import com.hexhaki.piece.yami.DarkArt;
 import com.hexhaki.piece.yami.DarkMoves;
 import com.hexhaki.piece.yami.Hoard;
 import com.hexhaki.piece.yami.Ink;
+import com.hexhaki.piece.yami.Mouths;
 import com.hexhaki.piece.yami.OwnView;
 import com.hexhaki.piece.yami.YamiClock;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -94,6 +95,8 @@ public final class YamiFx {
         /** When it was told to end (a torrent's end, a sea shutting, a ball gone silent, the fist closing), and where. */
         long ended = -1;
         Vec3 end;
+        /** When the eater's hands came off it: it spreads no further. */
+        long lies = -1;
 
         Spot(S2CUoFx m, Vec3 at, Vec3 way, double floor) {
             this.kind = m.kind();
@@ -126,11 +129,14 @@ public final class YamiFx {
         long call = -1;
         double called;
         long under = -1;
-        long maw = -1;
+        /** How far the vortex is swollen with what it has swallowed (0 to 1). */
+        double swell;
         long press = -1;
         int pressed;
         /** How far off the ground is under them, and how much of the pool round their feet there is. */
         double floor;
+        /** The ground under that pool, read again as they walk. */
+        DarkGround ground;
         double stands;
         double stood;
 
@@ -242,10 +248,19 @@ public final class YamiFx {
                 e.shut = e.vortex >= 0 && e.shut < 0 ? clock : e.shut;
                 e.caught = m.size() > 0.5F;
             }
-            case YamiClock.EAT, YamiClock.GULP -> add(m, at, a, floor(at, 6.0));
+            case YamiClock.EAT, YamiClock.GULP -> {
+                add(m, at, a, floor(at, 6.0));
+                e.swell = e.vortex < 0 ? 0.0 : Math.min(1.0, e.swell + (m.kind() == YamiClock.GULP ? 0.25 + 0.2 * m.size() : 0.15));
+            }
             case YamiClock.BURST -> add(m, at, a, floor(at, m.size() + 4.0));
             case YamiClock.PIT -> add(m, at, a, at.f_82480_).ground = new DarkGround(level, at, m.size() * 1.3);
             case YamiClock.SPREAD -> add(m, at, a, at.f_82480_).ground = new DarkGround(level, at, m.size() * 1.1);
+            case YamiClock.SPREAD_LIES -> {
+                Spot spread = find(YamiClock.SPREAD, m.id());
+                if (spread != null) {
+                    spread.lies = clock;
+                }
+            }
             case YamiClock.SPREAD_OFF -> end(find(YamiClock.SPREAD, m.id()), at);
             case YamiClock.BLOCK -> DarkBlocks.add(level, m.id(), at, a, true, m.size(), m.ticks(), clock);
             case YamiClock.DEBRIS -> DarkBlocks.add(level, m.id(), at, a, false, m.size(), m.ticks(), clock);
@@ -260,9 +275,9 @@ public final class YamiFx {
             case YamiClock.UNDER -> e.under = clock;
             case YamiClock.RISE -> {
                 e.under = -1;
-                add(m, at, a, floor(at, 4.0));
+                Spot up = add(m, at, a, floor(at, 4.0));
+                up.ground = new DarkGround(level, new Vec3(at.f_82479_, up.floor, at.f_82481_), m.size() + 1.0);
             }
-            case YamiClock.MAW -> e.maw = clock;
             case YamiClock.BALL -> {
                 e.press = clock;
                 e.pressed = Math.max(1, m.ticks());
@@ -315,7 +330,7 @@ public final class YamiFx {
             case YamiClock.KICKED -> Math.max(DarkMoves.THROUGH_LIFE, s.ticks);
             case YamiClock.BURST -> DarkMoves.burstLife(s.size);
             case YamiClock.PIT, YamiClock.SPHERE -> s.ticks + 3.0;
-            case YamiClock.SPREAD -> YamiClock.SPREAD_MOST + YamiClock.SPREAD_SHUTS + 10.0;
+            case YamiClock.SPREAD -> YamiClock.SPREAD_MOST + YamiClock.SPREAD_LIES_FOR + YamiClock.SPREAD_SHUTS + 20.0;
             case YamiClock.TORRENT -> s.ticks + 8.0;
             case YamiClock.MASS -> s.ticks + 2.0 + DarkMoves.burstLife(s.size);
             case YamiClock.RISE -> DarkMoves.RISE_LIFE;
@@ -367,16 +382,27 @@ public final class YamiFx {
         e.vortex = e.vortex >= 0 && (clock - e.vortex > YamiClock.OPEN + 12 || e.shut >= 0 && clock - e.shut > 5) ? -1 : e.vortex;
         e.call = e.call >= 0 && clock - e.call > YamiClock.CALL_MOST + 20 ? -1 : e.call;
         e.under = e.under >= 0 && clock - e.under > YamiClock.UNDER_MOST + 20 ? -1 : e.under;
-        e.maw = e.maw >= 0 && clock - e.maw > YamiClock.MAW_OPEN ? -1 : e.maw;
+        e.swell *= 0.9;
         e.press = e.press >= 0 && clock - e.press > e.pressed + 6 ? -1 : e.press;
         e.awake = e.slept >= 0 && clock - e.slept > 14 ? -1 : e.awake;
         e.slept = e.awake < 0 ? -1 : e.slept;
+        if (e.vortex >= 0 && e.shut < 0 && entity(id) instanceof Player user) { // what others burn and throw is seen to go into it
+            Vec3 look = user.m_20154_();
+            Mouths.open(user.m_9236_(), id, user.m_146892_().m_82549_(look.m_82490_(YamiClock.MOUTH)).m_82520_(0.0, -0.15, 0.0), look, by -> true);
+        }
         e.seen += Math.max(-4.0, Math.min(4.0, e.held - e.seen));
         e.stood = e.stands;
-        if (e.awake >= 0 || e.under >= 0 || e.vortex >= 0 || e.call >= 0 || e.press >= 0 || e.maw >= 0) {
+        if (e.awake >= 0 || e.under >= 0 || e.vortex >= 0 || e.call >= 0 || e.press >= 0) {
             Entity body = entity(id);
             if (body != null) {
+                double was = e.floor;
                 e.floor = floor(body.m_20182_(), 6.0);
+                if (e.awake < 0 && e.under < 0) {
+                    e.ground = null;
+                } else if (e.ground == null || was != e.floor || clock % 10 == 0 || !e.ground.round(body.m_20185_(), body.m_20189_())) {
+                    e.ground = new DarkGround(body.m_9236_() instanceof ClientLevel here ? here : Minecraft.m_91087_().f_91073_,
+                        new Vec3(body.m_20185_(), e.floor, body.m_20189_()), 3.2);
+                }
                 e.stands += (body.m_20186_() - e.floor < 0.9 ? 1.0 - e.stands : -e.stands) * 0.35;
             }
         }
@@ -552,6 +578,11 @@ public final class YamiFx {
         Matrix4f matrix;
 
         @Override
+        public void soft(double[] xyz, float[] uv, double alpha) {
+            DarkPass.keep(xyz, uv, alpha);
+        }
+
+        @Override
         public void quad(double[] xyz, float[] uv, double alpha) {
             float there = (float) Math.max(0.0, Math.min(1.0, alpha));
             if (there < 0.004F) {
@@ -592,17 +623,19 @@ public final class YamiFx {
             }
             buffers.m_109911_();
         }
-        RenderType type = RenderType.m_234338_(PICTURE);
+        RenderType type = DarkPass.INK;
         SINK.matrix = event.getPoseStack().m_85850_().m_252922_();
         SINK.buffer = buffers.m_6299_(type);
         try {
             draw(level, cam, partial);
         } catch (RuntimeException failure) {
             Guard.failed(failure, "YamiFx.stage");
+            DarkPass.forget();
             clear();
         }
         SINK.buffer = null;
         buffers.m_109912_(type);
+        DarkPass.shades(SINK.matrix, buffers);
     }
 
     private static void draw(ClientLevel level, Vec3 cam, float partial) {
@@ -649,15 +682,16 @@ public final class YamiFx {
                 }
             }
             case YamiClock.EAT, YamiClock.GULP -> {
-                Vec3 to = entity(s.user) instanceof Player user ? hand(user, partial) : s.way;
-                double size = Math.max(0.35, Math.min(1.3, 0.45 + s.size * 0.04));
+                Eater e = EATERS.get(s.user);
+                Vec3 to = e != null && e.vortex >= 0 && entity(s.user) instanceof Player user ? hand(user, partial) : s.way;
+                double size = s.kind == YamiClock.GULP ? Math.max(0.5, Math.min(2.8, s.size)) : 0.35 + 0.15 * Math.min(1.0, s.size);
                 DarkMoves.gulp(SINK, x, y, z, to.f_82479_ - cam.f_82479_, to.f_82480_ - cam.f_82480_, to.f_82481_ - cam.f_82481_, size, age, time, seed);
             }
             case YamiClock.BURST -> DarkMoves.burst(SINK, x, y, z, s.way.f_82479_, s.way.f_82480_, s.way.f_82481_, s.size, age, floor, time, seed);
             case YamiClock.PIT -> DarkMoves.pit(SINK, x, y, z, s.size, age, s.ticks, time, seed, s.ground);
             case YamiClock.SPREAD -> {
                 double shut = Math.min(1.0, s.since(clock + partial) / YamiClock.SPREAD_SHUTS);
-                double grown = s.ended < 0 ? age : s.ended - s.born;
+                double grown = s.lies >= 0 ? s.lies - s.born : s.ended < 0 ? age : s.ended - s.born;
                 DarkMoves.spread(SINK, x, y, z, YamiClock.spread(grown, s.size), shut, time, seed, s.ground);
             }
             case YamiClock.TORRENT -> {
@@ -676,7 +710,7 @@ public final class YamiFx {
                     DarkMoves.burst(SINK, x, y + 0.5, z, 0.0, 1.0, 0.0, s.size, age - s.ticks, floor, time, seed + 50);
                 }
             }
-            case YamiClock.RISE -> DarkMoves.rise(SINK, x, floor, z, s.size, age, time, seed);
+            case YamiClock.RISE -> DarkMoves.rise(SINK, x, floor, z, s.size, age, time, seed, s.ground);
             case YamiClock.SPHERE -> {
                 double speed = Math.max(1.0E-6, s.way.m_82553_());
                 double gone = Math.min(age, s.ticks);
@@ -769,16 +803,17 @@ public final class YamiFx {
         double z = feet.f_82481_ - cam.f_82481_;
         double floor = e.floor - cam.f_82480_;
         int seed = id * 13 + 5;
+        DarkGround under = e.ground == null ? null : e.ground.about(feet.f_82479_, e.floor, feet.f_82481_);
         if (e.awake >= 0) {
             double rise = Math.max(0.0, Math.min(1.0, (clock - e.awake + partial - 13.0) / 11.0));
             double left = e.slept < 0 ? 1.0 : Math.max(0.0, 1.0 - (clock - e.slept + partial) / 14.0);
             double stands = e.stood + (e.stands - e.stood) * partial;
             if (!sunk(id, partial)) {
-                DarkMoves.awake(SINK, x, floor, z, rise * rise * (3.0 - 2.0 * rise) * left * stands, time, seed);
+                DarkMoves.awake(SINK, x, floor, z, rise * rise * (3.0 - 2.0 * rise) * left * stands, time, seed, under);
             }
         }
         if (e.under >= 0) {
-            DarkMoves.under(SINK, x, floor, z, clock - e.under + partial, time, seed + 1);
+            DarkMoves.under(SINK, x, floor, z, clock - e.under + partial, time, seed + 1, under);
         }
         if (e.vortex >= 0) {
             double t = clock - e.vortex + partial;
@@ -786,18 +821,11 @@ public final class YamiFx {
             Vec3 look = player.m_20252_(partial);
             Vec3 at = own ? before(player, partial, OwnView.VORTEX) : hand(player, partial).m_82549_(look.m_82490_(0.25));
             DarkMoves.vortex(SINK, at.f_82479_ - cam.f_82479_, at.f_82480_ - cam.f_82480_, at.f_82481_ - cam.f_82481_, look.f_82479_, look.f_82480_, look.f_82481_,
-                own ? OwnView.VORTEX_SIZE : YamiClock.MOUTH_SIZE, open, 9.0, floor, time, seed + 2);
+                (own ? OwnView.VORTEX_SIZE : YamiClock.MOUTH_SIZE) * (1.0 + 0.45 * e.swell), open, 9.0, floor, time, seed + 2);
         }
         if (e.call >= 0) {
             Vec3 at = own ? feet.m_82520_(0.0, OwnView.CALL_HIGH, 0.0) : hand(player, partial);
             DarkMoves.call(SINK, at.f_82479_ - cam.f_82479_, at.f_82480_ - cam.f_82480_, at.f_82481_ - cam.f_82481_, e.called, clock - e.call + partial, floor, time, seed + 3);
-        }
-        if (e.maw >= 0) {
-            double yaw = Math.toRadians(turned(player.f_20884_, player.f_20883_, partial));
-            Vec3 ahead = own ? player.m_20252_(partial) : new Vec3(-Math.sin(yaw), 0.0, Math.cos(yaw));
-            Vec3 at = own ? before(player, partial, OwnView.MAW) : feet.m_82520_(ahead.f_82479_ * 1.1, 1.35, ahead.f_82481_ * 1.1);
-            DarkMoves.maw(SINK, at.f_82479_ - cam.f_82479_, at.f_82480_ - cam.f_82480_, at.f_82481_ - cam.f_82481_, ahead.f_82479_, ahead.f_82480_, ahead.f_82481_,
-                own ? OwnView.MAW_SIZE : YamiClock.MAW_SIZE * 0.72, DarkMoves.mawOpen(clock - e.maw + partial, YamiClock.MAW_OPEN), floor, time, seed + 4);
         }
         if (e.press >= 0) {
             Vec3 right = own ? null : FirstPersonLight.arm(player, StyleRig.RIGHT_ARM, 0.96, CLIPS, partial);
@@ -816,6 +844,8 @@ public final class YamiFx {
         EATERS.clear();
         HELD.clear();
         DarkBlocks.clear();
+        MireFx.clear();
+        Mouths.clear(true);
     }
 
     @SubscribeEvent

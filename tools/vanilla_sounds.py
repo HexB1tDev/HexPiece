@@ -216,7 +216,6 @@ YAMI = {
     "piece.yami.mass": [("entity.generic.explode", 1.0, 0.6), ("entity.generic.explode", 1.0, 0.7)],
     "piece.yami.sink": [("block.respawn_anchor.deplete", 1.0, 0.6)],
     "piece.yami.rise": [("entity.wither.shoot", 1.0, 0.5)],
-    "piece.yami.maw": [("entity.evoker_fangs.attack", 1.0, 0.5)],
     "piece.yami.gulp": [("entity.generic.drink", 1.0, 0.45), ("entity.generic.eat", 1.0, 0.45)],
     "piece.yami.burst": [("entity.generic.explode", 1.0, 0.75), ("entity.generic.explode", 1.0, 0.85)],
     "piece.yami.press": [("entity.warden.sonic_charge", 1.0, 1.1)],
