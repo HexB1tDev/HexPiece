@@ -60,8 +60,8 @@ public final class YamiKit extends FruitKit {
         "The left drawn back behind the head and thrown down past the hip: the air cracks from the fist, and the ground ahead breaks and"
             + " bends under everyone on it. Hold: farther, deeper, harder.");
     public static final FruitMove WORLDS_END = new FruitMove("World's End", "[M]", 0, "yami_end",
-        "With a full Hoard and the open sky above: up over everything, over in the air, and down head first. The fist goes into the air over the"
-            + " place aimed at, and the whole sky breaks and falls on it.");
+        "With a full Hoard and the open sky above: up over everything, over in the air, and down head first. The fist is pressed into the air high"
+            + " over the place aimed at until the whole sky breaks and falls on it. Then the long float down.");
     /** {@link #SINGULARITY} as it is listed with the tremor: the same move and the same rest, on another key. */
     private static final FruitMove SINGULARITY_THERE = new FruitMove(SINGULARITY.name(), "[C]", SINGULARITY.mastery(), SINGULARITY.cooldown(),
         SINGULARITY.description());

@@ -135,17 +135,15 @@ public final class TremorShots extends MoveScene {
             default -> { // the end of everything, as it is filmed
                 double deep = 0.0;
                 double[] at = new double[3];
-                TremorScenes.fallen(t, END_FAR, TremorScenes.END_HIGH, deep, true, at);
-                if (t >= TremorScenes.END_LANDS) { // (down on the ground as the blow has left it)
-                    at[1] = TremorBend.at(TremorClock.ended(1.0, SEED), 0.0, END_FAR, 0, (int) END_FAR) * Math.min(1.0, (t - TremorScenes.END_LANDS) / 3.0);
-                }
+                double[] home = {0.0, 0.0, END_FAR - TremorScenes.END_RIM};
+                TremorScenes.fallen(t, END_FAR, TremorScenes.END_HIGH, deep, home, at);
                 this.me = at;
-                TremorScenes.end(t, at, END_FAR, deep, this.film);
+                TremorScenes.end(t, at, END_FAR, TremorScenes.END_HIGH, deep, home, this.film);
                 this.filmed(TremorScenes.endShake(t), t);
                 this.clip("yami_quake_end", t);
                 for (int i = 0; i < 7; i++) {
                     People.Body b = this.somebody(Math.cos(i * 0.9) * (6.0 + i), END_FAR + Math.sin(i * 0.9) * (6.0 + i), "marine_" + (i % 3 + 1), i * 60.0);
-                    thrown(b, Math.cos(i * 0.9), Math.sin(i * 0.9), t - TremorScenes.END_BREAKS - 3, 2.2, 1.3);
+                    thrown(b, Math.cos(i * 0.9), Math.sin(i * 0.9), t - TremorScenes.END_BREAKS - TremorScenes.END_FLIES, 2.2, 1.3);
                 }
             }
         }
@@ -319,7 +317,7 @@ public final class TremorShots extends MoveScene {
             case "punch" -> 40 + TremorClock.HITS + TremorClock.HOLDS;
             case "ruin" -> TremorScenes.BREAK;
             case "rend" -> 28;
-            default -> t < TremorScenes.END_BREAKS ? TremorScenes.END_LEAPS : TremorScenes.END_BREAKS + 3;
+            default -> t < TremorScenes.END_BREAKS ? TremorScenes.END_LEAPS : TremorScenes.END_BREAKS + TremorScenes.END_FLIES;
         };
     }
 
@@ -498,9 +496,9 @@ public final class TremorShots extends MoveScene {
                     TremorArt.bubble(haki, glass, lx, ly, lz, TremorScenes.taken(t), TremorScenes.cracked(t), t, SEED);
                 }
                 TremorSky.draw(haki, glass, new double[] {ex, ey, ez}, new double[] {ex, ey, ez + END_FAR}, new double[] {lx, ly, lz}, TremorScenes.END_HIGH, true, t, t, SEED);
-                TremorArt.end(haki, glass, ex, ey + TremorScenes.END_MEETS, ez + END_FAR, ex, ey, ez + END_FAR, TremorClock.END_SIZE, t - TremorScenes.END_BREAKS - 3, t, SEED);
+                TremorArt.end(haki, glass, ex, ey + TremorScenes.END_MEETS - TremorScenes.depth(TremorScenes.END_MEETS), ez + END_FAR, ex, ey, ez + END_FAR, TremorClock.END_SIZE, t - TremorScenes.END_BREAKS - TremorScenes.END_FLIES, t, SEED);
                 if (System.getenv("SEA") != null) {
-                    TremorSea.parted(glass, ex, ey, ez + END_FAR, TremorClock.END_SIZE, t - TremorScenes.END_BREAKS - 3, 1.0, SEED);
+                    TremorSea.parted(glass, ex, ey, ez + END_FAR, TremorClock.END_SIZE, t - TremorScenes.END_BREAKS - TremorScenes.END_FLIES, 1.0, SEED);
                 }
             }
             default -> {

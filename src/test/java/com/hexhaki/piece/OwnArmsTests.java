@@ -34,7 +34,7 @@ public final class OwnArmsTests {
         "supa_break_end", "supa_daisy_cut", "supa_daisy_back", "yami_quake_jab", "yami_quake_blow", "yami_quake_rend",
         "yami_quake_brace", "yami_quake_sky_jab", "yami_quake_sky_blow", "yami_quake_sky_down", "yami_quake_sky_rend"));
     /** Seen from outside alone: one's own hand stays the game's. */
-    private static final List<String> OUTSIDE = List.of("yami_quake_ruin", "yami_quake_end", "yami_quake_shown", "yami_quake_idle", "yami_quake_borne", "yami_quake_land", "yami_quake_sky_ruin");
+    private static final List<String> OUTSIDE = List.of("yami_quake_ruin", "yami_quake_end", "yami_quake_drift", "yami_quake_shown", "yami_quake_idle", "yami_quake_borne", "yami_quake_land", "yami_quake_sky_ruin");
 
     public static void main(String[] args) throws Exception {
         List<String> clips = new ArrayList<>();

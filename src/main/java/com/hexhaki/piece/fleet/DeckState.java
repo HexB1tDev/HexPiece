@@ -22,6 +22,11 @@ public final class DeckState {
      * out of it (its way out was found in them; swept through her, another plank of hers on the way would hold it short), -1 otherwise.
      */
     public int shoveFrom = -1;
+    /**
+     * The ship (entity id) a scene takes it through (World's End, up from her deck and down onto it again: yami/TremorScenes): her yards and sails
+     * neither hold it nor push it out meanwhile; -1 none. Both sides say so for themselves.
+     */
+    public int passes = -1;
     /** The ship (entity id) it is aboard and carried by; -1 none. */
     public int aboard = -1;
     /** Its last move met a ship (set in Entity.collide, read once the move is done). */

@@ -38,9 +38,11 @@ public final class TremorClock {
     public static final int REND = 1148;
     /**
      * World's End: the scene of it, the user at x, y, z, a the place it falls on from there, b the way ahead, size how high they go, id its seed,
-     * ticks 1 where they come down on it (0: where they set out from); and it has landed at x, y, z, a the fist from there, size the radius.
+     * ticks the ship whose deck they leave (its entity id; 0: none); where they come down again, x, y, z, with ticks a ship again and a the spot on
+     * her in her own frame; and it has landed at x, y, z, a the fist from there, size the radius.
      */
     public static final int SKY = 1149;
+    public static final int SKY_HOME = 1150;
     public static final int END = 1151;
     /** The scene of the full charge: the user at x, y, z, a its way, id its seed; who else is in it or in World's End: id the body; and either is over. */
     public static final int RUIN = 1153;
@@ -165,6 +167,8 @@ public final class TremorClock {
 
     // ------------------------------------------------------------------------------------------------------ M: World's End
 
+    /** How near over the deck they come down on a ship's own planks hold somebody again whom World's End has taken up through her rigging. */
+    public static final double ALIGHTS = 1.0;
     /** How long whoever struck a blow up in the air is borne down after it. */
     public static final int BORNE = 110;
     /** How wide the end of everything is. */

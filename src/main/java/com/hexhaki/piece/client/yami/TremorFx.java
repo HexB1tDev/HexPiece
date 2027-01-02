@@ -235,6 +235,7 @@ final class TremorFx {
         if (!self.m_6084_()) {
             return;
         }
+        com.hexhaki.piece.fleet.Decks.state(self).passes = TremorFilm.passes(self);
         Vec3 to = TremorFilm.flies(self);
         if (to == null) {
             hangs(self, HANDS.isEmpty() ? null : HANDS.get(self.m_19879_()));

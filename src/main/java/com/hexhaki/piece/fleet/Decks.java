@@ -192,7 +192,7 @@ public final class Decks {
         Side side = side(level);
         AABB box = e.m_20191_();
         DeckState st = state(e);
-        int n = gather(side, ships, box, REACH + Math.abs(move.f_82479_) + Math.abs(move.f_82481_) + Math.abs(move.f_82480_), st.shoveFrom, true);
+        int n = gather(side, ships, box, REACH + Math.abs(move.f_82479_) + Math.abs(move.f_82481_) + Math.abs(move.f_82480_), st.passes >= 0 ? st.passes : st.shoveFrom, true);
         if (n == 0) {
             return move;
         }
@@ -230,7 +230,7 @@ public final class Decks {
      * Called by her server tick for mobs (FleetShip.carry) and by the client for its own player (client/fleet/FleetClient.shoveLocal).
      */
     public static boolean shove(Entity e, FleetShip ship) {
-        if (skip(e) || !ship.solid()) {
+        if (skip(e) || !ship.solid() || state(e).passes >= 0) {
             return false;
         }
         Level level = e.m_9236_();
@@ -300,6 +300,11 @@ public final class Decks {
                 FleetSounds.step(e);
             }
         }
+    }
+
+    /** The height (her own frame's) of {@code ship}'s floor under ({@code x}, {@code y}, {@code z}) of it, no more than {@code below} down; NaN: none. */
+    public static double floor(Level level, FleetShip ship, double x, double y, double z, double below) {
+        return side(level).solver.floorUnder(ship.type, x, y + 0.1, z, 0.3, below);
     }
 
     /** Whether {@code e} is on one of the beds of the ship it stands on. */

@@ -75,12 +75,17 @@ public final class TremorFilm {
 
     private static final class Run {
         final boolean theft;
-        /** World's End: how far ahead the place is, how far over where it began, how high it goes, and whether whoever does it comes down on it. */
+        /** World's End: how far ahead the place is, how far over where it began, and how high it goes. */
         final boolean sky;
         final double far;
         final double deep;
         final double high;
-        final boolean lands;
+        /** The ship whose deck they leave (0: none), and whether they are back at it; where they come down: the place, or the spot on a ship's deck. */
+        final int deck;
+        boolean back;
+        Vec3 home;
+        int homeShip;
+        final double[] spot = new double[3];
         final boolean grounded;
         /** How far off where it began they were as they left the ground. */
         Vec3 slip;
@@ -104,7 +109,7 @@ public final class TremorFilm {
             this.far = this.sky ? Math.hypot(m.ax(), m.az()) : 0.0;
             this.deep = this.sky ? m.ay() : 0.0;
             this.high = m.size();
-            this.lands = m.ticks() != 0;
+            this.deck = this.sky ? m.ticks() : 0;
             this.grounded = this.sky && YamiFx.floor(at.m_82520_(0.0, 0.2, 0.0), 1.5) > at.f_82480_ - 1.0;
             this.user = m.user();
             this.other = theft ? m.id() : 0;
@@ -166,6 +171,16 @@ public final class TremorFilm {
             }
             case TremorClock.RUIN -> RUNS.put(m.user(), new Run(m, false, at, way));
             case TremorClock.SKY -> RUNS.put(m.user(), new Run(m, false, at, new Vec3(m.bx(), 0.0, m.bz())));
+            case TremorClock.SKY_HOME -> {
+                Run run = RUNS.get(m.user());
+                if (run != null && run.sky) {
+                    run.home = at;
+                    run.homeShip = m.ticks();
+                    run.spot[0] = m.ax();
+                    run.spot[1] = m.ay();
+                    run.spot[2] = m.az();
+                }
+            }
             case TremorClock.RUIN_IN -> HELD.put(m.id(), m.user());
             case TremorClock.THEFT_OFF, TremorClock.RUIN_OFF -> {
                 Run run = RUNS.get(m.user());
@@ -261,16 +276,46 @@ public final class TremorFilm {
         if (t <= TremorScenes.END_LEAPS) {
             return null;
         }
-        if (t > TremorScenes.END_LANDS) {
-            return run.lands && !self.m_20096_() && t < TremorScenes.END_LANDS + 12 ? self.m_20182_().m_82520_(0.0, -2.5, 0.0) : null;
+        if (t > TremorScenes.END_LANDS) { // (whatever is under them by now, they come down on it as gently)
+            return self.m_20096_() || self.m_20069_() ? null : self.m_20182_().m_82520_(0.0, -0.3, 0.0);
         }
         if (run.slip == null) {
             run.slip = self.m_20182_().m_82546_(run.at);
         }
         double[] at = new double[3];
-        TremorScenes.fallen(t, run.far, run.high, run.deep, run.lands, at);
+        TremorScenes.fallen(t, run.far, run.high, run.deep, home(run), at);
         double left = Math.max(0.0, 1.0 - (t - TremorScenes.END_LEAPS) / (TremorScenes.END_TOP - TremorScenes.END_LEAPS));
         return place(run, at[0], at[1], at[2], 0.0F).m_82549_(run.slip.m_82490_(left));
+    }
+
+    /** Where {@code run}'s user comes down, in the scene's own frame: on a deck, as the ship lies now; null: nobody knows yet. */
+    private static double[] home(Run run) {
+        if (run.home == null) {
+            return null;
+        }
+        com.hexhaki.piece.fleet.FleetShip ship = run.homeShip == 0 ? null : Decks.ship(YamiFx.level(), run.homeShip);
+        if (ship != null && ship.solid()) {
+            double[] w = new double[3];
+            ship.frame.toWorld(run.spot[0], run.spot[1], run.spot[2], w);
+            run.home = new Vec3(w[0], w[1], w[2]);
+        }
+        double[] out = new double[3];
+        Vec3 off = run.home.m_82546_(run.at);
+        TremorScenes.turned(-run.yaw, off.f_82479_, off.f_82480_, off.f_82481_, out);
+        return out;
+    }
+
+    /** The ship World's End takes the local player through (server/TremorMoves.End has the same rule): up from her deck, and down until it is right under them; -1: none. */
+    static int passes(LocalPlayer self) {
+        Run run = flying(self.m_19879_()) ? RUNS.get(self.m_19879_()) : null;
+        if (run == null || run.deck == 0 || run.back || run.age(0.0) + 1.0 < TremorScenes.END_LEAPS) {
+            return -1;
+        }
+        if (run.age(0.0) > TremorScenes.END_FLOATS && run.home != null) {
+            home(run);
+            run.back = self.m_20186_() < run.home.f_82480_ + TremorClock.ALIGHTS || run.age(0.0) >= TremorScenes.END_LANDS;
+        }
+        return run.back ? -1 : run.deck;
     }
 
     /** Where {@code run}'s user is now, in the scene's own frame. */
@@ -278,7 +323,7 @@ public final class TremorFilm {
         Entity user = YamiFx.entity(run.user);
         double[] out = new double[3];
         if (user == null) {
-            TremorScenes.fallen(run.age(partial), run.far, run.high, run.deep, run.lands, out);
+            TremorScenes.fallen(run.age(partial), run.far, run.high, run.deep, home(run), out);
         } else {
             Vec3 off = user.m_20318_(partial).m_82546_(run.at);
             TremorScenes.turned(-run.yaw, off.f_82479_, off.f_82480_, off.f_82481_, out);
@@ -454,7 +499,7 @@ public final class TremorFilm {
         if (own.theft) {
             TremorScenes.theft(t, SHOT);
         } else if (own.sky) {
-            TremorScenes.end(t, body(own, partial), own.far, own.deep, SHOT);
+            TremorScenes.end(t, body(own, partial), own.far, own.high, own.deep, home(own), SHOT);
         } else {
             TremorScenes.ruin(t, SHOT);
         }
