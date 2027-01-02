@@ -84,6 +84,8 @@ public final class YamiMoves {
         /** Since when somebody has been at the vortex' mouth. */
         long caughtSince = -1;
         YamiHole.Spread spread;
+        /** The pit they have open. */
+        YamiHole.Pit pit;
         long callSince = -1;
         long underSince = -1;
         boolean warp;

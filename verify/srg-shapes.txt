@@ -364,6 +364,8 @@ m_129297_ (Ljava/lang/String;)Lri;
 m_129783_ ()Laif;
 m_129785_ ()Ljava/lang/Iterable;
 m_129843_ (Ldyw;)Ljava/nio/file/Path;
+m_129915_ ()Z
+m_129999_ (Z)V
 m_130077_ (Ljava/util/UUID;)Lsf;
 m_130103_ (J)Lsf;
 m_130130_ (I)Lsf;

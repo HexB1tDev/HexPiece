@@ -522,7 +522,19 @@ public final class PhoenixMoves {
         return hit.m_6662_() == HitResult.Type.BLOCK ? hit.m_82450_() : null;
     }
 
-    /** Every foe whose body lies within {@code reach} of the segment from {@code a} to {@code b}, the user never. */
+    /** Whom the flames meet within {@code radius} of {@code at}: every foe, and the crewmates they mend ({@link #mend}), who are nobody's foe. */
+    static List<LivingEntity> met(ServerPlayer player, Vec3 at, double radius) {
+        List<LivingEntity> out = ItoMoves.foes(player, at, radius);
+        for (ServerPlayer mate : player.m_9236_().m_6443_(ServerPlayer.class, UoMoves.box(at, at).m_82400_(radius + 1.0),
+            other -> other != player && other.m_6084_() && !other.m_5833_() && CrewServer.mates(player, other))) {
+            if (StyleCombat.middle(mate).m_82554_(at) <= radius + mate.m_20205_() * 0.5) {
+                out.add(mate);
+            }
+        }
+        return out;
+    }
+
+    /** Everyone they meet whose body lies within {@code reach} of the segment from {@code a} to {@code b}, the user never. */
     static List<LivingEntity> along(ServerPlayer player, Vec3 a, Vec3 b, double reach) {
         Vec3 mid = a.m_82549_(b).m_82490_(0.5);
         double half = a.m_82554_(b) * 0.5;
@@ -530,7 +542,7 @@ public final class PhoenixMoves {
         double len = d.m_82553_();
         Vec3 u = len < 1.0E-6 ? new Vec3(0, 0, 1) : d.m_82490_(1.0 / len);
         List<LivingEntity> out = new ArrayList<>();
-        for (LivingEntity body : ItoMoves.foes(player, mid, half + reach + 1.5)) {
+        for (LivingEntity body : met(player, mid, half + reach + 1.5)) {
             Vec3 c = StyleCombat.middle(body);
             double r = Math.max(body.m_20205_() * 0.5, body.m_20206_() * 0.35);
             if (PhoenixRules.along(new double[] {a.f_82479_, a.f_82480_, a.f_82481_}, new double[] {u.f_82479_, u.f_82480_, u.f_82481_}, len,
@@ -629,7 +641,7 @@ public final class PhoenixMoves {
         Vec3 look = player.m_20154_().m_82541_();
         double least = Math.cos(Math.toRadians(PhoenixRules.BULLET_SIGHT));
         Map<LivingEntity, Double> seen = new HashMap<>();
-        for (LivingEntity body : ItoMoves.foes(player, eye, PhoenixRules.BULLET_SEEK)) {
+        for (LivingEntity body : met(player, eye, PhoenixRules.BULLET_SEEK)) {
             Vec3 to = StyleCombat.middle(body).m_82546_(eye);
             double far = to.m_82553_();
             double on = far < 1.0E-6 ? 1.0 : to.m_82526_(look) / far;
@@ -818,7 +830,7 @@ public final class PhoenixMoves {
                 com.hexhaki.fx.Impact.quake(level, at, 10.0, 0.4F, 6);
             }
             ShipStrikes.sphere(player, at, reach, PhoenixRules.FLAMES_BURST);
-            for (LivingEntity body : ItoMoves.foes(player, at, reach + 1.0)) {
+            for (LivingEntity body : met(player, at, reach + 1.0)) {
                 Vec3 off = StyleCombat.middle(body).m_82546_(at);
                 if (off.m_82553_() > reach + body.m_20205_() * 0.5) {
                     continue;
@@ -1111,7 +1123,7 @@ public final class PhoenixMoves {
         player.f_19789_ = 0.0F;
         int left = (int) (PhoenixRules.TWISTER_MOST - up);
         double grown = PhoenixRules.twisterShare(up, -1.0);
-        for (LivingEntity body : ItoMoves.foes(player, foot.m_82520_(0.0, PhoenixRules.TWISTER_HEIGHT * 0.5, 0.0),
+        for (LivingEntity body : met(player, foot.m_82520_(0.0, PhoenixRules.TWISTER_HEIGHT * 0.5, 0.0),
             PhoenixRules.TWISTER_RADIUS + PhoenixRules.TWISTER_HEIGHT * 0.5)) {
             if (s.twisterUp < 0) {
                 return; // ended by the last blow
@@ -1161,7 +1173,7 @@ public final class PhoenixMoves {
     /** The wind the wings draw in, from the first beat: whoever stands near drawn to the tornado's heart (never a crewmate or a boss). */
     static void gust(ServerPlayer player, State s, Vec3 foot) {
         Vec3 core = foot.m_82520_(0.0, 1.0, 0.0);
-        for (LivingEntity body : ItoMoves.foes(player, core, PhoenixRules.TWISTER_WIND)) {
+        for (LivingEntity body : met(player, core, PhoenixRules.TWISTER_WIND)) {
             double pull = PhoenixRules.twisterWind(Math.hypot(body.m_20185_() - foot.f_82479_, body.m_20189_() - foot.f_82481_));
             if (pull > 0.0 && !s.spun.containsKey(body.m_19879_()) && !CrewServer.mates(player, body)) {
                 JikiMoves.drag(body, core, PhoenixRules.TWISTER_PULL * pull, 0.28);
@@ -1214,7 +1226,7 @@ public final class PhoenixMoves {
         ConquerorAura.exploded(player, level, heart, reach * 0.7); // the lightning out of the burst
         com.hexhaki.fx.Impact.quake(level, heart, reach * 2.0, 0.5F, 7);
         ShipStrikes.sphere(player, heart, reach, PhoenixRules.TWISTER_BURST);
-        for (LivingEntity body : ItoMoves.foes(player, heart, reach + PhoenixRules.TWISTER_HEIGHT)) {
+        for (LivingEntity body : met(player, heart, reach + PhoenixRules.TWISTER_HEIGHT)) {
             Vec3 off = body.m_20182_().m_82546_(foot);
             double flat = Math.hypot(off.f_82479_, off.f_82481_);
             if (flat > reach + body.m_20205_() * 0.5 || off.f_82480_ < -2.5 || off.f_82480_ > PhoenixRules.TWISTER_HEIGHT * grown) {
@@ -1310,7 +1322,7 @@ public final class PhoenixMoves {
         ConquerorAura.exploded(player, level, at, radius);
         ShipStrikes.sphere(player, at, radius, damage);
         com.hexhaki.fx.Impact.quake(level, at, radius * 2.5, 0.4F + 0.3F * (float) sun.charge, 8);
-        for (LivingEntity body : ItoMoves.foes(player, at, radius + 1.0)) {
+        for (LivingEntity body : met(player, at, radius + 1.0)) {
             Vec3 middle = StyleCombat.middle(body);
             double d = middle.m_82554_(at);
             if (d > radius + body.m_20205_() * 0.5) {
@@ -1346,7 +1358,7 @@ public final class PhoenixMoves {
             if (age % PhoenixRules.POOL_EVERY != 0) {
                 continue;
             }
-            for (LivingEntity body : ItoMoves.foes(player, p.at, p.radius + 1.0)) {
+            for (LivingEntity body : met(player, p.at, p.radius + 1.0)) {
                 double dx = body.m_20185_() - p.at.f_82479_;
                 double dz = body.m_20189_() - p.at.f_82481_;
                 double floor = com.hexhaki.piece.suna.SandFloor.at(player.m_9236_(), body.m_20185_(), p.at.f_82480_ + 0.1, body.m_20189_(), 2, 4);

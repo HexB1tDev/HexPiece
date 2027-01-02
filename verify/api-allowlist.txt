@@ -1383,3 +1383,7 @@ M net/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder 
 F net/minecraft/client/renderer/RenderStateShard f_173071_ Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;   # [srg] RENDERTYPE_ENTITY_SHADOW_SHADER: joined.tsrg fke "I f_173071_"; intermediary FIELD fke Lfke$m; I field_29412 (yarn RenderPhase.ENTITY_SHADOW_PROGRAM); protected static, read from a RenderType subclass (entityShadow's own shader)
 M com/mojang/blaze3d/systems/RenderSystem getShaderFogStart ()F   # [srg] unobfuscated: joined.tsrg RenderSystem getShaderFogStart ()F
 M com/mojang/blaze3d/systems/RenderSystem setShaderFogStart (F)V   # [srg] unobfuscated: joined.tsrg RenderSystem setShaderFogStart (F)V
+
+# --- 2.6.1: nobody is thrown off a server for a move that leaves the ground ----------------------------------------------------------
+M net/minecraft/server/MinecraftServer m_129915_ ()Z   # [srg] isFlightAllowed: joined.tsrg MinecraftServer "Z ()Z m_129915_ 129915"; intermediary METHOD MinecraftServer ()Z Z method_3718 (yarn MinecraftServer.isFlightEnabled)
+M net/minecraft/server/MinecraftServer m_129999_ (Z)V   # [srg] setFlightAllowed: joined.tsrg MinecraftServer "g (Z)V m_129999_ 129999"; intermediary METHOD MinecraftServer (Z)V g method_3745 (yarn MinecraftServer.setFlightEnabled)

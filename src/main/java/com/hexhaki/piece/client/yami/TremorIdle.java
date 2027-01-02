@@ -167,7 +167,8 @@ public final class TremorIdle {
     private static void laughs(ClientLevel level, AbstractClientPlayer player, Still still) {
         long t = YamiFx.clock() - still.since;
         if (TremorClock.idle(t) == TremorClock.IDLE_LAUGHS && !YamiFx.firstPerson(player.m_19879_())) {
-            SoundEvent laugh = ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.m_214293_("hexhaki", YamiSounds.CHUCKLE));
+            SoundEvent laugh = ForgeRegistries.SOUND_EVENTS.getValue(ResourceLocation.m_214293_("hexhaki",
+                YamiSounds.chuckle(com.hexhaki.piece.client.PieceClient.gender(player.m_19879_()).female())));
             if (laugh != null) {
                 level.m_7785_(player.m_20185_(), player.m_20188_(), player.m_20189_(), laugh, SoundSource.PLAYERS, 0.9F, 1.0F, false);
             }

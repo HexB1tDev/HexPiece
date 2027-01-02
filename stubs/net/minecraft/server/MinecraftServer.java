@@ -9,5 +9,7 @@ public abstract class MinecraftServer {
     /** getWorldPath */ public java.nio.file.Path m_129843_(net.minecraft.world.level.storage.LevelResource resource) { throw new UnsupportedOperationException(); }
     /** overworld (5.4.4: the world's ledger of its devil fruits is kept in its saved data) */ public net.minecraft.server.level.ServerLevel m_129783_() { throw new UnsupportedOperationException(); }
     /** getAllLevels */ public Iterable<net.minecraft.server.level.ServerLevel> m_129785_() { throw new UnsupportedOperationException(); }
+    /** isFlightAllowed */ public boolean m_129915_() { throw new UnsupportedOperationException(); }
+    /** setFlightAllowed */ public void m_129999_(boolean allowed) { throw new UnsupportedOperationException(); }
     /** isSameThread (BlockableEventLoop) */ public boolean m_18695_() { throw new UnsupportedOperationException(); }
 }

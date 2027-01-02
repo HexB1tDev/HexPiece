@@ -206,7 +206,8 @@ public final class YamiTests {
         played.append(Files.readString(SRC.resolve("client/yami/TremorIdle.java")));
         for (String[] event : YamiSounds.EVENTS) {
             String name = "YamiSounds." + event[0].substring("piece.yami.".length()).toUpperCase(java.util.Locale.ROOT);
-            Check.that(played.indexOf(name + ",") >= 0 || played.indexOf(name + ")") >= 0, event[0] + " is played");
+            String voice = "YamiSounds." + event[0].substring("piece.yami.".length()).replace("_her", "") + "("; // his or hers, by who laughs
+            Check.that(played.indexOf(name + ",") >= 0 || played.indexOf(name + ")") >= 0 || played.indexOf(voice) >= 0, event[0] + " is played");
         }
         // the clips that run into themselves: each longer than the ticks between two of them, with its ends faded
         Object[][] runs = {{"draw", YamiSounds.DRAWS}, {"spread", YamiSounds.CREEPS}, {"hang", YamiSounds.HANGS}, {"world", YamiSounds.WORLDS}, {"breath", YamiSounds.BREATHES}, {"quake_gather", YamiSounds.GATHERS}};
@@ -443,7 +444,7 @@ public final class YamiTests {
             "the weak go under, the strong pull free");
         Check.that(Mire.drags(0.0) < 0 && Mire.drags(0.5) > Mire.drags(0.15) && Mire.drags(1.0) <= 4, "the deeper the slower");
         Check.that(Mire.down(0.0, 1.8) == 0.0 && Mire.down(1.0, 1.8) > 1.8, "from standing on it to over the head");
-        Check.that(YamiClock.PIT_LIFE > 2 * Mire.GOES_UNDER && YamiClock.SPREAD_LIES_FOR >= 2 * Mire.GOES_UNDER, "either lies there long enough to sink in twice");
+        Check.that(YamiClock.PIT_LIFE == 30 * 20 && YamiClock.SPREAD_MOST >= 2 * Mire.GOES_UNDER && YamiClock.PIT_LIFE > 2 * YamiClock.SPREAD_MOST, "the tapped one stays far longer, and either long enough to sink in twice");
         String mire = Files.readString(SRC.resolve("server/YamiMire.java"));
         Check.that(mire.split("YamiMoves\\.strike\\(", -1).length == 2 && mire.indexOf("YamiMoves.strike(") > mire.indexOf("private void thrown("), "one blow alone: for those who were under");
         Check.that(mire.contains("HakiFalls.knockDown("), "and they lie stunned after it");

@@ -274,7 +274,7 @@ public final class TremorTheft {
             Impact.quake(run.level, middle, 48.0, 1.4F, 18);
             ConquerorAura.exploded(run.thief, run.level, middle, 6.0);
         } else if (t == TremorScenes.LAUGH) {
-            YamiMoves.sound(run.thief, middle, YamiSounds.LAUGH, 2.6F, 1.0F);
+            YamiMoves.sound(run.thief, middle, YamiSounds.laugh(ProfileServer.of(run.thief).gender().female()), 2.6F, 1.0F);
         } else if (t == TremorScenes.DIES && !run.taken) {
             taken(run);
         }

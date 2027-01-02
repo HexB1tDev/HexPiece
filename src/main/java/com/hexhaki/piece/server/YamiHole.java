@@ -29,8 +29,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Black Hole (X). Tapped, a {@link Pit} opens in the ground under whoever is aimed at. Held, the darkness {@link Spread spreads} from the
- * eater's feet and takes down everything that stands on it, a few hundred blocks a tick at the very most; let go, it lies there. Either is
- * quicksand to whoever stands in it (server/YamiMire): nothing else about it hurts. What it takes is really gone (server/Scars, which puts
+ * eater's feet and takes down everything that stands on it, a few hundred blocks a tick at the very most, for as long as the key is held:
+ * let go, it shuts. Either is quicksand to whoever stands in it (server/YamiMire): nothing else about it hurts. What it takes is really gone (server/Scars, which puts
  * it back later), the ground under a pit last of all, as it shuts.
  */
 final class YamiHole {
@@ -89,16 +89,23 @@ final class YamiHole {
         pit(player, ground != null ? ground : at);
     }
 
+    /** One at a time: the eater's last one shuts as the next opens. */
     static void pit(ServerPlayer player, Vec3 at) {
-        Pit pit = new Pit(player, at);
+        YamiMoves.State s = YamiMoves.state(player);
+        if (s.pit != null) {
+            s.pit.close();
+        }
+        Pit pit = new Pit(player, s, at);
+        s.pit = pit;
         YamiMoves.fx(player, YamiClock.PIT, YamiMoves.seed(), at, Vec3.f_82478_, pit.r, YamiClock.PIT_LIFE);
         YamiMoves.sound(player, at, YamiSounds.PIT, 1.6F, 1.0F);
         ConquerorAura.exploded(player, pit.level, at.m_82520_(0.0, 0.4, 0.0), pit.r);
         UoMoves.live(pit);
     }
 
-    private static final class Pit implements UoMoves.Live {
+    static final class Pit implements UoMoves.Live {
         final ServerPlayer player;
+        final YamiMoves.State s;
         final ServerLevel level;
         final Vec3 at;
         final double r;
@@ -108,9 +115,12 @@ final class YamiHole {
         final YamiMire mire;
         int next;
         int torn;
+        /** When it shuts (ticks after it opened). */
+        long life = YamiClock.PIT_LIFE;
 
-        Pit(ServerPlayer player, Vec3 at) {
+        Pit(ServerPlayer player, YamiMoves.State s, Vec3 at) {
             this.player = player;
+            this.s = s;
             this.level = (ServerLevel) player.m_9236_();
             this.at = at;
             this.r = YamiMoves.wide(player, YamiClock.PIT_SIZE);
@@ -118,6 +128,15 @@ final class YamiHole {
             this.mire = new YamiMire(player, at);
             this.supports = terrain(this.level) ? hangings(this.level, at, this.r + 1.0) : List.of();
             this.cells = terrain(this.level) ? this.hollow() : new int[0];
+        }
+
+        /** Shut before its time, the ground going with it all the same. */
+        void close() {
+            long age = this.level.m_46467_() - this.born;
+            if (age + YamiClock.PIT_TAKES < this.life) {
+                this.life = age + YamiClock.PIT_TAKES;
+                YamiMoves.fx(this.player, YamiClock.PIT_OFF, 0, this.at, Vec3.f_82478_, this.r, YamiClock.PIT_TAKES);
+            }
         }
 
         /** What of the ground goes: a bowl of it, its middle first (packed offsets, 8 bits each). */
@@ -157,12 +176,13 @@ final class YamiHole {
         @Override
         public boolean tick(long now) {
             long age = now - this.born;
-            boolean over = age >= YamiClock.PIT_LIFE || this.player.m_213877_();
-            if (age >= YamiClock.PIT_LIFE - YamiClock.PIT_TAKES) {
+            boolean over = age >= this.life || this.player.m_213877_() || this.player.m_9236_() != this.level;
+            if (age >= this.life - YamiClock.PIT_TAKES) {
                 this.caves(age);
             }
             if (over) {
                 this.mire.end(now);
+                this.s.pit = this.s.pit == this ? null : this.s.pit;
                 YamiMoves.feed(this.player, Math.min(8.0, this.torn * 0.12));
                 YamiMoves.sound(this.player, this.at, YamiSounds.SHUT, 1.2F, 1.0F);
                 ConquerorAura.mixed(this.player, this.at.m_82520_(0.0, 0.6, 0.0), this.r * 0.7, 4, 0.8);
@@ -182,9 +202,9 @@ final class YamiHole {
                 int cell = this.cells[this.next++];
                 BlockPos pos = new BlockPos(middle.m_123341_() + (cell >> 16 & 255) - 128, middle.m_123342_() + 1 - ((cell >> 8 & 255) - 128),
                     middle.m_123343_() + (cell & 255) - 128);
-                int state = take(this.player, this.level, pos, this.supports, YamiClock.PIT_LIFE - age + HEALS);
+                int state = take(this.player, this.level, pos, this.supports, this.life - age + HEALS);
                 if (state >= 0) {
-                    YamiMoves.state(this.player).hoard.keep(state);
+                    this.s.hoard.keep(state);
                     this.torn++;
                 }
             }
@@ -203,7 +223,7 @@ final class YamiHole {
         UoMoves.live(s.spread);
     }
 
-    /** The key let go: it lies there from now on. */
+    /** The key let go: it shuts. */
     static void shut(YamiMoves.State s) {
         if (s.spread != null) {
             s.spread.let = true;
@@ -227,8 +247,7 @@ final class YamiHole {
         int lately;
         final YamiMire mire;
         boolean let;
-        /** Since when it lies there by itself, and since when it shuts. */
-        long lies = -1;
+        /** Since when it shuts. */
         long shuts = -1;
 
         Spread(ServerPlayer player, YamiMoves.State s, Vec3 at) {
@@ -274,42 +293,37 @@ final class YamiHole {
         public boolean tick(long now) {
             long age = now - this.born;
             boolean gone = !this.player.m_6084_() || this.player.m_213877_() || this.player.m_9236_() != this.level;
-            if (this.lies < 0 && (this.let || gone || age >= YamiClock.SPREAD_MOST)) {
-                this.letGo(now, age, gone);
-            }
-            double r = this.r(this.lies < 0 ? age : this.lies - this.born);
-            if (this.lies < 0) {
-                this.devour(r, age);
-            }
-            if (this.shuts < 0 && this.lies >= 0 && (gone || now - this.lies >= YamiClock.SPREAD_LIES_FOR)) {
-                this.shuts = now;
-                this.mire.end(now);
-                YamiMoves.fx(this.player, YamiClock.SPREAD_OFF, this.seed, this.at, Vec3.f_82478_, r, YamiClock.SPREAD_SHUTS);
-                YamiMoves.sound(this.player, this.at, YamiSounds.SHUT, 2.0F, 0.85F);
-                ConquerorAura.mixed(this.player, this.at.m_82520_(0.0, 1.0, 0.0), Math.min(6.0, r * 0.6), 6, 0.8);
+            if (this.shuts < 0 && (this.let || gone || age >= YamiClock.SPREAD_MOST)) {
+                this.shuts(now, age, gone);
             }
             if (this.shuts >= 0) {
                 return now - this.shuts >= YamiClock.SPREAD_SHUTS;
             }
+            double r = this.r(age);
+            this.devour(r, age);
             this.mire.tick(r, now);
             if (age % YamiSounds.CREEPS == YamiSounds.CREEPS / 2) {
-                YamiMoves.sound(this.player, this.at, YamiSounds.SPREAD, this.lies < 0 ? 1.8F : 1.2F, 1.0F);
+                YamiMoves.sound(this.player, this.at, YamiSounds.SPREAD, 1.8F, 1.0F);
             }
-            if (age % (this.lies < 0 ? 20 : 40) == 10) {
+            if (age % 20 == 10) {
                 ConquerorAura.mixed(this.player, this.at.m_82520_(0.0, 0.8, 0.0), r * 0.8, 6, 0.8);
             }
             return false;
         }
 
-        /** The eater's hands are off it: it spreads no further, and lies there. */
-        private void letGo(long now, long age, boolean gone) {
-            this.lies = now;
+        /** The eater's hands are off it: it is over, as wide as it has become. */
+        private void shuts(long now, long age, boolean gone) {
+            this.shuts = now;
             this.s.spread = null;
             if (this.s.key != YamiMoves.NONE && this.s.holding && YamiKit.pressed(this.s.key) == YamiKit.HOLE) {
                 this.s.key = YamiMoves.NONE;
                 this.s.holding = false;
             }
-            YamiMoves.fx(this.player, YamiClock.SPREAD_LIES, this.seed, this.at, Vec3.f_82478_, this.r(age), YamiClock.SPREAD_LIES_FOR);
+            double r = this.r(age);
+            this.mire.end(now);
+            YamiMoves.fx(this.player, YamiClock.SPREAD_OFF, this.seed, this.at, Vec3.f_82478_, r, YamiClock.SPREAD_SHUTS);
+            YamiMoves.sound(this.player, this.at, YamiSounds.SHUT, 2.0F, 0.85F);
+            ConquerorAura.mixed(this.player, this.at.m_82520_(0.0, 1.0, 0.0), Math.min(6.0, r * 0.6), 6, 0.8);
             YamiMoves.cool(this.player, YamiKit.HOLE);
             if (!gone) {
                 YamiMoves.animate(this.player, "yami_lay");
@@ -338,7 +352,7 @@ final class YamiHole {
                     continue;
                 }
                 BlockPos pos = new BlockPos((int) Math.floor(this.at.f_82479_) + dx, floor + this.height++, (int) Math.floor(this.at.f_82481_) + dz);
-                int state = take(this.player, this.level, pos, this.supports, YamiClock.SPREAD_MOST + YamiClock.SPREAD_LIES_FOR - age + HEALS + this.height * 2L);
+                int state = take(this.player, this.level, pos, this.supports, YamiClock.SPREAD_MOST - age + HEALS + this.height * 2L);
                 if (state < 0) {
                     continue;
                 }

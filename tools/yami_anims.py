@@ -141,11 +141,11 @@ def hole():
         (18, "inoutsine", REST),
     ], "Black Hole: the palm brought down, and the ground opens.")
     beats = [(0, "linear", REST), (3, "outsine", p(rightArm=arm(-84, 0, 40, -50), leftArm=mirror(arm(-84, 0, 40, -50)), body={"bend": -4})), (6, "outexpo", PRESSED)]
-    beats += tremble(PRESSED, 9, 82, 3, lambda b, s: p(b, rightArm={"roll": 34 + 1.6 * s}, leftArm={"roll": -34 - 1.6 * s}, body={"roll": 0.5 * s}))
-    write("spread", 88, beats, "Black Hole: both palms pressed down at the ground, the dark running out from the feet.")
+    beats += tremble(PRESSED, 9, 244, 3, lambda b, s: p(b, rightArm={"roll": 34 + 1.6 * s}, leftArm={"roll": -34 - 1.6 * s}, body={"roll": 0.5 * s}))
+    write("spread", 250, beats, "Black Hole: both palms pressed down at the ground, the dark running out from the feet.")
     write("lay", 16, [(0, "constant", PRESSED), (4, "outexpo", p(rightArm=arm(-22, 0, 58, -34), leftArm=mirror(arm(-22, 0, 58, -34)), body={"bend": -4})),
                       (8, "outsine", p(rightArm=arm(-20, 0, 50, -30), leftArm=mirror(arm(-20, 0, 50, -30)), body={"bend": -3})), (16, "inoutsine", REST)],
-          "Black Hole: both palms torn up off it, and it lies there.")
+          "Black Hole: both palms torn up off it, and it shuts.")
 
 
 def liberation():

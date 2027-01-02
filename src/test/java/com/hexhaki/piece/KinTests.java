@@ -120,10 +120,15 @@ public final class KinTests {
         Check.that(kin.contains("LivingAttackEvent event") && kin.contains("LivingTickEvent event") && kin.contains("MobEffectEvent.Applicable event"),
             "no blow, no push, no effect");
         Check.that(Files.readString(Path.of("patch/PiecePatch.java")).contains("PiecePatch::kin"), "the one rule of whom a move takes asks first");
-        for (String[] asks : new String[][] {{"server/ConquerorRelease.java", "!Kin.of(source, body)"}, {"server/HakiFalls.java", "Kin.of(by, body) || Kin.shielded(body)"},
+        for (String[] asks : new String[][] {{"server/ConquerorRelease.java", "!Kin.of(source, body)"}, {"server/HakiFalls.java", "Kin.of(by, body) || Kin.truce(by, body) || Kin.shielded(body)"},
             {"server/HieFreeze.java", "Kin.of(owner, body)"}, {"server/ConquerorClash.java", "Kin.of(clash.a, e) || Kin.of(clash.b, e)"},
             {"server/GunShots.java", "!Kin.of(ball.owner, e)"}, {"server/StormBolt.java", "Kin.of(player, body)"}, {"server/RubberChaos.java", "!Kin.of(f.user, e)"}}) {
             Check.that(source(asks[0]).contains(asks[1]), asks[0] + " passes the family by");
+        }
+        // whoever a player may not hurt is not held by what they do either
+        Check.that(kin.contains("of(player, body) || alone(body) || truce(player, body)") && kin.contains("!one.m_7099_(other) || CrewServer.mates(one, other)"), "no crewmate, nor anybody where players do not fight");
+        for (String asks : new String[] {"ConquerorRelease", "HieFreeze", "GunShots"}) {
+            Check.that(source("server/" + asks + ".java").contains("Kin.truce("), asks + " keeps to it");
         }
         for (String great : new String[] {"BajrangGun", "StormBolt", "StarGun", "NikaAwakening"}) {
             Check.that(source("server/" + great + ".java").contains("PowerTalk.great(player, "), great + " is seen");

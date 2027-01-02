@@ -53,7 +53,7 @@ hotbar. The fuller the Hoard, the harder it comes back out.
 | Key | Tap | Hold |
 | --- | --- | --- |
 | `Z` **Black Vortex** | Rips whoever is aimed at into the hand | Drags in everyone ahead and swallows every ability that comes at it from there, however big: bullets, cannonballs, beams, blasts, blows. Whoever sent it is without their fruit for a while. The nearest is taken by the neck; let go, and a kick in the chest sends them flying |
-| `X` **Black Hole** | Quicksand under whoever is aimed at, for ten seconds | The dark spreads from the feet and swallows trees and houses; let go, and it lies there as quicksand for eight seconds more. What it took comes back later |
+| `X` **Black Hole** | Quicksand under whoever is aimed at. It stays there by itself for half a minute, or until the next one opens | The dark spreads from the feet and swallows trees and houses, for up to twelve seconds; let go of the key, and it shuts. What it took comes back later |
 | `C` **Liberation** | The Hoard thrown straight ahead | The Hoard falls out of the sky on the place aimed at |
 | `V` **Sink** | Down into the dark, and up where you aim | Stay under, untouchable, and move; let go to burst out |
 | `B` **Singularity** | A ball that hangs, pulls everything in, falls silent and blows | |

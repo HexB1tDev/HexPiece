@@ -309,7 +309,7 @@ public final class GunShots {
         AABB area = new AABB(Math.min(a.f_82479_, end.f_82479_), Math.min(a.f_82480_, end.f_82480_), Math.min(a.f_82481_, end.f_82481_),
             Math.max(a.f_82479_, end.f_82479_), Math.max(a.f_82480_, end.f_82480_), Math.max(a.f_82481_, end.f_82481_)).m_82400_(1.0);
         List<LivingEntity> bodies = ball.level.m_6443_(LivingEntity.class, area,
-            e -> e != ball.owner && e.m_6084_() && !e.m_5833_() && !ball.missed.contains(e.m_19879_()) && !Kin.of(ball.owner, e) && !Kin.ours(ball.owner, e));
+            e -> e != ball.owner && e.m_6084_() && !e.m_5833_() && !ball.missed.contains(e.m_19879_()) && !Kin.of(ball.owner, e) && !Kin.truce(ball.owner, e) && !Kin.ours(ball.owner, e));
         while (true) {
             LivingEntity hit = null;
             Vec3 hitAt = null;

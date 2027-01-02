@@ -36,8 +36,8 @@ SOUNDS = os.path.join(ASSETS, "sounds.json")
 OWNER = "owner:"
 
 
-def layer(take, start=0.0, end=None, gain=0.0, at=0.0, speed=1.0, fin=0.002, fout=0.05, **tone):
-    return dict(take=take, start=start, end=end, gain=gain, at=at, speed=speed, fin=fin, fout=fout, tone=tone)
+def layer(take, start=0.0, end=None, gain=0.0, at=0.0, speed=1.0, fin=0.002, fout=0.05, voice=1.0, hall=0.0, **tone):
+    return dict(take=take, start=start, end=end, gain=gain, at=at, speed=speed, fin=fin, fout=fout, voice=voice, hall=hall, tone=tone)
 
 
 # fruit -> its clips: {name: (level, crossfade of a loop or 0, fade out, its layers)}, and its events: {event: ({clip: pitch}, volume, blocks)}
@@ -896,9 +896,15 @@ FRUITS = {
         "cloth_hit2": (MOVE, 0, 0.25, [layer("cloth_thump_2", 0.0, 0.7, low=-11.0), layer("crush_1", 0.05, 0.55, -7.0, low=-10.0, below=2500.0), layer("cloth_throw_1", 0.35, 0.85, -6.0, low=-18.0, speed=1.15)]),
         "cloth_off": (BLAST, 0, 0.5, [layer("cloth_rip_1", 0.04, 0.9, low=-15.0), layer("cloth_throw_1", 0.1, 1.3, -4.0, 0.06, low=-16.0, speed=1.2), layer("quake_small_2", 0.0, 0.8, -3.0, low=-10.0)]),
         "both": (BLAST, 0, 1.1, [layer("both_1", 0.0, 2.7, low=-13.0), layer("awaken_b_1", 0.05, 2.6, -3.0), layer("crack_air_1", 0.04, 1.2, -6.0, 0.1, below=9000.0), layer("zap_1", 0.0, 1.2, -5.0, 0.35, speed=0.9)]),
-        "laugh": (MOVE, 0, 0.3, [layer("laughs_1", 0.08, 2.85)]),
-        "chuckle1": (SMALL, 0, 0.2, [layer("chuckle_2", 0.0, 1.35)]),
-        "chuckle2": (SMALL, 0, 0.2, [layer("chuckle_1", 0.0, 1.75, speed=0.94)]),
+        # his voice and hers, each with a second one far beneath it that laughs along, in a hall without an end
+        "laugh": (BLAST, 0, 1.0, [layer("male_laugh_2", 0.0, 3.2, fout=0.3, voice=0.76, hall=0.34), layer("male_laugh_2", 0.0, 3.2, -6.0, fout=0.3, voice=0.5, below=1500.0),
+                                  layer("breath_b_1", 0.0, 3.4, -17.0, fin=0.6, fout=0.8, below=900.0)]),
+        "chuckle1": (MOVE, 0, 0.5, [layer("male_chuckle_3", 0.0, 1.5, fout=0.2, voice=0.78, hall=0.22), layer("male_chuckle_3", 0.0, 1.5, -7.0, fout=0.2, voice=0.52, below=1500.0)]),
+        "chuckle2": (MOVE, 0, 0.5, [layer("male_chuckle_2", 0.0, 1.7, fout=0.2, voice=0.76, hall=0.22), layer("male_chuckle_2", 0.0, 1.7, -7.0, fout=0.2, voice=0.5, below=1500.0)]),
+        "laugh_her": (BLAST, 0, 1.0, [layer("female_roar_2", 0.0, 3.3, fout=0.3, voice=0.82, hall=0.34), layer("female_roar_2", 0.0, 3.3, -7.0, fout=0.3, voice=0.5, below=1800.0),
+                                      layer("breath_b_1", 0.0, 3.5, -17.0, fin=0.6, fout=0.8, below=900.0)]),
+        "chuckle_her1": (MOVE, 0, 0.5, [layer("female_chuckle_3", 0.0, 1.6, fout=0.2, voice=1.16, hall=0.24), layer("female_chuckle_3", 0.0, 1.6, -9.0, fout=0.2, voice=0.66, below=1800.0)]),
+        "chuckle_her2": (MOVE, 0, 0.5, [layer("female_chuckle_1", 0.0, 1.5, fout=0.2, voice=0.94, hall=0.24), layer("female_chuckle_1", 0.0, 1.5, -9.0, fout=0.2, voice=0.55, below=1800.0)]),
     }, {
         "piece.yami.call": ({"call": 1.0}, 1.0, 24),
         "piece.yami.breath": ({"breath1": 1.0, "breath2": 1.0, "breath3": 1.0}, 1.0, 24),
@@ -947,6 +953,8 @@ FRUITS = {
         "piece.yami.both": ({"both": 1.0}, 1.0, 24),
         "piece.yami.laugh": ({"laugh": 1.0}, 1.0, 24),
         "piece.yami.chuckle": ({"chuckle1": 1.0, "chuckle2": 1.0}, 1.0, 24),
+        "piece.yami.laugh_her": ({"laugh_her": 1.0}, 1.0, 24),
+        "piece.yami.chuckle_her": ({"chuckle_her1": 1.0, "chuckle_her2": 1.0}, 1.0, 24),
     }),
 }
 
@@ -972,6 +980,42 @@ def run(a, speed):
     return np.interp(np.arange(0.0, len(a) - 1.0, speed), np.arange(len(a)), a)
 
 
+def voiced(a, pitch):
+    """{a} with its voice moved to {pitch} times as high (under 1: deeper, and out of a bigger body), as long as it was."""
+    if pitch == 1.0:
+        return a
+    grain, hop, seek = int(RATE * 0.05), int(RATE * 0.0125), int(RATE * 0.012)
+    window = np.hanning(grain)
+    want = int(len(a) * pitch)  # as long as this, and then played {pitch} times as fast
+    src = np.concatenate([np.zeros(seek), a, np.zeros(grain + 2 * seek + hop)])
+    out, weight = np.zeros(want + grain), np.zeros(want + grain)
+    last = None
+    for at in range(0, want, hop):
+        near = int(at / pitch) + seek
+        if last is not None:  # the grain that goes on best from the one before it
+            follows = src[last + hop:last + hop + grain]
+            room = src[near - seek:near + seek + grain]
+            near += int(np.argmax(np.correlate(room, follows, mode="valid"))) - seek
+        near = max(0, min(near, len(src) - grain - hop))
+        out[at:at + grain] += src[near:near + grain] * window
+        weight[at:at + grain] += window
+        last = near
+    return run(out / np.maximum(weight, 1.0E-3), pitch)[:len(a)]
+
+
+def halled(a, much):
+    """{a} in a wide dark hall: {much} of it comes back, later and later and duller each time."""
+    if not much:
+        return a
+    out = np.concatenate([a, np.zeros(int(RATE * 1.3))])
+    back = a
+    for k, at in enumerate((0.071, 0.113, 0.167, 0.229, 0.307, 0.401, 0.523, 0.661, 0.829, 1.03)):
+        back = shaped(back, below=3600.0 * 0.86 ** k)
+        i = int(at * RATE)
+        out[i:i + len(a)] += back * much * 0.84 ** k
+    return out
+
+
 def take(fruit, name):
     """A take's file; {owner:} one of the finished recordings (tools/owner_sounds.py), {fruit/take} another fruit's take."""
     if name.startswith(OWNER):
@@ -983,7 +1027,7 @@ def mixed(fruit, layers, loop):
     parts = []
     for one in layers:
         a = pcm(take(fruit, one["take"]), one["start"], one["end"])
-        a = run(shaped(a, **one["tone"]), one["speed"])
+        a = halled(voiced(run(shaped(a, **one["tone"]), one["speed"]), one["voice"]), one["hall"])
         a = a / max(1.0E-9, np.sqrt(np.convolve(a ** 2, np.ones(RATE // 10) / (RATE // 10), mode="valid").max()))  # each as loud as the first
         parts.append((int(one["at"] * RATE), (a if loop else fades(a, one["fin"], one["fout"])) * 10.0 ** (one["gain"] / 20.0)))
     length = (min if loop else max)(at + len(a) for at, a in parts)

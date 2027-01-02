@@ -72,3 +72,6 @@ both.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 laugh.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 chuckle1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 chuckle2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+laugh_her.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+chuckle_her1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+chuckle_her2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

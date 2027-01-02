@@ -8874,5 +8874,27 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "piece.yami.laugh_her": {
+    "subtitle": "subtitles.hexhaki.piece.yami.laugh_her",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/laugh_her",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.chuckle_her": {
+    "subtitle": "subtitles.hexhaki.piece.yami.chuckle_her",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/chuckle_her1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/chuckle_her2",
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

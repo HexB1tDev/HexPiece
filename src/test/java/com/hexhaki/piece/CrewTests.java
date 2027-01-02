@@ -363,8 +363,9 @@ public final class CrewTests {
             && ship.contains("if (!held) {\n            com.hexhaki.piece.server.Whirlpools.carry"),
             "her owner away and no player aboard: she lies at anchor, out of every whirlpool's reach");
         Check.that(!server.contains("mayWork"), "one rule for working aboard (CrewRules.aboard)");
-        Check.that(Files.readString(src.resolve("server/ConquerorRelease.java")).contains("!CrewServer.mates(source, body)"),
-            "the Conqueror's Haki passes crewmates by");
+        Check.that(Files.readString(src.resolve("server/ConquerorRelease.java")).contains("!Kin.truce(source, body)")
+            && Files.readString(src.resolve("server/Kin.java")).contains("(!one.m_7099_(other) || CrewServer.mates(one, other))"),
+            "the Conqueror's Haki passes crewmates by, and whoever its user may not hurt");
         Check.that(Files.readString(src.resolve("client/fleet/HullBar.java")).contains("ship.barName()"), "her crew over her hull bar");
         String net = Files.readString(src.resolve("network/PieceNetwork.java"));
         java.util.regex.Matcher protocol = java.util.regex.Pattern.compile("PROTOCOL = \"(\\d+)\"").matcher(net);

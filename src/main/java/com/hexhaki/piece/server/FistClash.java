@@ -407,7 +407,7 @@ public final class FistClash {
         for (LivingEntity body : near) {
             Vec3 way = body.m_20182_().m_82546_(at);
             double flat = Math.hypot(way.f_82479_, way.f_82481_);
-            if (flat > reach || BossGuard.immovable(body) || ConquerorClash.busy(body) || Kin.of(m.a, body) || Kin.of(m.b, body)) {
+            if (flat > reach || BossGuard.immovable(body) || ConquerorClash.busy(body) || Kin.spares(m.a, body) || Kin.spares(m.b, body)) {
                 continue;
             }
             double push = 1.1 * (1.0 - 0.5 * flat / reach);

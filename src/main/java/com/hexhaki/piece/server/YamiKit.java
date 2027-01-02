@@ -27,8 +27,8 @@ public final class YamiKit extends FruitKit {
         "Tap: rips the one aimed at into the hand. Hold: a vortex drags in everyone ahead and swallows every ability, however big. The nearest"
             + " is taken by the neck. Let go: a kick in the chest. Left click, X, B or C end it their own way.");
     public static final FruitMove HOLE = new FruitMove("Black Hole", "[X] hold", 0, "yami_hole",
-        "Quicksand. Tap: under whoever is aimed at. Hold: spreads from the feet, swallowing trees and houses; let go, it lies there."
-            + " Whoever goes all the way under is crushed and thrown out stunned; mashing jump or speed gets them out.");
+        "Quicksand. Tap: under whoever is aimed at, and it stays for half a minute. Hold: spreads from the feet, swallowing trees and houses;"
+            + " let go, it shuts. Whoever goes all the way under is crushed and thrown out stunned; mashing jump or speed gets them out.");
     public static final FruitMove LIBERATION = new FruitMove("Liberation", "[C] hold", 0, "yami_liberation",
         "Throws out everything swallowed. Tap: a torrent straight ahead. Hold: it falls from the sky on the place aimed at. The fuller the"
             + " Hoard, the harder it lands.");

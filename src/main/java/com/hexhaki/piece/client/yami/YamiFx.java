@@ -91,7 +91,7 @@ public final class YamiFx {
         final Vec3 at;
         final Vec3 way;
         final double size;
-        final int ticks;
+        int ticks;
         final long born;
         final double floor;
         DarkGround ground;
@@ -99,7 +99,6 @@ public final class YamiFx {
         long ended = -1;
         Vec3 end;
         /** When the eater's hands came off it: it spreads no further. */
-        long lies = -1;
 
         Spot(S2CUoFx m, Vec3 at, Vec3 way, double floor) {
             this.kind = m.kind();
@@ -265,10 +264,11 @@ public final class YamiFx {
             case YamiClock.BURST -> add(m, at, a, floor(at, m.size() + 4.0));
             case YamiClock.PIT -> add(m, at, a, at.f_82480_).ground = new DarkGround(level, at, m.size() * 1.3);
             case YamiClock.SPREAD -> add(m, at, a, at.f_82480_).ground = new DarkGround(level, at, m.size() * 1.1);
-            case YamiClock.SPREAD_LIES -> {
-                Spot spread = find(YamiClock.SPREAD, m.id());
-                if (spread != null) {
-                    spread.lies = clock;
+            case YamiClock.PIT_OFF -> {
+                for (Spot pit : SPOTS) {
+                    if (pit.kind == YamiClock.PIT && pit.user == m.user() && pit.at.m_82557_(at) < 0.25) {
+                        pit.ticks = (int) Math.min(pit.ticks, clock - pit.born + m.ticks());
+                    }
                 }
             }
             case YamiClock.SPREAD_OFF -> end(find(YamiClock.SPREAD, m.id()), at);
@@ -345,7 +345,7 @@ public final class YamiFx {
             case YamiClock.KICKED -> Math.max(DarkMoves.THROUGH_LIFE, s.ticks);
             case YamiClock.BURST -> DarkMoves.burstLife(s.size);
             case YamiClock.PIT, YamiClock.SPHERE -> s.ticks + 3.0;
-            case YamiClock.SPREAD -> YamiClock.SPREAD_MOST + YamiClock.SPREAD_LIES_FOR + YamiClock.SPREAD_SHUTS + 20.0;
+            case YamiClock.SPREAD -> YamiClock.SPREAD_MOST + YamiClock.SPREAD_SHUTS + 20.0;
             case YamiClock.TORRENT -> s.ticks + 8.0;
             case YamiClock.MASS -> s.ticks + 2.0 + DarkMoves.burstLife(s.size);
             case YamiClock.RISE -> DarkMoves.RISE_LIFE;
@@ -741,7 +741,7 @@ public final class YamiFx {
             case YamiClock.PIT -> DarkMoves.pit(SINK, x, y, z, s.size, age, s.ticks, time, seed, s.ground);
             case YamiClock.SPREAD -> {
                 double shut = Math.min(1.0, s.since(clock + partial) / YamiClock.SPREAD_SHUTS);
-                double grown = s.lies >= 0 ? s.lies - s.born : s.ended < 0 ? age : s.ended - s.born;
+                double grown = s.ended < 0 ? age : s.ended - s.born;
                 DarkMoves.spread(SINK, x, y, z, YamiClock.spread(grown, s.size), shut, time, seed, s.ground);
             }
             case YamiClock.TORRENT -> {

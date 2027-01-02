@@ -2,7 +2,7 @@
  "version": 3,
  "name": "yami_lay",
  "author": "HexPiece 3.1.2",
- "description": "Yami Yami: Black Hole: both palms torn up off it, and it lies there.",
+ "description": "Yami Yami: Black Hole: both palms torn up off it, and it shuts.",
  "emote": {
   "beginTick": 0,
   "endTick": 16,

@@ -44,6 +44,8 @@ public final class PieceConfig {
     public static final Supplier<Boolean> FISSURES;
     /** The Will of Battle: the PvP damage layer's curves (pvp/PvpRules.Curves; server/PvpDamage). PvE never reads them. */
     public static final Supplier<Boolean> PVP_LAYER;
+    /** Whether whoever is off the ground stays on the server (server/Aloft). */
+    public static final Supplier<Boolean> ALOFT;
     public static final Supplier<Double> PVP_ARMAMENT;
     public static final Supplier<Double> PVP_RYOU;
     public static final Supplier<Double> PVP_CONQUEROR;
@@ -71,6 +73,11 @@ public final class PieceConfig {
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+        b.push("server");
+        ALOFT = b.comment("Whether nobody is thrown off a dedicated server for staying off the ground (the game's allow-flight=false does so after"
+            + " four seconds): many a move leaps, hovers, flies or holds somebody up for longer. false: what server.properties says stays.")
+            .define("allowFlight", true);
+        b.pop();
         b.push("swordsman");
         CHARGE_MAX = b.comment("Ticks of holding the right button that make a full charge (20 = 1 second).")
             .defineInRange("chargeMaxTicks", SwordRules.CHARGE_MAX, 10, 200);

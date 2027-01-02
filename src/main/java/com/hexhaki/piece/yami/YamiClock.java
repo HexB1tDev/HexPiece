@@ -40,8 +40,8 @@ public final class YamiClock {
     /** The darkness spreading round the user from x, y, z, size its widest, ticks it grows, id its seed; and drawn back in, over ticks. */
     public static final int SPREAD = 1108;
     public static final int SPREAD_OFF = 1109;
-    /** The darkness spread on the ground is let go of: it lies there, as wide as it has become. */
-    public static final int SPREAD_LIES = 1119;
+    /** The user's pit shuts before its time, in so many ticks: another has opened. */
+    public static final int PIT_OFF = 1119;
     /** A block drawn in: id its state, x, y, z from, a where to, ticks on its way. */
     public static final int BLOCK = 1110;
     /** A swallowed block thrown out: id its state, x, y, z from, a its velocity, ticks its flight. */
@@ -174,16 +174,15 @@ public final class YamiClock {
 
     public static final double PIT_REACH = 30.0;
     public static final double PIT_SIZE = 3.4;
-    /** How long it lies open; the ground under it goes with it as it shuts, this deep, begun so long before. */
-    public static final int PIT_LIFE = 200;
+    /** Tapped it stays by itself, half a minute of it; the ground under it goes with it as it shuts, this deep, begun so long before. */
+    public static final int PIT_LIFE = 600;
     public static final int PIT_DEPTH = 2;
     public static final int PIT_TAKES = 6;
-    /** Held: how wide it spreads from, and to, in how long, how long it may be fed, how long it lies there after that, and how long it takes to shut. */
+    /** Held: how wide it spreads from, and to, in how long, how long it may be held open at the most, and how long it takes to shut once it is let go. */
     public static final double SPREAD_FROM = 1.6;
     public static final double SPREAD_SIZE = 14.0;
     public static final int SPREAD_GROWS = 60;
-    public static final int SPREAD_MOST = 78;
-    public static final int SPREAD_LIES_FOR = 160;
+    public static final int SPREAD_MOST = 240;
     public static final int SPREAD_SHUTS = 12;
     /** How high over it things are swallowed from. */
     public static final int SPREAD_HIGH = 26;

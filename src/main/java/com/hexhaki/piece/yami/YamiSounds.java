@@ -93,6 +93,19 @@ public final class YamiSounds {
     public static final String BOTH = "piece.yami.both";
     public static final String LAUGH = "piece.yami.laugh";
     public static final String CHUCKLE = "piece.yami.chuckle";
+    /** The same of a woman: each has a voice of their own. */
+    public static final String LAUGH_HER = "piece.yami.laugh_her";
+    public static final String CHUCKLE_HER = "piece.yami.chuckle_her";
+
+    /** The laugh of a woman or of a man (whoever has not chosen laughs as a man). */
+    public static String laugh(boolean woman) {
+        return woman ? LAUGH_HER : LAUGH;
+    }
+
+    /** The same under their breath. */
+    public static String chuckle(boolean woman) {
+        return woman ? CHUCKLE_HER : CHUCKLE;
+    }
 
     /** Every event and its clips (assets/hexhaki/sounds/piece/yami/{clip}.ogg). */
     public static final String[][] EVENTS = {
@@ -107,5 +120,6 @@ public final class YamiSounds {
         {QUAKE_RUIN, "quake_ruin"}, {QUAKE_BREAK, "quake_break1", "quake_break2"}, {REND_WIND, "rend_wind"},
         {REND, "rend"}, {END_RISE, "end_rise"}, {END_DIVE, "end_dive"}, {END_FALL, "end_fall"}, {CLOTH, "cloth"},
         {CLOTH_HIT, "cloth_hit1", "cloth_hit2"}, {CLOTH_OFF, "cloth_off"}, {BOTH, "both"}, {LAUGH, "laugh"}, {CHUCKLE, "chuckle1", "chuckle2"},
+        {LAUGH_HER, "laugh_her"}, {CHUCKLE_HER, "chuckle_her1", "chuckle_her2"},
     };
 }

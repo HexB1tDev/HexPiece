@@ -85,9 +85,21 @@ public final class Kin {
         return player instanceof ServerPlayer && of(player.m_20148_(), body);
     }
 
-    /** Whether what {@code player} does passes {@code body} by: their own family, and anybody's whose player is away. The original's FruitUtil.foe asks this first. */
+    /**
+     * Whether what {@code player} does passes {@code body} by: their own family, and anybody's whose player is away; a crewmate, and whoever
+     * they may not hurt ({@link #truce}). The original's FruitUtil.foe asks this first.
+     */
     public static boolean spares(Entity player, Entity body) {
-        return of(player, body) || alone(body);
+        return of(player, body) || alone(body) || truce(player, body);
+    }
+
+    /**
+     * Whether two players cannot hurt each other: crewmates, one team without friendly fire, or any two where the server has fights between
+     * players off. A move whose blow would not land does not take hold of them either: no grab, no stun, no ice, no pull.
+     */
+    public static boolean truce(Entity player, Entity body) {
+        return player instanceof ServerPlayer one && body instanceof ServerPlayer other && one != other
+            && (!one.m_7099_(other) || CrewServer.mates(one, other));
     }
 
     /**
