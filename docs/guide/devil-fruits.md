@@ -72,17 +72,20 @@ Whoever eats the Yami Yami no Mi and **kills a player who ate the Gura Gura no M
 cloth over them and goes under it, it shakes, and when it comes off the thief stands with the darkness in one hand and the quake in the other. Then the robbed one dies,
 without their fruit. Both of them see the scene, and so does everyone near by; nobody can touch either of them until it is over.
 
-From then on the eater controls both. **Black Vortex** stays on `Z` and **Black Hole** moves to `V`; the quake takes the right mouse button, `X`, `C` and `B`. Sink, Liberation, Singularity and The Dark
-Awakens make way for it:
+From then on the eater controls both. `Z`, `X` and `C` are the darkness's, `V`, `B` and `M` and the right mouse button the quake's; `N` does nothing. Liberation, Sink and The Dark Awakens make way
+for it:
 
 | Key | Tap | Hold |
 | --- | --- | --- |
+| `Z` **Black Vortex** | The darkness's own, as above | The darkness's own, as above |
+| `X` **Black Hole** | The darkness's own, as above | The darkness's own, as above |
+| `C` **Singularity** | The darkness's own, as above, from another key | |
+| `V` **Void Breaker** | The right hand drags in whoever is aimed at and takes them by the throat; the left goes through them | The quake grows in the left first, and the blow sends them through whatever is behind them |
+| `B` **Earthrender** | A fist thrown down past the hip: the ground ahead breaks and bends under everyone on it | Farther, deeper, harder |
+| `M` **World's End** | With a full Hoard and the open sky above, a scene of its own: up over everything, slowly over in the air, down head first, and the fist is pressed into the air high over the place aimed at until the whole sky breaks and falls on it. Nobody there keeps their feet, and the eater floats slowly down | |
 | Right click **Black Quake** | A left that cracks the air | The quake grows in the fist; let go, and the air bursts ahead. Held for seven seconds, the whole air breaks |
-| `X` **Earthrender** | A fist thrown down past the hip: the ground ahead breaks and bends under everyone on it | Farther, deeper, harder |
-| `C` **Void Breaker** | The right hand drags in whoever is aimed at and takes them by the throat; the left goes through them | The quake grows in the left first, and the blow sends them through whatever is behind them |
-| `V` **Black Hole** | The darkness's own, as above | The darkness's own, as above |
-| `B` **World's End** | With a full Hoard and the open sky above, a scene of its own: up over everything, slowly over in the air, down head first, and the fist breaks the whole sky over the place aimed at. Nobody there keeps their feet | The same |
 
+- With somebody in the hand of **Black Vortex**, `X` slams them into the pit, `C` seals them in the ball, and `V` or the right mouse button drives the quake through them.
 - **In the air** it is done another way: the eater hangs there, wound up behind the fist and sinking slowly, and the whole body goes into the blow; aimed steeply down,
   it goes down. The full seven seconds and Earthrender work up there as well.
 - **The ground breaks for real**: every blow of the quake struck on the ground bends it, a tap a little, the full seven seconds into a trench tens of blocks long, its pieces thrown up and slammed
