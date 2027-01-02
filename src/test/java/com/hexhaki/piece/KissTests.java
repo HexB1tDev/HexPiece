@@ -217,23 +217,41 @@ public final class KissTests {
         for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
             double before = 0.0;
             for (int trust = -100; trust <= 100; trust++) {
-                double chance = KissChance.chance(trust, temper, true, false, 0);
+                double chance = KissChance.chance(trust, temper, true, false, 0, 0L);
                 Check.that(chance > 0.0 && chance < 1.0 && chance >= before, temper + " at " + trust + ": never for sure, never hopeless, better with trust: " + chance);
                 before = chance;
-                double other = KissChance.chance(trust, temper, false, false, 0);
+                double other = KissChance.chance(trust, temper, false, false, 0, 0L);
                 Check.that(other > 0.0 && other < chance * 0.5, temper + " at " + trust + ": somebody who goes for others, seldom");
-                Check.that(Math.abs(KissChance.chance(trust, temper, true, false, 1) - chance * 0.5) < 0.02, temper + ": half of it the second time that day");
-                Check.that(KissChance.chance(trust, temper, true, true, 0) == 0.0, temper + ": another player's: never");
+                Check.that(Math.abs(KissChance.chance(trust, temper, true, false, 1, 0L) - chance * 0.5) < 0.02, temper + ": half of it the second time that day");
+                Check.that(KissChance.chance(trust, temper, true, true, 0, 0L) == 0.0, temper + ": another player's: never");
                 for (int times = 0; times < KissChance.ENOUGH; times++) {
                     double slap = KissChance.slap(trust, temper, times);
                     Check.that(slap >= 0.05 && slap <= 0.95, temper + ": a shove or a slap, either may be");
                 }
-                Check.that(KissChance.mine(trust) >= 0.1 && (trust < SeaBonds.ROMANCE) == (KissChance.mine(trust) < 1.0), "asked to be theirs: for sure only from the trust anybody is courted at");
+                Check.that(KissChance.mine(trust, 0L) >= 0.1 && (trust < SeaBonds.ROMANCE) == (KissChance.mine(trust, 0L) < 1.0), "asked to be theirs: for sure only from the trust anybody is courted at");
             }
-            double stranger = KissChance.chance(SeaBonds.CIVILIAN_PIRATE, temper, true, false, 0);
+            double stranger = KissChance.chance(SeaBonds.CIVILIAN_PIRATE, temper, true, false, 0, 0L);
             Check.that(stranger > 0.01 && stranger < 0.06, temper + ": a pirate nobody knows: " + stranger);
-            double courted = KissChance.chance(SeaBonds.ROMANCE, temper, true, false, 0);
+            double courted = KissChance.chance(SeaBonds.ROMANCE, temper, true, false, 0, 0L);
             Check.that(courted > 0.5 && courted < 0.85, temper + ": one they would be with: " + courted);
+        }
+        // the more a pirate's head is worth the sooner they are kissed back, and asked for: the King of the Pirates by nearly anybody
+        for (SeaTalk.Temper temper : SeaTalk.Temper.values()) {
+            for (int trust : new int[] {-100, SeaBonds.CIVILIAN_PIRATE, 0, 40, 100}) {
+                double last = 0.0;
+                double asked = 0.0;
+                for (long bounty : new long[] {0L, 20_000_000L, 100_000_000L, 300_000_000L, 750_000_000L, 2_500_000_000L, 5_000_000_000L, 9_000_000_000L}) {
+                    double chance = KissChance.chance(trust, temper, true, false, 0, bounty);
+                    Check.that(chance >= last && chance < 1.0 && (chance > last || chance > 0.9 || bounty > 5_000_000_000L), temper + " at " + trust + ", " + bounty + ": a name helps: " + chance);
+                    Check.that(KissChance.mine(trust, bounty) >= asked && KissChance.mine(trust, bounty) <= 1.0, "and to be theirs as well");
+                    Check.that(KissChance.chance(trust, temper, true, true, 0, bounty) == 0.0, "another player's has eyes for nobody else, whoever asks");
+                    last = chance;
+                    asked = KissChance.mine(trust, bounty);
+                }
+            }
+            double king = KissChance.chance(SeaBonds.CIVILIAN_PIRATE, temper, true, false, 0, com.hexhaki.piece.Standing.least(5));
+            Check.that(king > 0.75, temper + ": a stranger, and the King of the Pirates: " + king);
+            Check.that(KissChance.chance(-100, temper, true, false, 0, com.hexhaki.piece.Standing.least(5)) < 0.35, temper + ": whoever cannot stand them still seldom");
         }
         Check.that(KissChance.of(0.3, 0.5, 0.29, 0.9) == KissChance.Outcome.MELTS && KissChance.of(0.3, 0.5, 0.3, 0.49) == KissChance.Outcome.SLAPS
             && KissChance.of(0.3, 0.5, 0.99, 0.5) == KissChance.Outcome.SHOVES, "the draws");

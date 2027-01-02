@@ -28,7 +28,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Black Hole (X). Tapped, a {@link Pit} opens in the ground under whoever is aimed at. Held, the darkness {@link Spread spreads} from the
+ * Black Hole (X; V for whoever has the tremor as well). Tapped, a {@link Pit} opens in the ground under whoever is aimed at. Held, the darkness {@link Spread spreads} from the
  * eater's feet and takes down everything that stands on it, a few hundred blocks a tick at the very most, for as long as the key is held:
  * let go, it shuts. Either is quicksand to whoever stands in it (server/YamiMire): nothing else about it hurts. What it takes is really gone (server/Scars, which puts
  * it back later), the ground under a pit last of all, as it shuts.
@@ -315,7 +315,7 @@ final class YamiHole {
         private void shuts(long now, long age, boolean gone) {
             this.shuts = now;
             this.s.spread = null;
-            if (this.s.key != YamiMoves.NONE && this.s.holding && YamiKit.pressed(this.s.key) == YamiKit.HOLE) {
+            if (this.s.key != YamiMoves.NONE && this.s.holding && this.s.down == YamiKit.HOLE) {
                 this.s.key = YamiMoves.NONE;
                 this.s.holding = false;
             }

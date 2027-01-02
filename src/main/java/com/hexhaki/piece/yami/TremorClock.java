@@ -34,7 +34,7 @@ public final class TremorClock {
     /** The left fist drawn back over the shoulder, ticks until it is full; and let go of with nothing done. */
     public static final int WIND = 1146;
     public static final int WIND_OFF = 1147;
-    /** The ground torn up from x, y, z on along a: size how far, b how wide to either side (radians), how tall, and how long the far end is after the near one; id its seed. */
+    /** The ground broken from x, y, z on along a ({@link TremorBend}): size how far, b how wide to either side (radians), how deep, and how fast its front is; id its seed. */
     public static final int REND = 1148;
     /** World's End: the user goes up from x, y, z, size how high, ticks it hangs there at most; strikes, for ticks until it lands on a; it has landed at x, y, z, a the fist from there, size the radius; and over. */
     public static final int RISE = 1149;
@@ -134,7 +134,7 @@ public final class TremorClock {
     public static final int BREAK_FULL = 26;
     public static final double THROWN = 3.0;
 
-    // ------------------------------------------------------------------------------------------------------ B: Earthrender
+    // ------------------------------------------------------------------------------------------------------ X: Earthrender
 
     /** The soonest it can be let go, how long it may be held, and how long until it is full; on which tick of its clip the fist lands. */
     public static final int WIND_LEAST = 7;
@@ -145,12 +145,14 @@ public final class TremorClock {
     public static final double REND_LEAST = 13.0;
     public static final double REND_MOST = 27.0;
     public static final double REND_SPREAD = 0.56;
-    public static final double REND_OVER = 5.0;
+    /** How many ticks after the near end of it the far one breaks. */
+    public static final double REND_OVER = 6.0;
 
     public static double rend(double charge) {
         return REND_LEAST + (REND_MOST - REND_LEAST) * charge;
     }
 
+    /** How high whoever stands on it goes up with it, and is struck. */
     public static double tall(double charge) {
         return 3.6 + 2.6 * charge;
     }
@@ -160,7 +162,7 @@ public final class TremorClock {
     public static final double REND_LEFT = 0.75;
     public static final double REND_UP = 1.05;
 
-    // ------------------------------------------------------------------------------------------------------ N: World's End
+    // ------------------------------------------------------------------------------------------------------ B: World's End
 
     /** How long it goes up and how high; how long it hangs there at the least and at the most; on which tick of its clip the fist meets the air, and how long it is from there to the ground. */
     public static final int LEAPS = 14;
@@ -201,5 +203,34 @@ public final class TremorClock {
     /** How far into its clip the idle is {@code t} ticks after it began: on, and round and round from where the hands are up, as the clip itself loops. */
     public static double idle(double t) {
         return t < IDLES + 1 ? t : IDLE_UP + (t - IDLES - 1) % (IDLES - IDLE_UP + 1);
+    }
+
+    // ------------------------------------------------------------------------------------------------------ the ground under it
+
+    /** What each blow does to the ground before it, along the flat ({@code dx}, {@code dz}): a tap; the blow let go at {@code charge}; the full charge; Earthrender; what jumps round
+     *  the feet before the full charge; and World's End, all round. */
+    public static TremorBend.Blow jabbed(double dx, double dz, int seed) {
+        return new TremorBend.Blow(dx, dz, JAB_REACH, 0.52, 1.5, SPEED, seed);
+    }
+
+    public static TremorBend.Blow struck(double dx, double dz, double charge, int seed) {
+        return new TremorBend.Blow(dx, dz, 11.0 + 15.0 * charge, 0.46, 2.1 + 2.3 * charge, SPEED, seed);
+    }
+
+    public static TremorBend.Blow ruined(double dx, double dz, int seed) {
+        return new TremorBend.Blow(dx, dz, 46.0, 0.44, 6.4, TremorScenes.RUIN_SPEED, seed);
+    }
+
+    public static TremorBend.Blow rent(double dx, double dz, double charge, int seed) {
+        return new TremorBend.Blow(dx, dz, rend(charge), REND_SPREAD, 3.0 + 2.2 * charge, rend(charge) / REND_OVER, seed);
+    }
+
+    /** The ground round the feet of whoever holds the quake nearly full: it only jumps. */
+    public static TremorBend.Blow shaken(double charge, int seed) {
+        return new TremorBend.Blow(0.0, 1.0, 4.5 + 3.5 * charge, Math.PI, 0.3 + 0.7 * charge, 2.5, seed);
+    }
+
+    public static TremorBend.Blow ended(double grown, int seed) {
+        return new TremorBend.Blow(0.0, 1.0, END_SIZE, Math.PI, 6.0 + 1.5 * grown, 2.5, seed);
     }
 }

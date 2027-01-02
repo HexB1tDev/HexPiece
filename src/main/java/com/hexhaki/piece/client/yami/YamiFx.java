@@ -665,6 +665,12 @@ public final class YamiFx {
             buffers.m_109911_();
         }
         try {
+            TremorFx.ground(event.getPoseStack(), buffers, minecraft.m_91289_(), cam, partial);
+        } catch (RuntimeException failure) {
+            Guard.failed(failure, "YamiFx.ground");
+            TremorFx.clear();
+        }
+        try {
             TremorFilm.cloth(event.getPoseStack().m_85850_().m_252922_(), buffers, cam, partial);
         } catch (RuntimeException failure) {
             Guard.failed(failure, "YamiFx.cloth");

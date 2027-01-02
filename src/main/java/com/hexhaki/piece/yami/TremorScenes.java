@@ -148,8 +148,19 @@ public final class TremorScenes {
         return mix(TremorClock.ROUND, 0.19, smooth(t / FACE)) + 0.004 * Math.sin(t * 2.4);
     }
 
+    /** When the ground heaves again after the break, and again. */
+    public static final int[] AFTER = {10, 20};
+
     public static double ruinShake(double t) {
-        return t < PUNCH ? 0.18 + 0.3 * smooth((t - FACE) / 20.0) : t < BREAK ? t < PUNCH + 3 ? 1.0 : 0.05 : 2.6 * Math.max(0.0, 1.0 - (t - BREAK) / 30.0);
+        if (t < BREAK) {
+            return t < PUNCH ? 0.18 + 0.5 * smooth((t - FACE) / 20.0) : t < PUNCH + 4 ? 1.8 : 0.10;
+        }
+        double out = 3.8 * Math.max(0.0, 1.0 - (t - BREAK) / 26.0);
+        for (int after : AFTER) {
+            double since = t - BREAK - after;
+            out += since < 0.0 ? 0.0 : 2.0 * Math.max(0.0, 1.0 - since / 10.0);
+        }
+        return out;
     }
 
     /** As {@link #theft}: the fist, the face, the blow, the break. */

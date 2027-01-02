@@ -1387,3 +1387,9 @@ M com/mojang/blaze3d/systems/RenderSystem setShaderFogStart (F)V   # [srg] unobf
 # --- 2.6.1: nobody is thrown off a server for a move that leaves the ground ----------------------------------------------------------
 M net/minecraft/server/MinecraftServer m_129915_ ()Z   # [srg] isFlightAllowed: joined.tsrg MinecraftServer "Z ()Z m_129915_ 129915"; intermediary METHOD MinecraftServer ()Z Z method_3718 (yarn MinecraftServer.isFlightEnabled)
 M net/minecraft/server/MinecraftServer m_129999_ (Z)V   # [srg] setFlightAllowed: joined.tsrg MinecraftServer "g (Z)V m_129999_ 129999"; intermediary METHOD MinecraftServer (Z)V g method_3745 (yarn MinecraftServer.setFlightEnabled)
+# --- 2.6.2: the ground bent by a quake: what heaved sand and gravel are made of --------------------------------------------------------
+F net/minecraft/world/level/block/Blocks f_49992_ Lnet/minecraft/world/level/block/Block;   # [srg] SAND: joined.tsrg cpo "I f_49992_"; the official names' Blocks.SAND is the same field
+F net/minecraft/world/level/block/Blocks f_49993_ Lnet/minecraft/world/level/block/Block;   # [srg] RED_SAND: joined.tsrg cpo "K f_49993_"; the official names' Blocks.RED_SAND is the same field
+F net/minecraft/world/level/block/Blocks f_50062_ Lnet/minecraft/world/level/block/Block;   # [srg] SANDSTONE: joined.tsrg cpo "aV f_50062_"; the official names' Blocks.SANDSTONE is the same field
+F net/minecraft/world/level/block/Blocks f_50394_ Lnet/minecraft/world/level/block/Block;   # [srg] RED_SANDSTONE: joined.tsrg cpo "jp f_50394_"; the official names' Blocks.RED_SANDSTONE is the same field
+F net/minecraft/world/level/block/Blocks f_50069_ Lnet/minecraft/world/level/block/Block;   # [srg] STONE: joined.tsrg cpo "b f_50069_"; the official names' Blocks.STONE is the same field

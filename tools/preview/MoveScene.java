@@ -195,6 +195,11 @@ abstract class MoveScene {
         return System.getenv("STEPS") == null ? 0 : Math.max(-3, Math.min(3, (int) Math.floor((Math.sin(x * 0.55) * 1.3 - z + 1.5) / 3.5) + (x * 7 + z * 3) % 13 / 12));
     }
 
+    /** How high it lies there {@code t} ticks after the key: a move that bends the ground says so. */
+    int lies(String move, int t, int x, int z) {
+        return high(x, z);
+    }
+
     /** The clip {@code clip} at {@code tick}, as the body is drawn in it. */
     float[][] pose(String clip, double tick) throws java.io.IOException {
         return BoltShots.pose(clip, tick);
@@ -264,10 +269,10 @@ abstract class MoveScene {
                 int rgb = this.ground(move, t, x, z);
                 rgb = rgb >= 0 && this.dusk > 0.0 ? FireMesh.mix(rgb, 0x141A30, 0.35 * this.dusk) : rgb;
                 if (rgb >= 0) {
-                    int y = high(x, z);
+                    int y = this.lies(move, t, x, z);
                     to.quad(new double[][] {{x, y, z}, {x + 1, y, z}, {x + 1, y, z + 1}, {x, y, z + 1}}, null, null, rgb, false);
-                    int east = high(x + 1, z);
-                    int south = high(x, z + 1);
+                    int east = this.lies(move, t, x + 1, z);
+                    int south = this.lies(move, t, x, z + 1);
                     if (east != y) {
                         to.quad(new double[][] {{x + 1, y, z}, {x + 1, east, z}, {x + 1, east, z + 1}, {x + 1, y, z + 1}}, null, null, 0x6B4A30, false);
                     }

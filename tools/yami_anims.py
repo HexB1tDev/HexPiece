@@ -104,8 +104,8 @@ def vortex():
     ], "Black Vortex: somebody ripped out of where they stood and into the hand.")
     beats = [(0, "constant", PALM), (2, "outback", p(PALM, body={"yaw": 20, "bend": -3}))]
     held = p(PALM, leftArm=arm(-64, 30, -6, -44), body={"yaw": 18, "bend": -3})  # the left hand comes up to brace it
-    beats += [(7, "outsine", held)] + quiver(held, 9, 58, 2, 1.3)
-    write("vortex", 64, beats, "Black Vortex: the vortex held open before the palm, its pull in the arm.")
+    beats += [(7, "outsine", held)] + quiver(held, 9, 104, 2, 1.3)
+    write("vortex", 110, beats, "Black Vortex: the vortex held open before the palm, its pull in the arm.")
     write("close", 12, [(0, "constant", PALM), (2, "outexpo", p(PALM, rightArm=arm(-66, -6, 10, -58), body={"yaw": 8, "bend": 0})), (12, "inoutsine", REST)],
           "Black Vortex: the hand closed on nothing.")
 

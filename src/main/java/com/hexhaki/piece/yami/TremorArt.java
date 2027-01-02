@@ -767,7 +767,26 @@ public final class TremorArt {
                 }
             }
         }
-        pieces(glass, x, y, z, dx, dy, dz, r, 26, gives, floor, seed);
+        pieces(glass, x, y, z, dx, dy, dz, r, 34, gives, floor, seed);
+        for (int i = 0; i < 7; i++) { // lightning stands between the torn ground and the sky, and is thrown down all along the way, blow after blow
+            int own = seed + 1800 + i * 41 + (int) Math.floor(gives / 4.0) * 17;
+            double f = Math.min(head, reach * 0.7) * (0.12 + 0.88 * rand(own, 1));
+            double side = r * 0.9 * (rand(own, 2) * 2.0 - 1.0);
+            double sx = -dz;
+            double sz = dx;
+            double high = r * (0.9 + 0.9 * rand(own, 3));
+            double there = (1.0 - ramp(gives, 24.0, 40.0)) * (1.0 - 0.5 * (gives % 4.0) / 4.0);
+            if (there > 0.05) {
+                haki.strike(x + dx * f + sx * side + r * 0.5 * (rand(own, 4) - 0.5), floor + high, z + dz * f + sz * side, x + dx * f + sx * side, floor + 0.1, z + dz * f + sz * side, 0.42, there, time + i, own);
+            }
+        }
+        for (int i = 0; i < TremorScenes.AFTER.length; i++) { // and each time the ground heaves again a ring of shock goes out over it
+            double since = gives - TremorScenes.AFTER[i];
+            if (since > 0.0 && since < 16.0) {
+                double f = 1.1 * TremorScenes.AFTER[i];
+                sweep(glass, x + dx * f, floor + 0.3, z + dz * f, r * 1.7 * snap(since, 12.0), r * 1.75, seed + 2700 + i);
+            }
+        }
         double ends = gives - reach / speed;
         if (ends >= 0.0) {
             double ex = x + dx * reach;

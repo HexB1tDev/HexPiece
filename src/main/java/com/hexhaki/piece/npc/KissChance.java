@@ -13,7 +13,8 @@ package com.hexhaki.piece.npc;
 /**
  * A kiss nobody asked for (pure; server/StolenKiss): the player sneaks up to somebody, face to face, and leans in. Whether it is taken comes
  * of how well the two know each other, of their temper, of whether they are drawn to the player at all, and of how often the player has
- * been turned down that day; there is a chance at every trust, next to none with a stranger. Turned down, the player is shoved off or slapped.
+ * been turned down that day; there is a chance at every trust, next to none with a stranger, and a better one the more the player's head is
+ * worth: the King of the Pirates is hardly ever turned down. Turned down, the player is shoved off or slapped.
  */
 public final class KissChance {
     /** What comes of leaning in. */
@@ -47,6 +48,11 @@ public final class KissChance {
     public static final int UNSAID = -3;
     /** Trust, and the chance at it; straight from one to the next. */
     private static final double[][] TRUST = {{-100, 0.005}, {-40, 0.01}, {0, 0.04}, {20, 0.14}, {40, 0.40}, {55, 0.68}, {75, 0.88}, {100, 0.97}};
+    /** A pirate's bounty (the bands of {@link com.hexhaki.piece.Standing}), and how much of what stands between them and a yes their name alone takes away; straight from one to the next. */
+    private static final double[][] FAME = {{0.0, 0.0}, {20.0E6, 0.05}, {100.0E6, 0.14}, {750.0E6, 0.30}, {2.5E9, 0.52}, {5.0E9, 0.82}};
+    /** What is left of a name with somebody who cannot stand its bearer at all; whole from this trust on. */
+    private static final double SPITE = 0.3;
+    private static final double MINDS = -20.0;
     /** What is left of the chance with somebody who is not drawn to the player, and after each time that day they were turned down. */
     private static final double OTHER = 0.3;
     private static final double AGAIN = 0.5;
@@ -72,26 +78,33 @@ public final class KissChance {
 
     /**
      * The chance (0 to 1) that it is taken at {@code trust} by somebody of {@code temper}, {@code drawn} to the player or not, turned down
-     * {@code before} times that day; {@code taken}: another player's, who has eyes for nobody else.
+     * {@code before} times that day; {@code taken}: another player's, who has eyes for nobody else; {@code bounty} on the player's head, a pirate's.
      */
-    public static double chance(int trust, SeaTalk.Temper temper, boolean drawn, boolean taken, int before) {
+    public static double chance(int trust, SeaTalk.Temper temper, boolean drawn, boolean taken, int before, long bounty) {
         if (taken) {
             return 0.0;
         }
-        double base = between(trust);
+        double base = between(TRUST, trust);
         // a temper counts for less the better the two know each other
         double ease = 1.0 + (easy(temper) - 1.0) * (1.0 - base);
-        return Math.min(MOST, base * ease * (drawn ? 1.0 : OTHER) * Math.pow(AGAIN, Math.max(0, before)));
+        double known = Math.min(1.0, base * ease);
+        double name = fame(bounty) * (SPITE + (1.0 - SPITE) * Math.max(0.0, Math.min(1.0, (trust + 100.0) / (MINDS + 100.0))));
+        return Math.min(MOST, (known + (1.0 - known) * name) * (drawn ? 1.0 : OTHER) * Math.pow(AGAIN, Math.max(0, before)));
     }
 
-    private static double between(int trust) {
-        double t = Math.max(TRUST[0][0], Math.min(TRUST[TRUST.length - 1][0], trust));
+    /** How much a pirate's name alone does for them (0 to 1). */
+    public static double fame(long bounty) {
+        return between(FAME, bounty);
+    }
+
+    private static double between(double[][] table, double at) {
+        double t = Math.max(table[0][0], Math.min(table[table.length - 1][0], at));
         int i = 1;
-        while (i < TRUST.length - 1 && t > TRUST[i][0]) {
+        while (i < table.length - 1 && t > table[i][0]) {
             i++;
         }
-        double k = (t - TRUST[i - 1][0]) / (TRUST[i][0] - TRUST[i - 1][0]);
-        return TRUST[i - 1][1] + (TRUST[i][1] - TRUST[i - 1][1]) * k;
+        double k = (t - table[i - 1][0]) / (table[i][0] - table[i - 1][0]);
+        return table[i - 1][1] + (table[i][1] - table[i - 1][1]) * k;
     }
 
     /** How often (0 to 1) turning it down is a slap and not a shove: a stranger's, a stern one's, and sooner each time. */
@@ -114,9 +127,10 @@ public final class KissChance {
         return roll < chance ? Outcome.MELTS : second < slap ? Outcome.SLAPS : Outcome.SHOVES;
     }
 
-    /** The chance that "I want you to be mine", said right after it, is a yes: always from the trust anybody is courted at. */
-    public static double mine(int trust) {
-        return trust >= SeaBonds.ROMANCE ? 1.0 : Math.max(0.1, 0.2 + 0.01 * trust);
+    /** The chance that "I want you to be mine", said right after it, is a yes: always from the trust anybody is courted at, and sooner to a name ({@code bounty}). */
+    public static double mine(int trust, long bounty) {
+        double own = Math.max(0.1, 0.2 + 0.01 * trust);
+        return trust >= SeaBonds.ROMANCE ? 1.0 : own + (1.0 - own) * fame(bounty);
     }
 
     /** Whether "it was just a kiss" makes somebody of {@code temper} laugh; the others mind. */

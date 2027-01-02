@@ -507,7 +507,7 @@ public final class QuakeArt {
     }
 
     /** As above, in {@code light} (0 to 1). */
-    static void dust(FireMesh.Sink sink, double x, double y, double z, double reach, double tall, double alpha, double age, double life, int seed, double light) {
+    public static void dust(FireMesh.Sink sink, double x, double y, double z, double reach, double tall, double alpha, double age, double life, int seed, double light) {
         for (int k = 0; k < 4; k++) {
             double t = clamp((age - 0.8 * k) / (life - 2.0 * k));
             if (t <= 0.0 || t >= 1.0) {

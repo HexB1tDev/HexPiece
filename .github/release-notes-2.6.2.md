@@ -1,18 +1,21 @@
-# HexPiece 2.6.2
+# HexPiece Chapter 1
 
-Bigger swords, as you asked. Nothing here has been tested in game yet; the build's checks pass.
+Version 2.6.2 Experimental. The stolen quake breaks and bends the real ground, and Black Vortex draws slowly.
 
-## The katanas and Gryphon are 25% bigger
-- Every katana and Gryphon is drawn 1.25 times its size everywhere you see it:
-  - in your hand and at your hip, in third person;
-  - in first person: the hilt at your hip, the draw, the blade between cuts, the sheathing and the charge;
-  - in other players' hands and on the sea fighters.
-- **Yoru is unchanged** (at 2.75 blocks it is already huge). Say if you want it bigger too.
-- **All the sword animations were re-solved for the bigger blades.** The hand still pulls each blade all the way out of its saya and
-  slides it all the way home, and the longer blades still clear your body, arms and head in every cut.
-- **Reach:** the cuts are now traced along the bigger blades, so the katanas and Gryphon reach about a third of a block further.
-  Yoru's reach is unchanged.
+## The stolen tremor
+- **The ground breaks and bends** under every blow of the quake: a tap cracks it, a charged blow opens a trench, and the full seven seconds tear one tens of blocks long. Whole pieces of the land are thrown up, turn over and slam down again, dust rolls off them, and it all grows back by itself. The spikes of rock are gone.
+- **Black Quake at full charge** is far more violent. The closer it is to full, the more the ground jumps round the feet and lightning goes into it; as the air breaks the land heaves three times over, and lightning is thrown down along the whole way.
+- **The face looks ahead** while a blow of the quake is wound up, whatever the body does.
+- **Black Hole is on `V`**, in the place of Sink. **Earthrender** is on `X` and **World's End** on `B`, so that the keys run from `Z` to `B` without a gap. The darkness without the tremor keeps its own keys.
 
-## Please test
-- Hold, draw, cut and sheathe a katana and Gryphon, in first and third person: is the new size right? Bigger or smaller?
-- Watch the draw and the sheathing in third person: does the blade stay in your hand and in the saya all the way?
+## Yami Yami no Mi
+- **Black Vortex draws slowly** and stays open for five seconds.
+- **The kick ends the longest hold alone.** Whoever hangs from the hand until the time is up is kicked in the chest and sent flying; with the key let go of sooner, they are simply free.
+
+## Gura Gura no Mi
+- The ground its ultimate heaves up is sandstone where it was sand, instead of none at all, and ground that lies bent already is not hollowed out from beneath.
+
+## The people of the sea
+- **A stolen kiss goes better for a famous pirate.** The higher the bounty, the likelier a kiss is returned, and the likelier "I want you to be mine" is a yes. Strangers seldom turn the King of the Pirates down.
+
+HexPiece Chapter 1 is needed on the server and on every player's side. Worlds of earlier versions are read as they are.

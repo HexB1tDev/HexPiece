@@ -10,4 +10,9 @@ public class Blocks {
     /** PACKED_ICE (3.1.9: the frozen ground) */ public static final Block f_50354_ = null;
     /** FROSTED_ICE (3.1.9: the sea frozen under the feet) */ public static final Block f_50449_ = null;
     /** BLUE_ICE (3.1.9: the ridges of Ice Age) */ public static final Block f_50568_ = null;
+    /** SAND (the ground bent by a quake: what heaved sand is made of) */ public static final Block f_49992_ = null;
+    /** RED_SAND (the ground bent by a quake: what heaved sand is made of) */ public static final Block f_49993_ = null;
+    /** SANDSTONE (the ground bent by a quake: what heaved sand is made of) */ public static final Block f_50062_ = null;
+    /** RED_SANDSTONE (the ground bent by a quake: what heaved sand is made of) */ public static final Block f_50394_ = null;
+    /** STONE (the ground bent by a quake: what heaved sand is made of) */ public static final Block f_50069_ = null;
 }

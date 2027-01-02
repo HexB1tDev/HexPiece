@@ -138,6 +138,24 @@ public final class YamiTests {
         float[][] kick = StylePoser.sample("yami_kick", YamiClock.KICKS);
         float most = Math.min(kick[4][3], kick[5][3]);
         Check.that(most < -60.0F, "a leg is up in the chest as the kick lands: " + most);
+        // drawn in slowly and steadily: seconds from its edge, and still there before it shuts
+        double off = YamiClock.DRAWS;
+        int ticks = 0;
+        for (; off > 0.5 && ticks < 400; ticks++) {
+            Check.that(YamiClock.draws(off) <= 0.5 && YamiClock.draws(off) < off, "nobody is snatched in by it, nor past it");
+            off -= YamiClock.draws(off);
+        }
+        Check.that(ticks > 60 && ticks <= YamiClock.OPEN, "from its edge it takes " + ticks + " ticks, and it stays open so long");
+        double half = YamiClock.DRAWS / 2.0;
+        int near = 0;
+        for (; half > 0.5; near++) {
+            half -= YamiClock.draws(half);
+        }
+        Check.that(near >= 30, "from half way still a while: " + near);
+        // let go of before its time nobody is taken, and whoever hangs there is free; the kick is the end of the longest hold alone
+        Check.that(moves.contains("shut(player, s, false);") && moves.contains("s.grip.open();") && !moves.contains("letGo()"), "the key let go of lets them go");
+        int kicks = moves.indexOf("animate(this.player, \"yami_kick\");");
+        Check.that(kicks > 0 && moves.indexOf("yami_kick", kicks + 40) < 0 && moves.lastIndexOf("if (this.near && this.kicking < 0 && now >= this.until) {", kicks) > kicks - 160, "and the kick comes as the time is up");
     }
 
     static void clock() {

@@ -75,8 +75,9 @@ public final class YamiMoves {
         final Hoard hoard = new Hoard();
         double told = -1.0;
         long busyUntil;
-        /** The key down that taps and holds differently, since when, and whether it has been held long enough to be held. */
+        /** The key down that taps and holds differently, which move it is, since when, and whether it has been held long enough to be held. */
         int key = NONE;
+        FruitMove down;
         long since;
         boolean holding;
         Grip grip;
@@ -259,21 +260,21 @@ public final class YamiMoves {
     // ------------------------------------------------------------------------------------------------------ the keys
 
     static void press(ServerPlayer player, int ability) {
-        FruitMove move = YamiKit.pressed(ability);
+        boolean tremor = Tremor.has(player);
+        FruitMove move = tremor ? YamiKit.both(ability) : YamiKit.pressed(ability);
         if (move == null || player.m_20159_() || com.hexhaki.piece.FruitSea.taken(player)) {
             return;
         }
         State s = state(player);
         long now = now(player);
-        FruitMove both = TremorMoves.instead(move);
-        if (both != null && Tremor.has(player)) {
-            TremorMoves.press(player, s, both, ability, now);
+        if (TremorMoves.owns(move)) {
+            TremorMoves.press(player, s, move, ability, now);
             return;
         }
         if (s.act != null) {
             return;
         }
-        if (s.grip != null && (s.key == NONE || YamiKit.pressed(s.key) == YamiKit.VORTEX && move != YamiKit.VORTEX) && s.grip.follow(move, now)) {
+        if (s.grip != null && (s.key == NONE || s.down == YamiKit.VORTEX && move != YamiKit.VORTEX) && s.grip.follow(move, now)) {
             return;
         }
         if (move == YamiKit.SINGULARITY && s.ball != null && s.ball.sooner()) {
@@ -298,6 +299,7 @@ public final class YamiMoves {
             }
         } else {
             s.key = ability;
+            s.down = move;
             s.since = now;
             s.holding = false;
             s.drank = false;
@@ -319,16 +321,16 @@ public final class YamiMoves {
         if (s == null || s.key != ability || ability == NONE) {
             return;
         }
-        FruitMove move = YamiKit.pressed(ability);
+        FruitMove move = s.down;
         boolean held = s.holding;
         s.key = NONE;
         s.holding = false;
         long now = now(player);
         if (move == YamiKit.VORTEX) {
-            if (held) {
-                shut(player, s);
+            if (held) { // let go of before its time it takes nobody, and whoever hangs from the hand is free
+                shut(player, s, false);
                 if (s.grip != null) {
-                    s.grip.letGo();
+                    s.grip.open();
                 }
             } else {
                 rip(player, s);
@@ -372,7 +374,7 @@ public final class YamiMoves {
     /** A key still down after a tap's time: its held move begins. */
     private static void held(ServerPlayer player, State s, long now) {
         s.holding = true;
-        FruitMove move = YamiKit.pressed(s.key);
+        FruitMove move = s.down;
         if (move == YamiKit.VORTEX) {
             open(player, s, now);
         } else if (move == YamiKit.HOLE) {
@@ -438,7 +440,7 @@ public final class YamiMoves {
 
     /** Whether powers go down the vortex now: from the moment the key is down until it has shut. */
     static boolean drinks(State s) {
-        return s.vortexSince >= 0 || s.key != NONE && !s.holding && YamiKit.pressed(s.key) == YamiKit.VORTEX;
+        return s.vortexSince >= 0 || s.key != NONE && !s.holding && s.down == YamiKit.VORTEX;
     }
 
     /**
@@ -509,12 +511,15 @@ public final class YamiMoves {
         }
         long caught = s.caughtSince < 0 ? -1 : now - s.caughtSince;
         if (age >= YamiClock.OPEN || caught >= (coming ? YamiClock.CAUGHT_MOST : YamiClock.CAUGHT)) {
-            shut(player, s);
+            shut(player, s, true);
         }
     }
 
-    /** It shuts on whoever is in its mouth: the nearest of them has the hand round their neck now, for as long as the key stays down. */
-    private static void shut(ServerPlayer player, State s) {
+    /**
+     * It shuts. Held until there is somebody in its mouth it {@code takes} them: the nearest has the hand round their neck now, for as long as
+     * the key stays down. Let go of sooner it takes nobody: whoever was on their way is free.
+     */
+    private static void shut(ServerPlayer player, State s, boolean takes) {
         if (s.vortexSince < 0) {
             return;
         }
@@ -522,7 +527,7 @@ public final class YamiMoves {
         Mouths.shut(player.m_9236_(), player.m_19879_());
         Vec3 mouth = mouth(player);
         List<LivingEntity> in = new ArrayList<>();
-        for (LivingEntity body : PikaMoves.foes(player, mouth, 3.4)) {
+        for (LivingEntity body : takes ? PikaMoves.foes(player, mouth, 3.4) : List.<LivingEntity>of()) {
             if (holdable(player, body)) {
                 in.add(body);
             }
@@ -559,8 +564,9 @@ public final class YamiMoves {
 
     /**
      * Whoever the darkness has in its grip: on their way in, then the first of them lifted off the ground by the neck and hanging from the
-     * hand, the rest close round, all of them out of their senses. Let go of (the key let go, pressed again, or the time up), they are
-     * kicked in the chest; another key uses them otherwise ({@link #follow}).
+     * hand, the rest close round, all of them out of their senses. Held as long as they can be they are kicked in the chest; the key let go
+     * of sooner, or pressed again after a tap, the hand opens and they are free ({@link #open}); another key uses them otherwise
+     * ({@link #follow}).
      */
     static final class Grip implements UoMoves.Live {
         final ServerPlayer player;
@@ -571,7 +577,7 @@ public final class YamiMoves {
         boolean near;
         long caught;
         long until;
-        /** Let go of: the kick comes as soon as they have hung there long enough to be seen. */
+        /** Let go of: the hand opens as soon as they have hung there long enough to be seen. */
         boolean going;
         long kicking = -1;
         boolean over;
@@ -643,7 +649,13 @@ public final class YamiMoves {
             if (!this.near && (most <= YamiClock.RIP || now - this.born > 17)) {
                 this.arrive(now);
             }
-            if (this.near && this.kicking < 0 && (now >= this.until || this.going && now - this.caught >= YamiClock.GRIP_LEAST)) {
+            if (this.near && this.going && this.kicking < 0 && now - this.caught >= YamiClock.GRIP_LEAST) {
+                this.loose();
+                this.s.busyUntil = now + 5;
+                animate(this.player, "yami_close");
+                return true;
+            }
+            if (this.near && this.kicking < 0 && now >= this.until) {
                 this.kicking = now;
                 animate(this.player, "yami_kick");
                 sound(this.player, palm(this.player), YamiSounds.REACH, 0.8F, 1.2F);
@@ -693,7 +705,7 @@ public final class YamiMoves {
                 return true; // still on their way in, or already on their way out: nothing else meanwhile
             }
             if (move == YamiKit.VORTEX) {
-                this.letGo();
+                this.open();
             } else if (move == YamiKit.HOLE) {
                 this.slam();
             } else if (move == YamiKit.SINGULARITY) {
@@ -715,8 +727,8 @@ public final class YamiMoves {
             return true;
         }
 
-        /** The hand opens: as soon as they have been seen hanging there, they are kicked away. */
-        void letGo() {
+        /** The hand opens: as soon as they have been seen hanging there they are free, with nothing more done to them. Too late once the kick is drawn up. */
+        void open() {
             this.going = true;
         }
 
@@ -724,7 +736,7 @@ public final class YamiMoves {
         private void let() {
             this.over = true;
             this.s.grip = null;
-            if (YamiKit.pressed(this.s.key) == YamiKit.VORTEX) {
+            if (this.s.key != NONE && this.s.down == YamiKit.VORTEX) {
                 this.s.key = NONE;
                 this.s.holding = false;
             }

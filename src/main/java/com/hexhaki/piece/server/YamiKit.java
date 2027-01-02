@@ -24,8 +24,8 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class YamiKit extends FruitKit {
     public static final FruitMove VORTEX = new FruitMove("Black Vortex", "[Z] hold", 0, "yami_vortex",
-        "Tap: rips the one aimed at into the hand. Hold: a vortex drags in everyone ahead and swallows every ability, however big. The nearest"
-            + " is taken by the neck. Let go: a kick in the chest. Left click, X, B or C end it their own way.");
+        "Tap: rips the one aimed at into the hand. Hold: slowly drags in everyone ahead and swallows every ability. The nearest hangs by the"
+            + " neck: held to the last, a kick in the chest; let go sooner, they are free. Another move's key ends it its own way.");
     public static final FruitMove HOLE = new FruitMove("Black Hole", "[X] hold", 0, "yami_hole",
         "Quicksand. Tap: under whoever is aimed at, and it stays for half a minute. Hold: spreads from the feet, swallowing trees and houses;"
             + " let go, it shuts. Whoever goes all the way under is crushed and thrown out stunned; mashing jump or speed gets them out.");
@@ -45,21 +45,26 @@ public final class YamiKit extends FruitKit {
             "Everything swallowed is kept: bodies, blows, shots and houses. Liberation spends it; a full one wakes the dark."),
         new FruitMove("Body of Darkness", "passive", 0, null,
             "A Logia nothing passes through: the darkness draws blows in too, and every one of them lands and hurts a fifth more."));
-    /** What the darkness does with the tremor in it ({@link Tremor}): the use button, and in place of Liberation, Singularity and The Dark Awakens. */
+    /**
+     * What the darkness does with the tremor in it ({@link Tremor}): the use button, and four moves for five of its own. Sink, Liberation,
+     * Singularity and The Dark Awakens are gone then; Black Hole is on V, and the keys run from Z to B with none left out.
+     */
     public static final FruitMove BLACK_QUAKE = new FruitMove("Black Quake", "[RMB] hold", 0, "yami_quake",
-        "Tap: a left that cracks the air. Hold: the quake grows in the fist; let go, the air bursts ahead. Held for seven seconds, the whole"
-            + " air breaks.");
+        "Tap: a left that cracks the air. Hold: the quake grows in the fist; let go, the air bursts ahead and the ground breaks. Held for"
+            + " seven seconds, the whole air breaks.");
     public static final FruitMove VOID_BREAKER = new FruitMove("Void Breaker", "[C] hold", 0, "yami_breaker",
         "The right hand drags in whoever is aimed at and takes them by the throat. Hold: the quake grows in the left. Let go: it goes through"
             + " them, and they fly through whatever is behind them. Whoever Z holds is taken straight into it.");
-    public static final FruitMove EARTHRENDER = new FruitMove("Earthrender", "[B] hold", 0, "yami_rend",
-        "The left drawn back behind the head and thrown down past the hip: the air cracks from the fist, and the ground ahead goes up in"
-            + " splinters under everyone on it. Hold: farther, higher, harder.");
-    public static final FruitMove WORLDS_END = new FruitMove("World's End", "[N] hold", 0, "yami_end",
+    public static final FruitMove EARTHRENDER = new FruitMove("Earthrender", "[X] hold", 0, "yami_rend",
+        "The left drawn back behind the head and thrown down past the hip: the air cracks from the fist, and the ground ahead breaks and"
+            + " bends under everyone on it. Hold: farther, deeper, harder.");
+    public static final FruitMove WORLDS_END = new FruitMove("World's End", "[B] hold", 0, "yami_end",
         "With a full Hoard: up into the sky, the quake growing on the fist, while nobody beneath keeps their feet. Let go: the fist breaks the"
             + " sky, and it lands on the place aimed at.");
+    /** {@link #HOLE} as it is listed with the tremor: the same move and the same rest, on another key. */
+    private static final FruitMove HOLE_THERE = new FruitMove(HOLE.name(), "[V] hold", HOLE.mastery(), HOLE.cooldown(), HOLE.description());
     /** The eater's moves with the tremor. */
-    public static final List<FruitMove> BOTH = List.of(BLACK_QUAKE, VORTEX, HOLE, VOID_BREAKER, SINK, EARTHRENDER, WORLDS_END, MOVES.get(6), MOVES.get(7));
+    public static final List<FruitMove> BOTH = List.of(BLACK_QUAKE, VORTEX, EARTHRENDER, VOID_BREAKER, HOLE_THERE, WORLDS_END, MOVES.get(6), MOVES.get(7));
     /** How much harder every blow lands on the eater. */
     public static final float DRAWN_IN = 1.2F;
 
@@ -71,6 +76,16 @@ public final class YamiKit extends FruitKit {
         for (FruitMove move : MOVES.subList(0, 5)) {
             if (move.slot() == ability) {
                 return move;
+            }
+        }
+        return null;
+    }
+
+    /** The same for an eater who has the tremor: Black Hole is {@link #HOLE} there too, and nothing is on N. */
+    public static FruitMove both(int ability) {
+        for (FruitMove move : BOTH.subList(1, 6)) {
+            if (move.slot() == ability) {
+                return move == HOLE_THERE ? HOLE : move;
             }
         }
         return null;

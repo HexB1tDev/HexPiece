@@ -121,7 +121,7 @@ public final class PieceNetwork {
      * 138 (2.4.6): a new item, the guns' bullets (gun/BulletItem).
      * 139 (2.5.2): what Visual Haki sees ahead (S2CPerceive: blows on their way, where foes will stand, shots in the air).
      * 141 (2.5.7): the Black Hole as quicksand (S2CMire 129, C2SPull 130; S2CUoFx kind 1119 is a spread let go of). */
-    private static final String PROTOCOL = "141";
+    private static final String PROTOCOL = "142";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

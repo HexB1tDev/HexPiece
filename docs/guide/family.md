@@ -42,6 +42,8 @@ It works on any grown townsperson, pirate or Marine who has nothing else on, whe
 
 - Some tempers say yes more easily than others. Whoever could never fall for you is three times as hard to win over, and someone with another
   player always says no.
+- **A name turns heads.** The higher your bounty, the better your chances with everybody, strangers most of all: a pirate worth a hundred million is kissed back by one
+  stranger in six, a Yonko by every second one, and the King of the Pirates is hardly ever turned down, nor told no when they ask somebody to be theirs.
 - **Turned down**, you are pushed away, or slapped. Strangers and the quick-tempered slap most. Either costs a little of their trust, and every
   further try that day is half as likely. After three they have had enough of you until tomorrow.
 - **Taken**, they kiss you back, and then they ask **what that was supposed to mean**. Ask them on a date, ask them to be yours, tell them you like them, or

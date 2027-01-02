@@ -18,6 +18,7 @@ import com.hexhaki.piece.boss.BossGuard;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CLock;
 import com.hexhaki.piece.network.S2CUoFx;
+import com.hexhaki.piece.yami.TremorBend;
 import com.hexhaki.piece.yami.TremorClock;
 import com.hexhaki.piece.yami.TremorScenes;
 import com.hexhaki.piece.yami.YamiClock;
@@ -36,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The darkness and the tremor in one body ({@link Tremor}): the right hand drags in, the left breaks. Black Quake on the use button (tapped a
  * jab, held a blow that grows for seven seconds, and at seven the whole air breaks, {@link Ruin}), Void Breaker on C ({@link Breaker}),
- * Earthrender on B ({@link Render}) and World's End on N ({@link End}). One of them at a time is under way ({@link Act}); the clients are told in
+ * Earthrender on X ({@link Render}) and World's End on B ({@link End}). One of them at a time is under way ({@link Act}); the clients are told in
  * small messages (S2CUoFx 1140 to 1169, yami/TremorClock), which client/yami/TremorFx draws.
  */
 final class TremorMoves {
@@ -53,6 +54,10 @@ final class TremorMoves {
     /** The use button's number among the keys a move is held with. */
     static final int USE = -2;
     private static final int ASKED = 200;
+    /** How long the ground stays bent: after a tap, after a blow, and after the greatest of them (ticks). */
+    private static final long BENT = 500L;
+    private static final long BROKEN = 800L;
+    private static final long RUINED = 1200L;
 
     private TremorMoves() {
     }
@@ -84,9 +89,9 @@ final class TremorMoves {
 
     // ------------------------------------------------------------------------------------------------------ the keys
 
-    /** What a key of the darkness' own is with the tremor in it, or null where it stays what it was. */
-    static FruitMove instead(FruitMove move) {
-        return move == YamiKit.LIBERATION ? YamiKit.VOID_BREAKER : move == YamiKit.SINGULARITY ? YamiKit.EARTHRENDER : move == YamiKit.AWAKEN ? YamiKit.WORLDS_END : null;
+    /** Whether {@code move} is one of both powers, and not of the darkness alone. */
+    static boolean owns(FruitMove move) {
+        return move == YamiKit.BLACK_QUAKE || move == YamiKit.VOID_BREAKER || move == YamiKit.EARTHRENDER || move == YamiKit.WORLDS_END;
     }
 
     static void press(ServerPlayer player, YamiMoves.State s, FruitMove move, int key, long now) {
@@ -185,9 +190,26 @@ final class TremorMoves {
             && player.m_9236_().m_45756_(player, player.m_20191_().m_82386_(0.0, -1.6, 0.0));
     }
 
-    /** The ground a blow throws up: what {@code player} stands on. In the air, in the water and on a deck there is none, and nothing of it goes up. */
+    /** The ground a blow breaks: what {@code player} stands on. In the air, in the water and on a deck there is none, and nothing of it goes up. */
     private static Vec3 footing(ServerPlayer player) {
         return aloft(player) || player.m_20069_() || Decks.onShip(player) ? null : ItoMoves.ground((ServerLevel) player.m_9236_(), player.m_20182_(), 1.0, 2.0);
+    }
+
+    /** The ground before {@code player} broken by {@code blow}: seen by everyone, and bent for {@code back} ticks where the world's rules allow it (0: only seen). */
+    private static void broken(ServerPlayer player, TremorBend.Blow blow, long back) {
+        Vec3 ground = footing(player);
+        if (ground == null) {
+            return;
+        }
+        fx(player, TremorClock.REND, blow.seed(), ground, new Vec3(blow.dx(), 0.0, blow.dz()), new Vec3(blow.spread(), blow.deep(), blow.speed()), blow.reach(), 0);
+        if (back > 0L) {
+            GroundBend.begin(player, ground, blow, back);
+        }
+    }
+
+    /** Whether a blow along {@code way} has the ground before it in its way: not one thrown up at the sky. */
+    private static boolean low(Vec3 way) {
+        return way.f_82480_ < 0.4;
     }
 
     /** {@code move} on the ground ("charge", "jab" ...), or as it is done in the air. */
@@ -275,6 +297,8 @@ final class TremorMoves {
         /** Whether they hang in the air with it, and since when that has been so. */
         private boolean up;
         private int turned;
+        /** From how far on it can hardly be held. */
+        private static final double SHAKES = 0.6;
 
         Charge(ServerPlayer player, YamiMoves.State s, int key) {
             super(player, s, key);
@@ -319,8 +343,23 @@ final class TremorMoves {
                 if (age % 30 == 0) {
                     ConquerorAura.mixed(this.player, MeraMoves.leftHand(this.player), 1.0 + charge, 3 + (int) (4 * charge), -1.0);
                 }
+                if (charge > SHAKES && age % 14 == 0) {
+                    this.strains((charge - SHAKES) / (1.0 - SHAKES), age);
+                }
             }
             return false;
+        }
+
+        /** Nearly full ({@code k} 0 to 1 of the last of it) it can hardly be held: everything about them shakes, the ground jumps round their feet, and lightning goes into it. */
+        private void strains(double k, int age) {
+            Impact.quake(this.level, this.player.m_20182_(), 22.0 + 14.0 * k, (float) (0.5 + 0.6 * k), 12);
+            YamiMoves.sound(this.player, MeraMoves.leftHand(this.player), YamiSounds.QUAKE_STRAIN, (float) (1.4 + 1.2 * k), (float) (0.8 - 0.15 * k));
+            broken(this.player, TremorClock.shaken(k, YamiMoves.seed()), 0L);
+            double turn = age * 2.4;
+            for (int i = 0; i < 2; i++) {
+                double out = 2.2 + 1.6 * k;
+                ConquerorAura.mixed(this.player, this.player.m_20182_().m_82520_(Math.cos(turn + i * 2.6) * out, 0.3, Math.sin(turn + i * 2.6) * out), 2.0 + 1.6 * k, 4 + (int) (3.0 * k), -0.6);
+            }
         }
 
         @Override
@@ -342,6 +381,9 @@ final class TremorMoves {
             fx(player, TremorClock.SHATTER, YamiMoves.seed(), at, way, Vec3.f_82478_, TremorClock.JAB_SIZE, 1);
             fx(player, TremorClock.SHOCK, YamiMoves.seed(), at, way, new Vec3(TremorClock.SPEED, 2.4, 0.0), TremorClock.JAB_REACH, 1);
             quake(player, s, at.m_82546_(way.m_82490_(0.8)), way, TremorClock.JAB_REACH, 2.4, TremorClock.SPEED, JAB_DAMAGE, 1.7, false);
+            if (low(way)) {
+                broken(player, TremorClock.jabbed(way.f_82479_, way.f_82481_, YamiMoves.seed()), BENT);
+            }
             YamiMoves.sound(player, at, YamiSounds.QUAKE_TAP, 1.5F, 1.0F);
             Impact.quake((ServerLevel) player.m_9236_(), at, 18.0, 0.5F, 8);
             ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), at, 2.0);
@@ -370,6 +412,9 @@ final class TremorMoves {
                 quake(player, s, at.m_82546_(way.m_82490_(1.2)), way, reach, TremorClock.wide(charge), TremorClock.SPEED, BLOW_DAMAGE + BLOW_MORE * charge, 2.4 + 2.2 * charge, charge > 0.3);
                 YamiMoves.sound(player, at, YamiSounds.QUAKE_BLOW, (float) (1.8 + 1.4 * charge), (float) (1.1 - 0.2 * charge));
                 Impact.quake(level, at, 24.0 + 20.0 * charge, (float) (0.7 + 0.7 * charge), 10 + (int) (8 * charge));
+                if (low(way)) {
+                    broken(player, TremorClock.struck(way.f_82479_, way.f_82481_, charge, YamiMoves.seed()), BROKEN);
+                }
                 Vec3 wall = Lines.met(player, at, way, reach);
                 if (wall != null) {
                     torn(player, wall, 1.8 + 3.6 * charge);
@@ -394,6 +439,9 @@ final class TremorMoves {
             fx(player, TremorClock.SHATTER, YamiMoves.seed(), at, way, Vec3.f_82478_, 2.7, 2);
             fx(player, TremorClock.SHOCK, YamiMoves.seed(), at, way, new Vec3(TremorClock.SPEED, 3.2, 0.0), 14.0, 2);
             quake(player, s, at.m_82546_(way.m_82490_(1.0)), way, 14.0, 3.2, TremorClock.SPEED, 12.0, 2.2, false);
+            if (low(way)) {
+                broken(player, TremorClock.struck(way.f_82479_, way.f_82481_, 0.0, YamiMoves.seed()), BENT);
+            }
             YamiMoves.sound(player, at, YamiSounds.QUAKE_BLOW, 1.6F, 1.15F);
             Impact.quake((ServerLevel) player.m_9236_(), at, 20.0, 0.6F, 9);
             ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), at, 2.7);
@@ -464,6 +512,11 @@ final class TremorMoves {
                 ConquerorAura.exploded(this.player, this.level, this.hit, 7.0);
             } else if (age == TremorScenes.BREAK) {
                 this.breaks();
+            } else if (age == TremorScenes.BREAK + TremorScenes.AFTER[0] || age == TremorScenes.BREAK + TremorScenes.AFTER[1]) { // the ground heaves again
+                Vec3 on = this.at.m_82549_(this.way.m_82490_(1.1 * (age - TremorScenes.BREAK)));
+                Impact.quake(this.level, on, 70.0, 1.6F, 16);
+                YamiMoves.sound(this.player, on, YamiSounds.QUAKE_TAP, 4.0F, 0.55F);
+                ConquerorAura.exploded(this.player, this.level, on.m_82520_(0.0, 1.5, 0.0), 7.0);
             }
             if (age >= TremorScenes.RUIN_OVER) {
                 this.over();
@@ -480,16 +533,14 @@ final class TremorMoves {
                 Pins.unpin(body);
             }
             YamiMoves.sound(this.player, this.hit, YamiSounds.QUAKE_RUIN, 6.0F, 1.0F);
-            Impact.quake(this.level, this.hit, 90.0, 1.8F, 34);
-            ConquerorAura.exploded(this.player, this.level, this.hit.m_82549_(this.way.m_82490_(8.0)), 9.0);
-            quake(this.player, this.s, this.hit, this.way, TremorScenes.RUIN_REACH, TremorScenes.RUIN_WIDE * 0.8, TremorScenes.RUIN_SPEED, RUIN_DAMAGE, 4.6, true);
-            Vec3 ground = footing(this.player);
-            if (ground != null) {
-                fx(this.player, TremorClock.REND, YamiMoves.seed(), ground.m_82549_(this.way.m_82490_(1.0)), new Vec3(this.way.f_82479_, 0.0, this.way.f_82481_), new Vec3(0.42, 6.5, 9.0), 36.0, 0);
-            }
+            Impact.quake(this.level, this.hit, 100.0, 2.4F, 40);
+            ConquerorAura.exploded(this.player, this.level, this.hit.m_82549_(this.way.m_82490_(8.0)), 11.0);
+            quake(this.player, this.s, this.hit, this.way, TremorScenes.RUIN_REACH, TremorScenes.RUIN_WIDE * 0.8, TremorScenes.RUIN_SPEED, RUIN_DAMAGE, 5.4, true);
+            broken(this.player, TremorClock.ruined(this.way.f_82479_, this.way.f_82481_, YamiMoves.seed()), RUINED);
+            double over = footing(this.player) == null ? 0.0 : 3.4; // (the ground under it goes its own way)
             for (int i = 0; i < 5; i++) { // what stands on the blow's own line goes with it
                 double far = 7.0 + 12.0 * i;
-                Vec3 on = this.hit.m_82549_(this.way.m_82490_(far));
+                Vec3 on = this.hit.m_82549_(this.way.m_82490_(far)).m_82520_(0.0, over, 0.0);
                 YamiMoves.later(this.player, (int) (far / TremorScenes.RUIN_SPEED), () -> {
                     if (this.player.m_9236_() == this.level) {
                         torn(this.player, on, 5.2);
@@ -653,11 +704,11 @@ final class TremorMoves {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------ B: Earthrender
+    // ------------------------------------------------------------------------------------------------------ X: Earthrender
 
     /**
-     * The left fist drawn back behind the head, and thrown down past the hip: the air cracks from it in a star, and the ground ahead goes up in
-     * splinters taller than a man, farther and higher the longer it was held. Whoever stands there goes up with it; in the air the blow goes on
+     * The left fist drawn back behind the head, and thrown down past the hip: the air cracks from it in a star, and the ground ahead breaks and is
+     * thrown up in pieces, farther and deeper the longer it was held. Whoever stands there goes up with it; in the air the blow goes on
      * the way it was thrown.
      */
     static final class Render extends Act {
@@ -716,7 +767,7 @@ final class TremorMoves {
                 quake(this.player, this.s, fist, look, reach, 5.5 + 2.0 * charge, TremorClock.SPEED, REND_DAMAGE + REND_MORE * charge, 2.6, true);
                 return;
             }
-            fx(this.player, TremorClock.REND, YamiMoves.seed(), ground, flat, new Vec3(TremorClock.REND_SPREAD, TremorClock.tall(charge), TremorClock.REND_OVER), reach, 0);
+            broken(this.player, TremorClock.rent(flat.f_82479_, flat.f_82481_, charge, YamiMoves.seed()), BROKEN);
             ShipStrikes.cone(this.player, ground, flat, reach, Math.toDegrees(TremorClock.REND_SPREAD), worth(this.s, REND_DAMAGE));
             double high = TremorClock.tall(charge) + 2.0;
             for (LivingEntity body : PikaMoves.foes(this.player, ground.m_82549_(flat.m_82490_(reach * 0.5)), reach * 0.75 + 3.0)) {
@@ -739,7 +790,6 @@ final class TremorMoves {
                     }
                 });
             }
-            torn(this.player, ground.m_82549_(flat.m_82490_(reach * 0.45)), 2.4 + 2.2 * charge);
         }
 
         @Override
@@ -748,7 +798,7 @@ final class TremorMoves {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------ N: World's End
+    // ------------------------------------------------------------------------------------------------------ B: World's End
 
     /**
      * Up over everything with the whole Hoard, the quake growing on the fist, nobody beneath keeping their feet; let go, the fist goes through
@@ -760,6 +810,8 @@ final class TremorMoves {
         private int struck = -1;
         private Vec3 fist;
         private Vec3 on;
+        /** Whether there is ground there to break. */
+        private boolean grounded;
         private double grown;
 
         End(ServerPlayer player, YamiMoves.State s, int key) {
@@ -837,6 +889,7 @@ final class TremorMoves {
                 point = new Vec3(eye.f_82479_, point.f_82480_, eye.f_82481_).m_82549_(flat.m_82490_(TremorClock.FALLS_ON / far));
             }
             Vec3 ground = ItoMoves.ground(this.level, point, 3.0, 60.0);
+            this.grounded = ground != null;
             this.on = ground != null ? ground : new Vec3(point.f_82479_, this.from.f_82480_, point.f_82481_);
             YamiMoves.animate(this.player, "yami_quake_smite");
             fx(this.player, TremorClock.SMITE, 0, this.player.m_20182_(), this.on, Vec3.f_82478_, this.grown, TremorClock.SMITES);
@@ -860,7 +913,11 @@ final class TremorMoves {
         private void land() {
             double r = TremorClock.END_SIZE;
             Vec3 up = this.fist.m_82546_(this.on);
-            fx(this.player, TremorClock.END, YamiMoves.seed(), this.on, up, Vec3.f_82478_, r, 0);
+            int seed = YamiMoves.seed();
+            fx(this.player, TremorClock.END, seed, this.on, up, new Vec3(this.grown, 0.0, 0.0), r, 0);
+            if (this.grounded) {
+                GroundBend.begin(this.player, this.on, TremorClock.ended(this.grown, seed), RUINED);
+            }
             YamiMoves.sound(this.player, this.on, YamiSounds.END_FALL, 8.0F, 1.0F);
             Impact.quake(this.level, this.on, 110.0, 2.0F, 40);
             ConquerorAura.exploded(this.player, this.level, this.on.m_82520_(0.0, 1.5, 0.0), 9.0);
@@ -879,7 +936,6 @@ final class TremorMoves {
                     Knockdowns.knocked(body, thrown);
                 }
             }
-            torn(this.player, this.on, 9.0 + 3.0 * this.grown);
             this.s.hoard.spend(false);
             this.s.hoard.empty();
         }

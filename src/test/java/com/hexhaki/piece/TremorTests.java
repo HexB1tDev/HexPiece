@@ -12,16 +12,18 @@ package com.hexhaki.piece;
 
 import com.hexhaki.piece.client.npc.StylePoser;
 import com.hexhaki.piece.server.YamiKit;
+import com.hexhaki.piece.style.Gaze;
 import com.hexhaki.piece.style.StyleRig;
 import com.hexhaki.piece.style.WalkLegs;
 import com.hexhaki.piece.yami.Glass;
 import com.hexhaki.piece.yami.Ink;
 import com.hexhaki.piece.yami.SkinEyes;
 import com.hexhaki.piece.yami.TremorArt;
+import com.hexhaki.piece.yami.TremorBend;
 import com.hexhaki.piece.yami.TremorClock;
 import com.hexhaki.piece.yami.TremorHaki;
-import com.hexhaki.piece.yami.TremorRock;
 import com.hexhaki.piece.yami.TremorScenes;
+import com.hexhaki.piece.yami.TremorSea;
 import com.hexhaki.piece.yami.YamiClock;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,9 +51,10 @@ public final class TremorTests {
         clean();
         kit();
         clips();
+        gaze();
         aloft();
         scenes();
-        rocks();
+        ground();
         eyes();
         drawn();
         Check.done("TremorTests");
@@ -177,12 +180,18 @@ public final class TremorTests {
     }
 
     static void kit() throws Exception {
-        String[][] want = {{"Black Quake", "[RMB]"}, {"Black Vortex", "[Z]"}, {"Black Hole", "[X]"}, {"Void Breaker", "[C]"}, {"Sink", "[V]"}, {"Earthrender", "[B]"}, {"World's End", "[N]"},
+        String[][] want = {{"Black Quake", "[RMB]"}, {"Black Vortex", "[Z]"}, {"Earthrender", "[X]"}, {"Void Breaker", "[C]"}, {"Black Hole", "[V]"}, {"World's End", "[B]"},
             {"The Hoard", "passive"}, {"Body of Darkness", "passive"}};
-        Check.that(YamiKit.BOTH.size() == want.length, "both powers: seven moves and two passives");
+        Check.that(YamiKit.BOTH.size() == want.length, "both powers: six moves and two passives");
         for (int i = 0; i < want.length; i++) {
             Check.that(YamiKit.BOTH.get(i).name().equals(want[i][0]) && YamiKit.BOTH.get(i).key().startsWith(want[i][1]), want[i][0] + " on " + want[i][1]);
         }
+        // what each key presses is what it is listed as: the darkness's own Black Hole with its own rest, nothing left of the rest of it
+        for (com.hexhaki.fruit.FruitMove move : YamiKit.BOTH.subList(1, 6)) {
+            Check.that(YamiKit.both(move.slot()).name().equals(move.name()) && YamiKit.both(move.slot()).cooldown().equals(move.cooldown()), move.name() + " is what its key does");
+        }
+        Check.that(YamiKit.both(YamiKit.SINK.slot()) == YamiKit.HOLE && YamiKit.both(YamiKit.AWAKEN.slot()) == null && YamiKit.pressed(YamiKit.SINK.slot()) == YamiKit.SINK,
+            "Black Hole where Sink was, and Sink still the darkness's alone");
         Check.that(TremorClock.FULL == 140 && TremorClock.charge(140.0) == 1.0 && TremorClock.charge(70.0) == 0.5, "held seven seconds it is full");
         Check.that(TremorClock.FX == 1140 && TremorClock.LAST < 1170 && TremorClock.STAR <= TremorClock.LAST, "its messages in thirty of their own");
         Check.that(YamiClock.LAST < TremorClock.FX, "none of them the darkness's");
@@ -267,10 +276,10 @@ public final class TremorTests {
         for (; at >= 0; at = moves.indexOf("TremorClock.REND,", at + 1)) {
             seen++;
             int from = moves.lastIndexOf("Vec3 ground = ", at);
-            Check.that(from > 0 && moves.startsWith("Vec3 ground = footing(this.player);", from) && moves.substring(from, at).contains("ground " + (moves.substring(from, at).contains("ground != null") ? "!=" : "==") + " null"),
-                "rocks only come out of the ground somebody stands on");
+            Check.that(from > 0 && moves.startsWith("Vec3 ground = footing(player);", from) && moves.substring(from, at).contains("ground " + (moves.substring(from, at).contains("ground != null") ? "!=" : "==") + " null"),
+                "only the ground somebody stands on breaks");
         }
-        Check.that(seen == 2, "the full charge and Earthrender throw rocks up: " + seen);
+        Check.that(seen == 1, "the ground breaks in one place alone: " + seen);
     }
 
     private static double low(float[][] pose, int leg) {
@@ -311,24 +320,97 @@ public final class TremorTests {
         Check.that(theft.contains("!run.taken && (run.robbed.m_213877_()"), "the scene goes on to its end when the dead are gone before it is");
     }
 
-    /** The splinters of the torn ground stand where the blow went, and those of the crater round its edge. */
-    static void rocks() {
-        for (double k = 0.0; k <= 1.0; k += 0.25) {
-            double reach = TremorClock.rend(k);
-            double[][] fan = TremorRock.fan(0.0, 1.0, reach, TremorClock.REND_SPREAD, TremorClock.tall(k), TremorClock.REND_OVER, 7);
-            Check.that(fan.length >= 60 && fan.length <= 130, "enough of them, and not too many: " + fan.length);
-            double far = 0.0;
-            for (double[] one : fan) {
-                far = Math.max(far, Math.hypot(one[TremorRock.X], one[TremorRock.Z]));
-                Check.that(one[TremorRock.Z] > 0.0 && Math.hypot(one[TremorRock.X], one[TremorRock.Z]) < reach + 3.5, "all of them ahead, none past its reach");
-                Check.that(one[TremorRock.LATE] <= TremorClock.REND_OVER + 1.0 && one[TremorRock.TALL] <= TremorClock.tall(k), "up at once, none taller than it goes");
+    /** Whoever winds up a blow turns under their own eyes: the face looks ahead in every clip that leaves the head alone. */
+    static void gaze() throws Exception {
+        try (java.util.stream.Stream<Path> all = Files.list(CLIPS)) {
+            for (Path file : all.filter(f -> f.getFileName().toString().startsWith("yami_quake_")).sorted().toList()) {
+                String clip = file.getFileName().toString().replace(".json", "");
+                Check.that(Gaze.ahead(clip) != Files.readString(file).contains("\"head\""), clip + ": the eyes stay ahead, or the clip has the head");
             }
-            Check.that(far > reach * 0.85, "as far as it goes");
         }
-        for (double[] one : TremorRock.rim(TremorClock.END_SIZE, 5.0, 3)) {
-            double d = Math.hypot(one[TremorRock.X], one[TremorRock.Z]);
-            Check.that(d > TremorClock.END_SIZE * 0.7 && d < TremorClock.END_SIZE * 1.35, "round the edge of the crater: " + d);
+        Check.that(!Gaze.ahead("yami_vortex") && !Gaze.ahead("gura_ultimate") && !Gaze.ahead(null), "no other clip's");
+        float[][] wound = StylePoser.sample("yami_quake_charge", 60.0F);
+        Check.that(wound[StyleRig.BODY][4] > 30.0F, "the body is wound up");
+        // the game turns the body one way and the model the other (it is drawn upside down): the head's turn has the body's own sign to undo it
+        Check.near(Gaze.over(0.0F, wound[StyleRig.BODY][4]), wound[StyleRig.BODY][4], 1.0E-6, "and the head undoes all of it");
+        float[][] scene = StylePoser.sample("yami_quake_ruin", TremorScenes.FACE + 8.0F);
+        Check.that(scene[StyleRig.HEAD][4] * scene[StyleRig.BODY][4] >= 0.0F, "as the scene's own clip does");
+        String pull = Files.readString(SRC.resolve("client/sword/WifiPull.java"));
+        Check.that(pull.contains("GazeAhead.move(id, name);"), "every clip that begins is told to it");
+    }
+
+    /** The ground breaks: before the blow, as far as it goes and no farther, in pieces thrown up and set down where they were, and no spike of it anywhere. */
+    static void ground() throws Exception {
+        TremorBend.Blow[] blows = {TremorClock.jabbed(0.0, 1.0, 7), TremorClock.struck(0.0, 1.0, 0.0, 8), TremorClock.struck(0.6, 0.8, 1.0, 9), TremorClock.rent(1.0, 0.0, 0.5, 10),
+            TremorClock.ruined(0.0, 1.0, 11), TremorClock.ended(1.0, 12)};
+        double before = 0.0;
+        for (TremorBend.Blow b : blows) {
+            String what = "reach " + b.reach();
+            double ox = 1000.3;
+            double oz = -2000.8;
+            int moved = 0;
+            int deepest = 0;
+            int highest = 0;
+            int spikes = 0;
+            boolean round = b.spread() > 3.0;
+            int far = (int) b.reach() + 8;
+            for (int x = -far; x <= far; x++) {
+                for (int z = -far; z <= far; z++) {
+                    int at = TremorBend.at(b, ox, oz, 1000 + x, -2001 + z);
+                    Check.that(at == TremorBend.at(b, ox, oz, 1000 + x, -2001 + z) && at >= -TremorBend.SINKS && at <= TremorBend.LIFTS, "the same for everyone, and within bounds");
+                    if (at == 0) {
+                        continue;
+                    }
+                    moved++;
+                    deepest = Math.min(deepest, at);
+                    highest = Math.max(highest, at);
+                    double px = 1000 + x + 0.5 - ox;
+                    double pz = -2001 + z + 0.5 - oz;
+                    double d = Math.hypot(px, pz);
+                    Check.that(d < b.reach() + 6.0 && (round || d >= TremorBend.NEAR && px * b.dx() + pz * b.dz() > -1.0), what + ": ahead, within reach, not under the feet: " + d);
+                    int around = 0;
+                    for (int[] o : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                        around = Math.max(around, TremorBend.at(b, ox, oz, 1000 + x + o[0], -2001 + z + o[1]));
+                    }
+                    spikes += at - around >= 3 ? 1 : 0;
+                }
+            }
+            Check.that(moved > before * 0.3 && moved > 40 && moved < 3400, what + ": so much of it moves: " + moved);
+            Check.that(spikes <= moved / 250, what + ": nothing stands up out of it alone: " + spikes);
+            Check.that(deepest <= -Math.round(b.deep() * 0.7) && (b.deep() < 2.0 || highest >= 1), what + ": it sinks and is heaved up: " + deepest + ", " + highest);
+            before = round ? before : moved;
+            List<TremorBend.Piece> pieces = TremorBend.pieces(b, ox, oz);
+            double life = TremorBend.life(pieces);
+            int whole = 0;
+            int most = 0;
+            for (TremorBend.Piece p : pieces) {
+                whole += p.single() ? 0 : 1;
+                Check.that(p.columns().length == 2 || p.columns().length >= 8, "pieces of ground, and single blocks");
+                Check.that(p.single() || p.columns().length <= 130, "none as wide as a house");
+                double end = p.delay() + p.flight() + 0.4 * p.flight();
+                Check.that(!p.there(p.delay()) && !p.there(end) && Math.abs(p.lift(end)) < 1.0E-9, "up, and down again");
+                Check.that(p.single() || Math.abs(p.lift(p.delay() + p.flight())) < 1.0E-6 && Math.abs(p.tip(p.delay() + p.flight())) < 1.0E-6, "it comes down flat where it was");
+                Check.that(p.lift(p.delay() + 0.5 * p.flight()) <= 1.7 + 1.6 * b.deep() && Math.hypot(p.x() - ox, p.z() - oz) < b.reach() + 1.0, "no higher and no farther than the blow is hard");
+            }
+            for (double t = 0.0; t < life; t += 1.0) {
+                int drawn = 0;
+                for (TremorBend.Piece p : pieces) {
+                    drawn += p.there(t) ? p.columns().length / (p.single() ? 2 : 1) : 0;
+                }
+                most = Math.max(most, drawn);
+            }
+            Check.that(whole >= 2 && most <= 900, what + ": " + whole + " pieces, " + most + " blocks at once");
+            Check.that(life < 90.0, what + " is over in time: " + life);
         }
+        TremorBend.Blow jumps = TremorClock.shaken(1.0, 5);
+        Check.that(TremorBend.at(jumps, 0.5, 0.5, 0, 0) == 0 && TremorBend.pieces(jumps, 0.5, 0.5).stream().allMatch(p -> p.lift(p.delay() + 0.5 * p.flight()) < 2.8), "before it goes off the ground only jumps");
+        for (double[] one : TremorSea.spouts(TremorClock.ruined(0.0, 1.0, 3))) {
+            Check.that(one[TremorSea.Z] > 0.0 && Math.hypot(one[TremorSea.X], one[TremorSea.Z]) <= 46.0, "the sea goes up ahead");
+        }
+        // one place alone moves the real ground, and only where the world lets it; what is bent is not bent again until it has grown back
+        String bend = Files.readString(SRC.resolve("server/GroundBend.java"));
+        Check.that(bend.contains("if (YamiHole.terrain(level)) {") && bend.contains("if (Scars.holds(level, pos)) {") && bend.contains("scars.room()"), "the real ground: asked for, once, a few blocks a tick");
+        Check.that(Files.readString(SRC.resolve("server/GuraUltimate.java")).contains("GroundBend.column(scars,"), "the Gura's ultimate moves its own with the same hands");
     }
 
     /** The light sits on a skin's own eyes, wherever they are painted. */

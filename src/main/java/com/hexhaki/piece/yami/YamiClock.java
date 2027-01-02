@@ -90,8 +90,8 @@ public final class YamiClock {
     public static final double REACH = 30.0;
     public static final double RIP = 2.6;
     /**
-     * The caught are taken by the neck and hang from the hand, out of their senses: how long, caught by a tap, before the eater lets go of
-     * their own accord; how long with the key held; and how long at the least. Their neck hangs this far before the eater's middle and, once
+     * The caught are taken by the neck and hang from the hand, out of their senses: how long at the most, caught by a tap, before the kick that
+     * ends it; how long with the key held; and how long at the least, let go of at once. Their neck hangs this far before the eater's middle and, once
      * lifted (in {@link #LIFTS} ticks), this high over the eater's feet.
      */
     public static final int GRIP = 36;
@@ -105,7 +105,7 @@ public final class YamiClock {
     public static final int LIFTS = 8;
     /** How much of a body's height is under the hand that holds its neck. */
     public static final double NECK = 0.78;
-    /** Let go of, they are kicked in the chest: on this tick of the clip, off this fast (blocks a tick), this far in a straight line (ticks). */
+    /** Held to the last, they are kicked in the chest: on this tick of the clip, off this fast (blocks a tick), this far in a straight line (ticks). */
     public static final int KICKS = 6;
     public static final double KICK_SPEED = 2.1;
     public static final int KICK_LINE = 4;
@@ -130,7 +130,7 @@ public final class YamiClock {
     /** How many are held at once. */
     public static final int MOST_HELD = 6;
     /** The vortex: how long it may be held open, how far it draws from, within how many degrees of the look, where its mouth is, how wide. */
-    public static final int OPEN = 54;
+    public static final int OPEN = 100;
     public static final double DRAWS = 24.0;
     public static final double WIDE = 36.0;
     public static final double MOUTH = 2.9;
@@ -164,10 +164,10 @@ public final class YamiClock {
     /** How long a fruit stays gone once its eater is let go of. */
     public static final int SEAL = 80;
 
-    /** How fast (blocks a tick) the vortex draws somebody {@code off} blocks from its mouth: the nearer the harder. */
+    /** How fast (blocks a tick) the vortex draws somebody {@code off} blocks from its mouth: a slow, steady pull, the nearer the harder. */
     public static double draws(double off) {
         double near = Math.max(0.0, 1.0 - off / DRAWS);
-        return Math.min(Math.max(0.0, off) * 0.6, 0.35 + 1.15 * near * near);
+        return Math.min(Math.max(0.0, off) * 0.4, 0.18 + 0.30 * near * near);
     }
 
     // ------------------------------------------------------------------------------------------------------ X: Black Hole

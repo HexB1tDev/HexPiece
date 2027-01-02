@@ -11,6 +11,7 @@
 package com.hexhaki.piece.client.yami;
 
 import com.hexhaki.piece.client.FirstPersonLight;
+import com.hexhaki.piece.client.haki.GustFx;
 import com.hexhaki.piece.client.haki.HakiBolts;
 import com.hexhaki.piece.client.npc.StylePoser;
 import com.hexhaki.piece.haki.HakiColour;
@@ -22,9 +23,10 @@ import com.hexhaki.piece.yami.DarkMoves;
 import com.hexhaki.piece.yami.Ink;
 import com.hexhaki.piece.yami.TremorArms;
 import com.hexhaki.piece.yami.TremorArt;
+import com.hexhaki.piece.yami.TremorBend;
 import com.hexhaki.piece.yami.TremorClock;
 import com.hexhaki.piece.yami.TremorHaki;
-import com.hexhaki.piece.yami.TremorRock;
+import com.hexhaki.piece.yami.TremorSea;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,6 +36,8 @@ import java.util.Set;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -42,7 +46,7 @@ import org.joml.Matrix4f;
 
 /**
  * The stolen tremor as every client sees it (server/TremorMoves sends S2CUoFx kinds {@link TremorClock#FX} to {@link TremorClock#LAST}): the
- * quake on the left fist, the air it breaks, the ground it throws up ({@link TremorGround}) and the end of everything ({@link TremorArt} has the
+ * quake on the left fist, the air it breaks, the ground that breaks under it ({@link TremorGround}) and the end of everything ({@link TremorArt} has the
  * looks). Drawn with
  * the darkness, its glass after the ink, the Conqueror's lightning between them; {@link YamiFx} asks for both. Nothing of a blow of it is dark:
  * the only ink here is the arm that hauls somebody in and the hand of the idle. The two scenes are {@link TremorFilm}'s, which hands their looks
@@ -65,7 +69,7 @@ final class TremorFx {
         final double floor;
         /** The colour of the lightning in it: its user's will's. */
         final int rim;
-        /** What of the ground stands up in it, and how light the sea is that it lands on (-1: on none). */
+        /** What becomes of the ground under it, and how light the sea is that it lands on (-1: on none). */
         TremorGround ground;
         double water = -1.0;
 
@@ -88,8 +92,8 @@ final class TremorFx {
                 case TremorClock.SHATTER -> TremorArt.SHATTER_LIFE + this.ticks;
                 case TremorClock.SHOCK -> TremorArt.shockLife(this.size, this.speed) + this.ticks;
                 case TremorClock.STAR -> TremorArt.RENT;
-                case TremorClock.REND -> TremorRock.LIFE;
-                case TremorClock.END -> Math.max(TremorArt.ENDS, TremorRock.LIFE);
+                case TremorClock.REND -> this.ground.life;
+                case TremorClock.END -> Math.max(TremorArt.ENDS, this.ground.life);
                 default -> 30.0;
             };
         }
@@ -119,6 +123,7 @@ final class TremorFx {
 
     /** The Conqueror's lightning of everything here, gathered anew every frame. */
     static final TremorHaki HAKI = new TremorHaki();
+    private static final GustFx.Writer DUST = new GustFx.Writer();
     private static final List<Spot> SPOTS = new ArrayList<>();
     private static final Map<Integer, Hands> HANDS = new HashMap<>();
 
@@ -172,11 +177,11 @@ final class TremorFx {
             case TremorClock.STAR -> add(m, at, a, YamiFx.floor(at, m.size() + 3.0));
             case TremorClock.SHOCK -> add(m, at, a, at.f_82480_);
             case TremorClock.REND -> add(m, at, a, at.f_82480_).ground =
-                new TremorGround(level, at, TremorRock.fan(m.ax(), m.az(), m.size(), m.bx(), m.by(), m.bz(), m.id()), m.id());
+                new TremorGround(level, at, new TremorBend.Blow(m.ax(), m.az(), m.size(), m.bx(), m.by(), m.bz(), m.id()));
             case TremorClock.END -> {
                 Spot end = add(m, at, a, at.f_82480_);
                 end.water = TremorGround.water(level, at);
-                end.ground = new TremorGround(level, at, TremorRock.rim(m.size() * 0.62, m.size() * 0.34, m.id()), m.id());
+                end.ground = new TremorGround(level, at, TremorClock.ended(m.bx(), m.id()));
             }
             case TremorClock.CHARGE -> {
                 Hands h = hands(m.user());
@@ -323,6 +328,36 @@ final class TremorFx {
         TremorEyes.draw(glass, matrix, time);
     }
 
+    /** The ground under the blows, before anything of them is drawn over it: what is thrown up, out of the world's own blocks, and its dust. */
+    static void ground(PoseStack pose, MultiBufferSource.BufferSource buffers, BlockRenderDispatcher blocks, Vec3 cam, float partial) {
+        int budget = TremorBend.DRAWN;
+        boolean any = false;
+        for (int i = SPOTS.size() - 1; i >= 0 && budget > 0; i--) { // (the newest first)
+            Spot s = SPOTS.get(i);
+            if (s.ground != null && s.at.m_82557_(cam) < FAR * FAR) {
+                any = true;
+                budget -= s.ground.blocks(pose, buffers, blocks, cam, YamiFx.clock() - s.born + partial, budget);
+            }
+        }
+        if (!any) {
+            return;
+        }
+        buffers.m_109911_();
+        RenderType type = RenderType.m_269166_();
+        DUST.matrix = pose.m_85850_().m_252922_();
+        DUST.buffer = buffers.m_6299_(type);
+        try {
+            for (Spot s : SPOTS) {
+                if (s.ground != null && s.at.m_82557_(cam) < FAR * FAR) {
+                    s.ground.dust(DUST, cam, YamiFx.clock() - s.born + partial);
+                }
+            }
+        } finally {
+            DUST.buffer = null;
+            buffers.m_109912_(type);
+        }
+    }
+
     private static void spot(TremorPass glass, Spot s, Vec3 cam, double age, double time) {
         double x = s.at.f_82479_ - cam.f_82479_;
         double y = s.at.f_82480_ - cam.f_82480_;
@@ -337,12 +372,12 @@ final class TremorFx {
                 }
             }
             case TremorClock.STAR -> TremorArt.rend(HAKI, glass, x, y, z, s.way.f_82479_, s.way.f_82480_, s.way.f_82481_, s.size, age, floor, time, s.seed);
-            case TremorClock.REND -> s.ground.draw(glass, x, y, z, age);
+            case TremorClock.REND -> s.ground.sea(glass, x, y, z, age);
             case TremorClock.END -> {
                 TremorArt.end(HAKI, glass, x + s.way.f_82479_, y + s.way.f_82480_, z + s.way.f_82481_, x, y, z, s.size, age, time, s.seed);
-                s.ground.draw(glass, x, y, z, age);
+                s.ground.sea(glass, x, y, z, age);
                 if (s.water >= 0.0) {
-                    TremorRock.parted(glass, x, y, z, s.size, age, s.water, s.seed);
+                    TremorSea.parted(glass, x, y, z, s.size, age, s.water, s.seed);
                 }
             }
             default -> {

@@ -30,9 +30,9 @@ import net.minecraft.world.phys.Vec3;
  * shows through where a plate sinks back). The blocks are found once, when the heave arrives (the top solid block of each column, not
  * under water, no block entity); at most {@link Heave#MOST_DRAWN} blocks a frame, the nearest plates first.
  */
-final class HeaveDraw {
+public final class HeaveDraw {
     /** One column of a plate: its top block and the one under it, where, how it is lit. */
-    record Column(BlockState top, BlockState under, int x, int y, int z, int light) {
+    public record Column(BlockState top, BlockState under, int x, int y, int z, int light) {
     }
 
     /** One plate and its columns; its middle on top of the ground. */
@@ -71,7 +71,7 @@ final class HeaveDraw {
     }
 
     /** The top solid block of the column at (x, z) near the height {@code foot}, or null (none, under water, a block entity). */
-    static Column column(ClientLevel level, int x, int foot, int z) {
+    public static Column column(ClientLevel level, int x, int foot, int z) {
         for (int y = foot + 7; y >= foot - 10; y--) {
             BlockPos pos = new BlockPos(x, y, z);
             if (!level.m_6425_(pos).m_76178_()) {

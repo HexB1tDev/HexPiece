@@ -16,13 +16,9 @@ import com.hexhaki.piece.gura.Heave;
 import com.hexhaki.piece.network.PieceNetwork;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.block.FallingBlock;
-import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -279,74 +275,10 @@ public final class GuraUltimate {
             int n = this.columns.length / 4;
             while (this.next < n && this.columns[this.next * 4 + 3] <= front && scars.room()) {
                 int i = this.next * 4;
-                this.column(scars, this.columns[i], this.columns[i + 1], this.columns[i + 2]);
+                GroundBend.column(scars, this.level, this.owner, this.supports, this.baseY, this.columns[i], this.columns[i + 1], this.columns[i + 2], BEND_BACK);
                 this.next++;
             }
             return this.next >= n || this.age > 400 || !this.owner.m_6084_();
-        }
-
-        /** The column at ({@code x}, {@code z}) moved {@code o} blocks. */
-        void column(Scars scars, int x, int z, int o) {
-            int top = -1;
-            BlockState state = null;
-            for (int y = this.baseY + 8; y >= this.baseY - 12; y--) {
-                BlockPos pos = new BlockPos(x, y, z);
-                if (!this.level.m_6425_(pos).m_76178_()) {
-                    return; // under water: left alone
-                }
-                BlockState here = this.level.m_8055_(pos);
-                if (here.m_60795_() || here.m_60812_(this.level, pos).m_83281_()) {
-                    continue;
-                }
-                if (here.m_60734_() instanceof LeavesBlock) {
-                    return; // trees stand
-                }
-                top = y;
-                state = here;
-                break;
-            }
-            if (state == null) {
-                return;
-            }
-            BlockPos below = new BlockPos(x, top - 1, z);
-            BlockState under = this.level.m_8055_(below);
-            if (under.m_60795_() || !under.m_60819_().m_76178_() || under.m_155947_()) {
-                under = state;
-            }
-            BlockPos above = new BlockPos(x, top + 1, z);
-            boolean plant = !this.level.m_8055_(above).m_60795_();
-            if (o < 0) {
-                if (plant) {
-                    scars.tear(this.owner, above, this.supports, BEND_BACK);
-                }
-                int k = -o;
-                for (int i = 0; i < k; i++) {
-                    if (scars.tear(this.owner, new BlockPos(x, top - i, z), this.supports, BEND_BACK) == Scars.REFUSED) {
-                        return;
-                    }
-                }
-                // the surface goes down with it: the bowl's floor is the ground's own top (grass stays grass)
-                BlockPos floor = new BlockPos(x, top - k, z);
-                if (!(state.m_60734_() instanceof FallingBlock) && !this.level.m_8055_(floor).m_60795_()) {
-                    scars.swap(this.owner, floor, state, this.supports, BEND_BACK);
-                }
-                return;
-            }
-            if (state.m_60734_() instanceof FallingBlock || under.m_60734_() instanceof FallingBlock || state.m_155947_()) {
-                return; // sand and gravel would fall out of a heaved column
-            }
-            if (!this.level.m_6443_(LivingEntity.class, new net.minecraft.world.phys.AABB(x, top + 1, z, x + 1, top + 1 + o, z + 1),
-                LivingEntity::m_6084_).isEmpty()) {
-                return; // never lifted into a body
-            }
-            if (under != state && scars.swap(this.owner, new BlockPos(x, top, z), under, this.supports, BEND_BACK) == Scars.REFUSED) {
-                return;
-            }
-            for (int i = 1; i <= o; i++) {
-                if (scars.swap(this.owner, new BlockPos(x, top + i, z), i == o ? state : under, this.supports, BEND_BACK) == Scars.REFUSED) {
-                    return;
-                }
-            }
         }
     }
 

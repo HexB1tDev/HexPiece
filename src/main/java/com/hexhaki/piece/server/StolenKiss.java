@@ -185,7 +185,7 @@ public final class StolenKiss {
         }
         boolean taken = c.family().taken();
         boolean drawn = drawn(c);
-        KissChance.Outcome came = KissChance.of(KissChance.chance(c.regard(), c.temper(), drawn, taken, before), KissChance.slap(c.regard(), c.temper(), before),
+        KissChance.Outcome came = KissChance.of(KissChance.chance(c.regard(), c.temper(), drawn, taken, before, bounty(c)), KissChance.slap(c.regard(), c.temper(), before),
             npc.m_217043_().m_188500_(), npc.m_217043_().m_188500_());
         boolean melts = came == KissChance.Outcome.MELTS;
         String word = melts ? "melt" : taken ? "taken" : !drawn && npc.m_217043_().m_188503_(2) == 0 ? "type" : came == KissChance.Outcome.SLAPS ? "slap" : "shove";
@@ -199,6 +199,11 @@ public final class StolenKiss {
             SeaTalkServer.talks(npc).m_128365_(player.m_20148_().toString(), bond);
             Hearts.regard(player, npc, came == KissChance.Outcome.SLAPS ? KissChance.SLAP : KissChance.SHOVE);
         }
+    }
+
+    /** What is on the player's head as everybody knows it: a pirate's alone turns heads. */
+    private static long bounty(SeaTalk.Context c) {
+        return c.standing().side() == com.hexhaki.piece.Faction.PIRATE ? c.standing().renown() : 0L;
     }
 
     /** Whether they could ever be the player's (npc/SeaTalk has the same rule for being courted). */
@@ -279,7 +284,7 @@ public final class StolenKiss {
                 last(player, npc, asked.isEmpty() ? line(npc, player, "tomorrow") : asked, asked.isEmpty() ? Dialogue.Mood.TENDER : Dialogue.Mood.GLAD);
             }
             case MINE -> {
-                if (free && npc.m_217043_().m_188500_() < KissChance.mine(c.regard())) {
+                if (free && npc.m_217043_().m_188500_() < KissChance.mine(c.regard(), bounty(c))) {
                     together(player, npc, "mine_yes");
                 } else {
                     page(player, npc, c, line(npc, player, "mine_no"), Dialogue.Mood.AMUSED, free ? List.of(Say.DATE, Say.LIKE) : List.of(Say.LIKE));
