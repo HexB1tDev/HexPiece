@@ -1468,6 +1468,7 @@ public final class SwordTests {
                 || java.util.Arrays.asList(com.hexhaki.piece.suna.Suna.SOUNDS).contains(event.group(1)) // the Suna Suna no Mi's
                 || java.util.Arrays.stream(com.hexhaki.piece.jiki.JikiSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Jiki Jiki no Mi's
                 || java.util.Arrays.asList(com.hexhaki.piece.jiki.JikiSounds.PUNK).contains(event.group(1)) // and Damned Punk's recordings
+                || java.util.Arrays.stream(com.hexhaki.piece.yami.YamiSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Yami Yami no Mi's
                 || java.util.Arrays.stream(com.hexhaki.piece.allo.AlloSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Ryu Ryu no Mi's
                 || java.util.Arrays.stream(com.hexhaki.piece.lucci.LucciSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Neko Neko no Mi's
                 || java.util.Arrays.stream(com.hexhaki.piece.ushi.UshiSounds.EVENTS).anyMatch(e -> e[0].equals(event.group(1))) // the Ushi Ushi no Mi's

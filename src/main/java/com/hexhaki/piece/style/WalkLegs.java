@@ -30,7 +30,7 @@ public final class WalkLegs {
 
     /** The clips whose legs are the move itself, by how their names begin. */
     private static final String[] OWN = {"style_black_leg_", "style_six_powers_", "light_", "pika_", "lucci_", "ushi_", "phoenix_", "supa_", "ito_sky_",
-        "visual_", "observation_", "haki_", "kiss_", "rage_", "thragg_", "warlord_", "gear5_", "nika_", "gomu_", "soru_", "bajrang_", "galaxy_"};
+        "visual_", "observation_", "haki_", "kiss_", "rage_", "thragg_", "warlord_", "gear5_", "nika_", "gomu_", "soru_", "bajrang_", "galaxy_", "yami_kick", "yami_choked", "yami_freed"};
 
     private WalkLegs() {
     }

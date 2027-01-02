@@ -1,7 +1,7 @@
 # What the sea's people and a player's own family say of a Devil Fruit's power used in front of them (npc/PowerLines, server/PowerTalk).
 # who power tempers | line
 #   who: civilian, pirate, marine, kid (someone's child), and the player's own: partner, friend, child (still small), grown
-#   power: gura hie magu noro supa horo ito mochi pika uo ushi suna jiki lucci allo mera phoenix soru odd (a stranger fruit still),
+#   power: gura hie magu noro supa horo ito mochi pika uo ushi suna jiki lucci allo mera yami phoenix soru odd (a stranger fruit still),
 #          dragon (its great form), any (whatever has no line of its own), and the Nika fruit's: nika (rubber), awaken (Gear 5 taking
 #          hold), gear5 (while it lasts), giant, stargun, bolt (the lightning caught), bajrang
 #   tempers: kind timid gruff chatty shrewd (townsfolk), rowdy cunning loyal (pirates), dutiful stern easy (marines), cheerful shy cheeky
@@ -112,6 +112,32 @@ partner mera * | My own little campfire. Come and sit with me later.
 partner mera * | You're warm, you know that? Not just because of the fire.
 child mera * | Can we roast marshmallows on {player}?
 child mera shy | It's pretty. It doesn't hurt you?
+civilian yami * | The lamps went out. Why did the lamps go out?
+civilian yami * | That isn't smoke. Smoke doesn't reach for things.
+civilian yami timid | Don't look into it. Don't look into it. Don't look into it.
+civilian yami gruff | My fence went in there. I'd like my fence back.
+civilian yami chatty | I threw a pebble in. It never landed. It NEVER LANDED!
+civilian yami shrewd | Whatever goes in there, somebody will want it back. There's coin in that.
+pirate yami * | Every other fruit gives you something. That one takes.
+pirate yami * | I've sailed moonless nights brighter than that.
+pirate yami rowdy | Ha! Swallow THEIR ship next!
+pirate yami cunning | No fruit works once it has hold of you. Think about that before you pick a fight.
+pirate yami loyal | Dark or not, that's our captain's dark.
+marine yami * | Fall back! If it touches you, your powers are gone!
+marine yami dutiful | Report: the darkness moved. By itself. Underline that.
+marine yami stern | Stay in the light and keep your hands on your sword.
+marine yami easy | I'd like to go back to fighting people who just catch fire.
+kid yami * | Is there a monster in there? Can I see it?
+kid yami shy | It's looking at me.
+partner yami * | I was afraid of the dark, once. Then it had your hands.
+partner yami * | Just promise me you come back out of it. Every time.
+partner yami * | If I drop something in there, can I have it back? I'm asking about my good pan.
+friend yami * | Warn me before you do that. I lost a hat last time.
+friend yami gruff | The night follows you around now. Typical.
+child yami * | {player} turned the night on!
+child yami cheeky | Can it eat my vegetables?
+child yami shy | Can I hold your other hand? The one that's not black.
+grown yami * | I used to check under the bed for that. Turns out it was you.
 
 # ------------------------------------------------------------------ the beasts
 civilian uo * | It breathed FIRE. That's a dragon. That's a real, actual dragon!

@@ -224,6 +224,10 @@ public final class UoFx {
             com.hexhaki.piece.client.allo.AlloFx.accept(m); // 6.6.7: the Ryu Ryu no Mi's (830 to 849)
             return;
         }
+        if (m.kind() >= com.hexhaki.piece.yami.YamiClock.FX && m.kind() <= com.hexhaki.piece.yami.YamiClock.LAST) {
+            com.hexhaki.piece.client.yami.YamiFx.accept(m); // the Yami Yami no Mi's (1100 to 1139)
+            return;
+        }
         if (m.kind() >= 800 && m.kind() < 830) {
             com.hexhaki.piece.client.mera.MeraFx.accept(m); // 6.5.7: the Mera Mera no Mi's (800 to 829)
             return;

@@ -31,11 +31,11 @@ public final class PowerLines {
     public static final String[] WHO = {"civilian", "pirate", "marine", "kid", "partner", "friend", "child", "grown"};
     /** The powers with lines of their own; {@link #ODD} takes every other fruit's. */
     public static final String[] POWERS = {"gura", "hie", "magu", "noro", "supa", "horo", "ito", "mochi", "pika", "uo", "ushi", "suna", "jiki",
-        "lucci", "allo", "mera", "phoenix", "soru", "odd", "dragon", "any", "nika", "awaken", "gear5", "giant", "stargun", "bolt", "bajrang"};
+        "lucci", "allo", "mera", "yami", "phoenix", "soru", "odd", "dragon", "any", "nika", "awaken", "gear5", "giant", "stargun", "bolt", "bajrang"};
     public static final String ANY = "any";
     public static final String ODD = "odd";
     /** Those that frighten whoever does not know their user. */
-    static final Set<String> DREADFUL = Set.of("gura", "magu", "horo", "lucci", "allo", "soru", "dragon", "giant", "bajrang");
+    static final Set<String> DREADFUL = Set.of("gura", "magu", "horo", "lucci", "allo", "soru", "dragon", "yami", "giant", "bajrang");
 
     /** One line: whose, of what, in which tempers (empty: any), its words. */
     public record Line(String who, String power, Set<String> tempers, String text) {

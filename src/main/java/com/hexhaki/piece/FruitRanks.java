@@ -13,7 +13,7 @@ package com.hexhaki.piece;
 import com.hexhaki.fruit.Fruit;
 
 /**
- * 3.2.0: every fruit's rank (Common, Uncommon, Rare, Legendary or Mythical: Mythical the Nika fruit and the Uo Uo no Mi, Legendary the
+ * 3.2.0: every fruit's rank (Common, Uncommon, Rare, Legendary or Mythical: Mythical the Nika fruit, the Uo Uo, the Tori Tori and the Yami Yami no Mi, Legendary the
  * strongest of the rest), its colour (the fruit's name is written in it: the language file's names carry the colour code) and its line
  * in the tooltip (client/FruitTooltip). Pure.
  */
@@ -55,6 +55,9 @@ public final class FruitRanks {
         }
         if (fruit == Fruit.UO) {
             return Rank.MYTHICAL;
+        }
+        if (fruit == Fruit.YAMI) {
+            return Rank.MYTHICAL; // the Yami Yami no Mi, the darkness that puts out every other fruit
         }
         if (fruit == Fruit.NORO) {
             return Rank.COMMON; // 3.3.4: the Noro Noro no Mi

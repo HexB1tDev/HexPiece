@@ -115,7 +115,7 @@ public final class FirstPersonLight {
         long now = now();
         CLIPS.put(id, new Clip(name, now));
         Minecraft minecraft = Minecraft.m_91087_();
-        if (minecraft.f_91074_ != null && minecraft.f_91074_.m_19879_() == id && name.startsWith("pika_")) {
+        if (minecraft.f_91074_ != null && minecraft.f_91074_.m_19879_() == id && (name.startsWith("pika_") || name.equals("yami_kick"))) {
             FirstPersonLegs.clip(name, now);
         }
     }
@@ -262,6 +262,18 @@ public final class FirstPersonLight {
         float[][] pose = StylePoser.sample(clip.name, now() - clip.start + partial);
         double[] out = new double[3];
         place(player, false, partial, Vec3.f_82478_, StyleRig.limb(pose, part, 0.0, along, 0.0), out);
+        return new Vec3(out[0], out[1], out[2]);
+    }
+
+    /** The same, {@code dx} px across the arm from its middle line. */
+    public static Vec3 arm(Player player, int part, double dx, double along, String prefix, float partial) {
+        Clip clip = CLIPS.get(player.m_19879_());
+        if (clip == null || !clip.name.startsWith(prefix)) {
+            return null;
+        }
+        float[][] pose = StylePoser.sample(clip.name, now() - clip.start + partial);
+        double[] out = new double[3];
+        place(player, false, partial, Vec3.f_82478_, StyleRig.limb(pose, part, dx, along, 0.0), out);
         return new Vec3(out[0], out[1], out[2]);
     }
 

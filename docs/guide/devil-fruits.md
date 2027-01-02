@@ -2,9 +2,9 @@
 
 # Devil Fruits
 
-Twenty-seven fruits, how one is found and lost, and what they do to whoever eats them.
+Twenty-eight fruits, how one is found and lost, and what they do to whoever eats them.
 
-[Finding one, and losing it](#finding-one-and-losing-it) · [The fruits](#the-fruits) · [Powers](#powers) · [Gear 5](#gear-5)
+[Finding one, and losing it](#finding-one-and-losing-it) · [The fruits](#the-fruits) · [Powers](#powers) · [The darkness](#the-darkness) · [Gear 5](#gear-5)
 
 ## Finding one, and losing it
 
@@ -24,7 +24,7 @@ Every town has a dealer who buys fruits. What he pays is on the page [Hexes and 
 
 | Rank | Fruits |
 | --- | --- |
-| ★★★★★ **Mythical** | Hito Hito no Mi, Model: Nika · Uo Uo no Mi, Model: Seiryu · Tori Tori no Mi, Model: Phoenix |
+| ★★★★★ **Mythical** | Hito Hito no Mi, Model: Nika · Uo Uo no Mi, Model: Seiryu · Tori Tori no Mi, Model: Phoenix · Yami Yami no Mi |
 | ★★★★☆ **Legendary** | Gura Gura no Mi · Pika Pika no Mi · Mochi Mochi no Mi · Soru Soru no Mi · Neko Neko no Mi, Model: Leopard · Jiki Jiki no Mi |
 | ★★★☆☆ **Rare** | Mera Mera no Mi · Hie Hie no Mi · Magu Magu no Mi · Suna Suna no Mi · Ito Ito no Mi · Ryu Ryu no Mi, Model: Allosaurus |
 | ★★☆☆☆ **Uncommon** | Supa Supa no Mi · Bane Bane no Mi · Bomu Bomu no Mi · Ushi Ushi no Mi, Model: Giraffe |
@@ -40,10 +40,30 @@ Each Devil Fruit has up to seven moves of its own, on `Z` `X` `C` `V` `B` `N` an
 - Its moves are bought one by one with [skill points](growing-stronger.md#levels-and-skill-points).
 
 Logia fruits (fire, ice, magma, light, sand) turn your body into their element, so attacks pass through you unless the attacker uses
-Haki. Zoan fruits such as the Azure Dragon, the Phoenix, the Leopard, the Allosaurus and the Giraffe turn you into a full 3D
+Haki. The Yami Yami no Mi is the one that does not: see [The darkness](#the-darkness). Zoan fruits such as the Azure Dragon, the Phoenix, the Leopard, the Allosaurus and the Giraffe turn you into a full 3D
 creature, with a camera over your shoulder for aiming.
 
 ![Devil Fruit forms](../gallery/forms.jpg)
+
+## The darkness
+
+The **Yami Yami no Mi** draws in, keeps and throws back. Whatever it swallows, be it bodies, blows, shots, trees or houses, fills the **Hoard**, the bar beside the
+hotbar. The fuller the Hoard, the harder it comes back out.
+
+| Key | Tap | Hold |
+| --- | --- | --- |
+| `Z` **Black Vortex** | Rips whoever is aimed at into the hand | Drags in everyone ahead, with bullets, cannonballs and powers in flight; the nearest is taken by the neck. Let go, and a kick in the chest sends them flying |
+| `X` **Black Hole** | The ground opens under whoever is aimed at | The dark spreads from the feet and swallows trees, houses and people; the land comes back later |
+| `C` **Liberation** | The Hoard thrown straight ahead | The Hoard falls out of the sky on the place aimed at |
+| `V` **Sink** | Down into the dark, and up where you aim | Stay under, untouchable, and move; let go to burst out |
+| `B` **Devour** | For a moment the next blow is eaten, and whoever struck is dragged into the hand | |
+| `N` **Singularity** | A ball that hangs, pulls everything in, falls silent and blows | |
+| `M` **The Dark Awakens** | With a full Hoard: every move greater for a minute. Again: **Black World** | |
+
+- **Whoever the darkness holds has no Devil Fruit.** Their move stops, their form drops, their body is solid again. Swords, guns and Haki are still theirs.
+- With somebody in the hand, the next key decides: left click punches through them, `X` slams them into the pit, `N` seals them in the ball, `C` empties the Hoard into
+  them.
+- **Its weakness:** the darkness draws blows in as well. Nothing passes through its eater, and every blow hurts a fifth more.
 
 ## Gear 5
 

@@ -36,11 +36,21 @@ public final class FruitSea {
     }
 
     /** Whether {@code body} wears the sea's own stone on its wrists (server/Seastone: the Seastone Cuffs). */
-    public static boolean bound(Entity body) {
+    public static boolean cuffed(Entity body) {
         return body instanceof net.minecraft.world.entity.LivingEntity living && living.m_21023_(PieceEffects.SEASTONE.get());
     }
 
-    /** Whether the sea has {@code body}'s fruit: under water, or bound with its stone. */
+    /** Whether the darkness of the Yami Yami no Mi holds {@code body} (server/DarkHeld). */
+    public static boolean dark(Entity body) {
+        return body instanceof net.minecraft.world.entity.LivingEntity living && living.m_21023_(PieceEffects.DARK_HELD.get());
+    }
+
+    /** Whether {@code body}'s fruit is taken from it on dry land: by the sea's own stone, or by the darkness. */
+    public static boolean bound(Entity body) {
+        return cuffed(body) || dark(body);
+    }
+
+    /** Whether {@code body}'s fruit is taken from it: under water, in the sea's own stone, or in the darkness. */
     public static boolean taken(Entity body) {
         return under(body) || bound(body);
     }

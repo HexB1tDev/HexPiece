@@ -253,6 +253,11 @@ public final class PiecePatch implements Opcodes {
     static final String[] JIKI = {"jiki", "Jiki Jiki no Mi", "Magnet", "B261FF",
         "A Paramecia that grants its eater magnetism: to send bullets back at their shooters, push away anyone who brings metal close,"
             + " build an arm of scrap that fires saws and its own fist, and forge a cannon that fires a purple beam. Eustass Kid's fruit."};
+    /** The Yami Yami no Mi, a Mythical Logia, Marshall D. Teach's (server/YamiKit, client/yami). */
+    static final String[] YAMI = {"yami", "Yami Yami no Mi", "Darkness", "8A5BC7",
+        "A Logia that makes its eater darkness itself: it draws everything in, swallows blows, houses and people, keeps them, and throws them"
+            + " back. Whoever it holds has no Devil Fruit at all. It cannot let a blow pass through: its eater feels every one of them, and"
+            + " more. Marshall D. Teach's fruit."};
     /** 3.3.5: the Supa Supa no Mi, an Uncommon Paramecia, Daz Bones' (Mr. 1). */
     static final String[] SUPA = {"supa", "Supa Supa no Mi", "Blade", "8FB3DA",
         "A Paramecia that turns any part of its eater's body into steel blades: arms, fingers, feet, the whole body, hard enough that no"
@@ -492,6 +497,9 @@ public final class PiecePatch implements Opcodes {
         // transition point or a style key is held (the secondary preset reaches both presets; releases always pass)
         {"com/hexhaki/fruit/FruitServer", "action", "com/hexhaki/fruit/FruitKit", "action", "(Lnet/minecraft/server/level/ServerPlayer;III)V",
             "com/hexhaki/piece/server/CombatActions", "fruitAction", 1},
+        // an eater the darkness alone holds (server/YamiSeal) loses the fruit and nothing else: not the sea's weakness of the arms
+        {"com/hexhaki/fruit/FruitServer", "tick", "net/minecraft/server/level/ServerPlayer", "m_7292_", "(Lnet/minecraft/world/effect/MobEffectInstance;)Z",
+            "com/hexhaki/piece/server/YamiSeal", "seaEffect", 2},
         // 5.4.9 (the owner: "check WHY armament haki (tested with only ryou) causes a ton of lag whenever it's turned on + Ryou no longer
         // will give a speed boost"): the original re-adds its Haki effects every tick (Ryou: speed, resistance, jump, fire resistance;
         // Armament: speed, resistance), each re-add re-applying its attribute and sending its packet; through RyouServer.hakiEffect,
@@ -1244,14 +1252,15 @@ public final class PiecePatch implements Opcodes {
         // 5.0.8: the Shari Shari, Beri Beri and Kuku Kuku no Mi (ordinals 17 to 19)
         // 5.0.9: the Fuku Fuku no Mi; 5.2.8: the Soru Soru no Mi; 6.2.7: the Ushi Ushi no Mi, Model: Giraffe; 6.2.8: the Neko Neko no
         // Mi, Model: Leopard; 6.5.7: the Mera Mera no Mi, a Logia; 6.6.7: the Ryu Ryu no Mi, Model: Allosaurus; 6.7.6: the Suna Suna
-        // no Mi, a Logia; 6.7.7: the Jiki Jiki no Mi
+        // no Mi, a Logia; 6.7.7: the Jiki Jiki no Mi; the Yami Yami no Mi, a Logia whose body lets no blow pass through (not marked as
+        // one here: what the mark gives is that dodge)
         // (each new fruit last: every saved fruit keeps its id)
         String[][] extra = {UO, HIE, NORO, SUPA, HORO, ITO, MOCHI, TORI, KIRO, SUBE, BANE, BOMU, SHARI, BERI, KUKU, FUKU, SORU, USHI, NEKO,
-            MERA, RYU, SUNA, JIKI};
+            MERA, RYU, SUNA, JIKI, YAMI};
         String[] names = {"UO", "HIE", "NORO", "SUPA", "HORO", "ITO", "MOCHI", "TORI", "KIRO", "SUBE", "BANE", "BOMU", "SHARI", "BERI",
-            "KUKU", "FUKU", "SORU", "USHI", "NEKO", "MERA", "RYU", "SUNA", "JIKI"};
+            "KUKU", "FUKU", "SORU", "USHI", "NEKO", "MERA", "RYU", "SUNA", "JIKI", "YAMI"};
         boolean[] logia = {false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
-            false, false, false, true, false, true, false};
+            false, false, false, true, false, true, false, false};
         String type = "L" + FRUIT + ";";
         for (String name : names) {
             node.fields.add(new FieldNode(ACC_PUBLIC | ACC_STATIC | ACC_FINAL | ACC_ENUM, name, type, null, null));

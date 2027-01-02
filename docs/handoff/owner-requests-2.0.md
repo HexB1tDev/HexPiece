@@ -400,5 +400,8 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     Logia body, blows always land and hurt a fifth more.
     CANCELLING: whoever the darkness holds has no fruit at all: no move, no form, no Logia body, whatever runs ends at once. The Seastone Cuffs' gate does this already (FruitSea.bound, server/Powers.refuse and passives, PikaMoves.inWater), and Powers.set ends Gear 5 from outside the locked files (GearServerController.endGearFive): the Nika fruit's
     own files are not touched.
-    THE DARKNESS: yami/DarkArt, seen with tools/preview/YamiShots, not used by anything in the game yet: perch (on the body), held (in the hand), vortex, pool, sphere, loom (awake). Pure black alone, its shape shown by outline, gaps and how thin it lies; bands and domes turned to the eye, 2,900 to 12,800 quads a form. Waits for HexB1tDev's word on the look;
-    the moves are built after it.
+    THE DARKNESS, as settled: "why does it have tentacles?" (the anime's frame and two GIFs sent: torn black with grey shards and a stippled edge, a vortex on a black hand, a sea, fire, a twister), "that looks horrible" (polygons), "looks good but fire on the player's back looks unnatural", "this whole move looks off" (the
+    first hold). So: PAINTED BLACK INK (tools/ink_art.py paints the one picture, textures/piece/ink.png; yami/Ink, DarkArt and DarkMoves lay it on a few quads; client/yami/YamiFx gives them to the game). Never thin curls, streams or loops (they read as tentacles or hair), never flat polygons, nothing on the body:
+    only the hand is black, and awake a low pool round the feet.
+    BLACK VORTEX HELD: "pull them and grab them by the neck completely stunned, when letting go kick them hard on the chest ragdolling and pushing back hard" (a picture: held up by the neck at arm's length, hanging limp): YamiMoves.Grip, the arm straight out, the hand at the throat, the body limp with its eyes shut.
+    BOSSES: sealed 2.5 s at most and not again for 10 s (YamiSeal.BOSS_SEAL, BOSS_REST). SOUNDS: Minecraft's own of the deep dark (tools/vanilla_sounds.py yami).

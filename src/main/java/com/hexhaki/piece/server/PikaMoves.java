@@ -1152,6 +1152,8 @@ public final class PikaMoves {
         int straight;
         /** 3.4.1: what is seen and heard where it comes to rest (Dawn Pistol's crater and dust); null: nothing more. */
         java.util.function.BiConsumer<ServerPlayer, Vec3> landed;
+        /** 2.5.6: it tumbles already (server/Knockdowns has it until it is up again): nothing more where it comes down (Black Vortex' kick). */
+        boolean tumbling;
 
         Launch(ServerLevel level, ServerPlayer owner, LivingEntity body, Vec3 carry, double speed) {
             this.level = level;
@@ -1245,6 +1247,9 @@ public final class PikaMoves {
         boolean down(long now) {
             if (this.landed != null) {
                 this.landed.accept(this.owner, this.body.m_20182_());
+            }
+            if (this.tumbling) {
+                return true;
             }
             HakiFalls.knockDown(this.level, this.body, (int) Math.max(40L, Z_KICK_STUN - (now - this.start)), false);
             return true;

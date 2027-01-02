@@ -65,10 +65,15 @@ public final class Knockdowns {
      * held it and it is thrown). It is staggered from now; the clients are told when it goes.
      */
     public static void knocked(LivingEntity body, Vec3 launch, int delay) {
+        knocked(body, launch, delay, false);
+    }
+
+    /** The same; {@code counted}: the hold this throw ends has climbed the ladder of hard controls already, and the fall is a part of it. */
+    static void knocked(LivingEntity body, Vec3 launch, int delay, boolean counted) {
         if (!(body.m_9236_() instanceof ServerLevel level) || com.hexhaki.piece.boss.BossGuard.immovable(body)) {
             return; // a boss is never knocked off its feet
         }
-        if (!DOWN.containsKey(body.m_19879_())
+        if (!counted && !DOWN.containsKey(body.m_19879_())
             && !CrowdControl.allow(body, null, 20 + Tumble.DOWN_TICKS + Tumble.GETUP_TICKS)) {
             return; // a player rag-dolled again and again by players: past the ladder's middle (or immune) it is only thrown
         }

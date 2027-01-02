@@ -48,7 +48,8 @@ public final class HandPass {
         return com.hexhaki.piece.client.gura.GuraFx.handWanted(id) || com.hexhaki.piece.client.magu.MaguFx.handWanted(id)
             || com.hexhaki.piece.client.pika.PikaFx.handWanted(id) || com.hexhaki.piece.client.hie.HieFx.handWanted(id)
             || com.hexhaki.piece.client.ito.ItoFx.handWanted(id) || com.hexhaki.piece.client.mera.MeraFx.handWanted(id)
-            || com.hexhaki.piece.client.suna.SunaFx.handWanted(id) || com.hexhaki.piece.client.fist.KingFx.handWanted(id);
+            || com.hexhaki.piece.client.suna.SunaFx.handWanted(id) || com.hexhaki.piece.client.fist.KingFx.handWanted(id)
+            || com.hexhaki.piece.client.yami.YamiFx.handWanted(id);
     }
 
     /** The main hand's pose as the game draws it (after FirstPersonHand's move); after the off hand, the charges on it. */
@@ -89,6 +90,7 @@ public final class HandPass {
             FireMesh.palette(FireMesh.BAND);
             if (buffers instanceof MultiBufferSource.BufferSource source) {
                 source.m_109912_(type);
+                com.hexhaki.piece.client.yami.YamiFx.handPass(matrix, source, id, partial); // the black on one's own hand
             }
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "HandPass.hand");

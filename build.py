@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.5.5"
+VERSION = "2.5.6"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 # A release with a name of its own ("HexPiece Chapter 1") bears that alone: its notes' heading says so (.github/release-notes-<version>.md).
 STAGE = "Experimental"
@@ -254,6 +254,9 @@ NEW_PREFIXES = (
     # 6.7.7: the Jiki Jiki no Mi (Eustass Kid's): its item and icon (HexB1tDev's Jiki pack, input/jiki_v2); its cannon's clips, Photon
     # effects, particle textures and scrap rig come out of the same pack (tools/jiki_bake.py)
     "assets/hexhaki/models/item/jiki_jiki_no_mi.json", "assets/hexhaki/textures/item/jiki_jiki_no_mi.png",
+    # the Yami Yami no Mi: its item and its icon, HexB1tDev's own 64 x 64 (input/yami/yami_yami_no_mi.png, as it is)
+    "assets/hexhaki/models/item/yami_yami_no_mi.json", "assets/hexhaki/textures/item/yami_yami_no_mi.png",
+    "assets/hexhaki/textures/mob_effect/darkness_held.png",
     "assets/hexhaki/models/item/neko_neko_no_mi.json", "assets/hexhaki/textures/item/neko_neko_no_mi.png",
     # 6.2.7: the Ushi Ushi no Mi, Model: Giraffe: its item, its icon HexB1tDev's logo (input/kaku/logo.zip, giraffe_fruit_64x64.png)
     "assets/hexhaki/models/item/ushi_ushi_no_mi.json", "assets/hexhaki/textures/item/ushi_ushi_no_mi.png",

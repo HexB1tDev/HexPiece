@@ -9,12 +9,11 @@
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
 import com.hexhaki.piece.magu.LavaArms;
-import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.yami.DarkArt;
 
 /**
  * The darkness of the Yami Yami no Mi by itself ({@link MoveScene}): {@code YamiShots SHOT OUT/ WxH FROM-TO:STEP}, SHOT one of rest (on its
- * master's shoulders and fists), hand (held), vortex, pool, sphere, loom (awake), at night with a trailing "_night".
+ * master's shoulders and hand), hand (held), vortex, pool, sphere, column, mass, stream, loom (awake), at night with a trailing "_night".
  */
 public final class YamiShots extends MoveScene {
     private static final int SEED = 41;
@@ -79,6 +78,15 @@ public final class YamiShots extends MoveScene {
                 this.at = new double[] {0.0, 0.5, 0.4};
                 this.somebody(2.6, 2.6, "marine_1", 215.0).y = -0.55;
             }
+            case "column" -> {
+                this.eye = new double[] {-5.0, 3.4, 11.0};
+                this.at = new double[] {0.0, 3.4, -4.0};
+                this.wide = 60.0;
+            }
+            case "mass", "stream" -> {
+                this.eye = new double[] {-1.0, 2.2, 6.4};
+                this.at = new double[] {0.0, 1.9, 0.0};
+            }
             case "sphere" -> {
                 this.clip = "lift";
                 this.eye = new double[] {-3.6, 2.2, 4.8};
@@ -94,36 +102,49 @@ public final class YamiShots extends MoveScene {
 
     @Override
     void effects(String shot, int t, People.Canvas to) {
-        this.draw(shot, t, this.sink);
+        Inked ink = new Inked(to, this.eye);
+        this.draw(shot, t, ink);
+        ink.done();
         if (System.getenv("COUNT") != null) {
-            int[] n = new int[1];
-            long from = System.nanoTime();
-            this.draw(shot, t, (q, c) -> n[0]++);
-            System.out.println(shot + ": " + n[0] + " quads, " + (System.nanoTime() - from) / 1000 + " us");
+            System.out.println(shot + " " + t + ": " + ink.quads + " quads");
         }
     }
 
-    private void draw(String shot, int t, FireMesh.Sink sink) {
+    private void draw(String shot, int t, com.hexhaki.piece.yami.Ink ink) {
         double ex = -this.eye[0];
         double ey = -this.eye[1];
         double ez = -this.eye[2];
         double[] fist = this.user.rightFist();
         double[] other = this.user.parts[3].at(0.5 / 16, 9.0 / 16, 0.0);
+        double[] elbow = this.user.rightElbow();
+        double[] near = this.user.parts[2].at(0.0, 0.0, 0.0);
+        double[] over = this.user.parts[2].at(1.0, 0.0, 0.0);
         switch (shot.replace("_night", "")) {
             case "rest" -> {
-                DarkArt.Mood mood = new DarkArt.Mood(-0.25, 0.5, 0.1, 0.3);
-                DarkArt.perch(sink, ex + 0.34, ey + 1.46, ez - 0.05, 0.2, 0.5, 1.0, -0.3, 3, 0.95, mood, t, SEED);
-                DarkArt.perch(sink, ex - 0.34, ey + 1.46, ez - 0.05, 0.2, -0.5, 1.0, -0.3, 3, 0.85, mood, t, SEED + 900);
-                DarkArt.perch(sink, ex + fist[0], ey + fist[1], ez + fist[2], 0.15, 0.0, 0.3, 0.3, 2, 0.5, mood, t, SEED + 1800);
-                DarkArt.wisps(sink, ex, ey + 1.5, ez - 0.1, 0.4, 1.0, 9, 0.07, mood, t, SEED);
+                DarkArt.fire(ink, ex, ey + 1.15, ez - 0.2, 0.42, 1.15, 9, 0.0, -0.2, t, SEED);
+                DarkArt.glove(ink, ex + elbow[0], ey + elbow[1], ez + elbow[2], ex + fist[0], ey + fist[1], ez + fist[2], over[0] - near[0], over[1] - near[1], over[2] - near[2], 0.142, 0.0, t, SEED);
             }
             case "hand" -> {
-                DarkArt.held(sink, ex + fist[0], ey + fist[1] + 0.2, ez + fist[2], 0.17, 6, new DarkArt.Mood(0.0, 0.7, 0.0, 0.6), ey, t, SEED);
+                DarkArt.glove(ink, ex + elbow[0], ey + elbow[1], ez + elbow[2], ex + fist[0], ey + fist[1], ez + fist[2], over[0] - near[0], over[1] - near[1], over[2] - near[2], 0.142, 0.0, t, SEED);
+                DarkArt.mass(ink, ex + fist[0], ey + fist[1] + 0.3, ez + fist[2], 0.24, 5, t, SEED);
             }
-            case "vortex" -> DarkArt.vortex(sink, ex + fist[0], ey + fist[1], ez + fist[2] + 0.45, 0.0, 0.0, 1.0, 1.5, 4, Math.min(1.0, (t + 2) / 14.0), ey, t, SEED);
-            case "pool" -> DarkArt.pool(sink, ex, ey, ez, Math.min(4.6, 0.6 + t * 0.14), 14, new DarkArt.Mood(0.2, 0.5, 0.2, 0.4), t, SEED);
-            case "sphere" -> DarkArt.sphere(sink, ex + (fist[0] + other[0]) * 0.5, ey + fist[1] + 0.55, ez + fist[2] + 0.2, 0.42, t, SEED);
-            default -> DarkArt.loom(sink, ex, ey, ez - 1.0, 5.0, 7, new DarkArt.Mood(0.0, 0.3, 0.6, 0.7), t, SEED);
+            case "vortex" -> {
+                DarkArt.gloom(ink, ex + fist[0], ey + fist[1], ez + fist[2] + 0.3, 3.0, 0.45, ey);
+                DarkArt.glove(ink, ex + elbow[0], ey + elbow[1], ez + elbow[2], ex + fist[0], ey + fist[1], ez + fist[2], over[0] - near[0], over[1] - near[1], over[2] - near[2], 0.142, 0.0, t, SEED);
+                DarkArt.wheel(ink, ex + fist[0], ey + fist[1], ez + fist[2] + 0.2, 0.0, 0.0, 1.0, 1.35, Math.min(1.0, (t + 2) / 14.0), t * 0.16, t, SEED);
+            }
+            case "pool" -> DarkArt.sea(ink, ex, ey, ez, Math.min(4.6, 0.6 + t * 0.14), 30, 2.3, t, SEED, null);
+            case "sphere" -> DarkArt.ball(ink, ex + (fist[0] + other[0]) * 0.5, ey + fist[1] + 0.55, ez + fist[2] + 0.2, 0.42, 1.0, t, SEED);
+            case "column" -> {
+                DarkArt.sea(ink, ex, ey, ez - 6.0, 6.5, 30, 1.7, t, SEED, null);
+                DarkArt.column(ink, ex, ey, ez - 6.0, 2.0, 9.0, t, SEED);
+            }
+            case "mass" -> DarkArt.mass(ink, ex, ey + 2.2, ez - 2.0, 1.6, 8, t, SEED);
+            case "stream" -> DarkArt.stream(ink, ex - 5.0, ey + 1.5, ez - 1.5, ex + 5.0, ey + 2.0, ez - 1.5, 0.3, 0.45, 0.5, 1.0, t, SEED);
+            default -> {
+                DarkArt.sea(ink, ex, ey, ez, 3.4, 16, 1.1, t, SEED, null);
+                DarkArt.fire(ink, ex, ey, ez - 1.0, 1.3, 3.8, 16, 0.0, 0.0, t, SEED);
+            }
         }
     }
 }

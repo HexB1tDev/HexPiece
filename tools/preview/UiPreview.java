@@ -2047,6 +2047,19 @@ public class UiPreview {
 
     /** 5.5.7: the Progression rules: the log's Masteries page (an attribute picked, Fruit's keys, none) and the health bar. */
     /** 5.6.2: a legendary boss's intro (the letterbox, "LEGENDARY", its name) at three moments, and the bosses' bars, over a stormy sea. */
+    /** The Hoard's bar over day and night: empty, filling, full, awake. */
+    static void hoard(String dir) throws Exception {
+        Object[][] states = {{0.0, 0.0, 0}, {0.18, 0.0, 0}, {0.64, 0.0, 0}, {1.0, 0.0, 0}, {1.0, 0.72, 43}, {1.0, 0.1, 6}};
+        save(dir, "hoard", 190, 132, 4, c -> {
+            c.gradient(0, 0, 95, 132, 0xFF7FB2E5, 0xFF6F9A4B);
+            c.gradient(95, 0, 190, 132, 0xFF101522, 0xFF1D2618);
+            for (int i = 0; i < states.length * 2; i++) {
+                Object[] s = states[i % states.length];
+                com.hexhaki.piece.ui.HoardView.draw(c, 10 + 95 * (i / states.length), 3 + 21 * (i % states.length), (Double) s[0], (Double) s[1], (Integer) s[2], "M", 40.0 + 7 * i);
+            }
+        });
+    }
+
     static void bosses(String dir) throws Exception {
         double len = com.hexhaki.piece.boss.BossRules.INTRO / 20.0;
         Object[][] intros = {{"intro-kraken-in", "KRAKEN", "Terror of the Deep", 0.35}, {"intro-kraken", "KRAKEN", "Terror of the Deep", 2.5},
@@ -2604,6 +2617,10 @@ public class UiPreview {
         String dir = args[0];
         if (args.length > 1 && args[1].equals("quests")) {
             quests(args[0]);
+            return;
+        }
+        if (args.length > 1 && args[1].equals("hoard")) {
+            hoard(dir); // the Yami fruit's bar beside the hotbar
             return;
         }
         if (args.length > 1 && args[1].equals("bosses")) {

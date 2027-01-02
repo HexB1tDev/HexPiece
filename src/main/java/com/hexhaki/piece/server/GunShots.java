@@ -170,6 +170,27 @@ public final class GunShots {
             ball.velocity.f_82479_, ball.velocity.f_82480_, ball.velocity.f_82481_, false, gun.ordinal()));
     }
 
+    /** The balls of {@code player}'s foes that pass within {@code radius} of {@code at} now are gone (the darkness eats them); how many. */
+    static int swallow(ServerPlayer player, Vec3 at, double radius) {
+        int eaten = 0;
+        for (Iterator<Ball> it = ACTIVE.iterator(); it.hasNext(); ) {
+            Ball ball = it.next();
+            if (ball.owner == player || ball.practice || ball.level != player.m_9236_() || !com.hexhaki.fruit.FruitUtil.foe(player, ball.owner)) {
+                continue;
+            }
+            Vec3 from = at(ball, ball.age);
+            Vec3 step = at(ball, ball.age + 1).m_82546_(from);
+            double k = Math.max(0.0, Math.min(1.0, at.m_82546_(from).m_82526_(step) / Math.max(1.0E-9, step.m_82556_())));
+            Vec3 near = from.m_82549_(step.m_82490_(k));
+            if (near.m_82554_(at) <= radius) {
+                stop(ball, near, S2CGunShot.AIR);
+                it.remove();
+                eaten++;
+            }
+        }
+        return eaten;
+    }
+
     static Vec3 at(Ball ball, double ticks) {
         return new Vec3(GunRules.at(ball.gun, ball.start.f_82479_, ball.velocity.f_82479_, ticks, ball.haki, false),
             GunRules.at(ball.gun, ball.start.f_82480_, ball.velocity.f_82480_, ticks, ball.haki, true),

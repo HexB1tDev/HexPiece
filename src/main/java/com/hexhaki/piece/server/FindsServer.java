@@ -194,7 +194,7 @@ public final class FindsServer {
     /** Whoever comes to see somebody bound sees the cuffs on them. */
     @SubscribeEvent
     public static void startTracking(PlayerEvent.StartTracking event) {
-        if (event.getTarget() instanceof LivingEntity body && FruitSea.bound(body) && event.getEntity() instanceof ServerPlayer viewer) {
+        if (event.getTarget() instanceof LivingEntity body && FruitSea.cuffed(body) && event.getEntity() instanceof ServerPlayer viewer) {
             PieceNetwork.sendTo(viewer, S2CFind.bound(body, body.m_21124_(PieceEffects.SEASTONE.get()).m_19557_()));
         }
     }

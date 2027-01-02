@@ -40,6 +40,9 @@ public final class PieceEffects {
     /** Bound with the Seastone Cuffs: a fruit asleep (server/Seastone, server/FindsServer). */
     public static final RegistryObject<MobEffect> SEASTONE = EFFECTS.register("seastone", com.hexhaki.piece.server.Seastone::new);
 
+    /** Held by the darkness of the Yami Yami no Mi: no Devil Fruit (server/DarkHeld, server/YamiSeal). */
+    public static final RegistryObject<MobEffect> DARK_HELD = EFFECTS.register("darkness_held", com.hexhaki.piece.server.DarkHeld::new);
+
     private PieceEffects() {
     }
 

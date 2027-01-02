@@ -167,17 +167,17 @@ public final class JikiTests {
         Check.that(lo[1] > hanging + 0.15, "bent at the elbow, the forearm and fist come up with it: " + lo[1] + " from " + hanging);
     }
 
-    /** A Legendary Paramecia, last of the fruits, with its lore, name, item and icon. */
+    /** A Legendary Paramecia, with its lore, name, item and icon. */
     static void fruit() throws Exception {
-        Check.that(Fruit.JIKI.ordinal() == Fruit.values().length - 1 && Fruit.JIKI.ordinal() == Fruit.SUNA.ordinal() + 1
-            && Fruit.JIKI.id.equals("jiki"), "the Jiki fruit last among the fruits, after the Suna fruit");
+        Check.that(Fruit.JIKI.ordinal() == Fruit.SUNA.ordinal() + 1
+            && Fruit.JIKI.id.equals("jiki"), "the Jiki fruit right after the Suna fruit");
         Check.that(FruitRanks.of(Fruit.JIKI) == FruitRanks.Rank.LEGENDARY, "the Jiki Jiki no Mi is Legendary");
         FruitLore.Lore lore = FruitLore.of("JIKI");
         Check.that(lore != null && lore.kind().equals("Paramecia") && lore.english().equals("Magnet-Magnet Fruit")
             && !lore.description().matches("(?i).*\\byou(r)?\\b.*"), "its lore: a Paramecia, the Magnet-Magnet Fruit, never addressing the player");
         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
-        Check.that(patch.contains("static final String[] JIKI = {\"jiki\", \"Jiki Jiki no Mi\", \"Magnet\"") && patch.contains("RYU, SUNA, JIKI}")
-            && patch.contains("\"SUNA\", \"JIKI\"}") && patch.contains("false, false, false, true, false, true, false};"),
+        Check.that(patch.contains("static final String[] JIKI = {\"jiki\", \"Jiki Jiki no Mi\", \"Magnet\"") && patch.contains("RYU, SUNA, JIKI, YAMI}")
+            && patch.contains("\"SUNA\", \"JIKI\", \"YAMI\"}") && patch.contains("false, false, false, true, false, true, false, false};"),
             "added to the original's fruits, not a Logia");
         Check.that(Files.readString(SRC.resolve("HexPiece.java")).contains("Fruit.JIKI, com.hexhaki.piece.server.JikiKit::new"), "its kit registered");
         String lang = Files.readString(RES.resolve("lang/en_us.json"));

@@ -64,7 +64,7 @@ public final class SunaTests {
             && !lore.description().matches("(?i).*\\byou(r)?\\b.*"), "its lore: a Logia, the Sand-Sand Fruit, never addressing the player");
         String patch = Files.readString(Path.of("patch/PiecePatch.java"));
         Check.that(patch.contains("static final String[] SUNA = {\"suna\", \"Suna Suna no Mi\", \"Sand\"") && patch.contains("MERA, RYU, SUNA, ")
-            && patch.contains("\"MERA\", \"RYU\", \"SUNA\", ") && patch.contains("false, false, false, true, false, true, false};"),
+            && patch.contains("\"MERA\", \"RYU\", \"SUNA\", ") && patch.contains("false, false, false, true, false, true, false, false};"),
             "added to the original's fruits as a Logia");
         Check.that(Files.readString(SRC.resolve("HexPiece.java")).contains("Fruit.SUNA, com.hexhaki.piece.server.SunaKit::new"), "its kit registered");
         String lang = Files.readString(RES.resolve("lang/en_us.json"));

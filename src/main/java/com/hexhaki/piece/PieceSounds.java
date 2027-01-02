@@ -81,6 +81,11 @@ public final class PieceSounds {
             String name = event[0];
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
         }
+        // the Yami Yami no Mi's (yami/YamiSounds: Minecraft's sounds, tools/vanilla_sounds.py YAMI)
+        for (String[] event : com.hexhaki.piece.yami.YamiSounds.EVENTS) {
+            String name = event[0];
+            BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));
+        }
         // the Suna Suna no Mi's (HexB1tDev's Suna pack, input/suna: suna/Suna.SOUNDS)
         for (String name : com.hexhaki.piece.suna.Suna.SOUNDS) {
             BY_NAME.put(name, SOUNDS.register(name, () -> SoundEvent.m_262824_(HexHaki.id(name))));

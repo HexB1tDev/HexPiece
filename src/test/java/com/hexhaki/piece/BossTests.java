@@ -901,7 +901,7 @@ public final class BossTests {
         String effects = Files.readString(Path.of(SRC + "PieceEffects.java"));
         Matcher m = Pattern.compile("EFFECTS\\.register\\(\"(\\w+)\"").matcher(effects);
         while (m.find()) {
-            Check.that(Set.of("transformed", "gloom", "broken_bones", "rage", "seastone").contains(m.group(1)), "the mod's effect " + m.group(1) + " sorted");
+            Check.that(Set.of("transformed", "gloom", "broken_bones", "rage", "seastone", "darkness_held").contains(m.group(1)), "the mod's effect " + m.group(1) + " sorted");
         }
     }
 

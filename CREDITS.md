@@ -44,6 +44,8 @@ HexPiece includes the openly licensed works below. Their licences are kept insid
   made for HexPiece by HexB1tDev and are HexB1tDev's own work.
 - **The ancient cannons.** The models and textures of the three ancient cannons (`assets/hexpiece/geo/cannons`) were made for HexPiece by HexB1tDev and
   are HexB1tDev's own work.
+- **The Yami Yami no Mi's icon.** The picture of the fruit (`input/yami/yami_yami_no_mi.png`, `assets/hexhaki/textures/item/yami_yami_no_mi.png`) was
+  made for HexPiece by HexB1tDev and is HexB1tDev's own work.
 - **The jewelry, the relics and the Hexes.** The icons of the 64 pieces of jewelry and the six relics (`input/jewels`) and of the Hexes
   (`input/hexes`) were made for HexPiece by HexB1tDev and are HexB1tDev's own work.
 - **Gear 5's song and the rubber's stretch.** The music of Gear 5's awakening (`assets/hexhaki/sounds/piece/theme/gear5.ogg`) and the

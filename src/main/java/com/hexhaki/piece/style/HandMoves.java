@@ -216,6 +216,31 @@ public final class HandMoves {
         {16, 0, 0, 0, 0, 0, 0}};
     static final double[][] PHOENIX_KICK = {{0, 0, 0, 0, 0, 0, 0}, {4, 0.1, 0.02, 0.08, -6, -12, -10}, {12, 0.12, 0.03, 0.09, -7, -13, -11},
         {22, 0.26, 0.06, -0.04, 0, -38, -24}, {30, 0.25, 0.05, -0.04, 0, -36, -22}, {38, 0, 0, 0, 0, 0, 0}};
+    /**
+     * The Yami Yami no Mi's (tools/yami_anims.py): the palm thrust out at them (3); the snatch, shot out (1) and hauled back to the shoulder
+     * (8); the vortex held open before the palm, straining; the hand closed on nothing.
+     */
+    static final double[][] YAMI_REACH = {{0, 0, 0, 0, 0, 0, 0}, {1, 0.05, -0.02, 0.1, -6, -6, -6}, {3, -0.18, 0.1, -0.34, 10, 10, 0}};
+    static final double[][] YAMI_RIP = {{0, -0.12, 0.08, -0.26, 8, 8, 0}, {1, -0.2, 0.11, -0.42, 10, 12, 0}, {4, -0.18, 0.1, -0.38, 9, 11, 0},
+        {8, 0.1, 0.02, 0.1, -8, -10, -12}, {12, 0.08, 0.01, 0.08, -6, -8, -10}, {24, 0, 0, 0, 0, 0, 0}};
+    static final double[][] YAMI_VORTEX = {{0, -0.18, 0.1, -0.34, 10, 10, 0}, {2, -0.16, 0.11, -0.28, 12, 8, 0}, {64, -0.15, 0.12, -0.27, 13, 8, 0}};
+    static final double[][] YAMI_CLOSE = {{0, -0.15, 0.12, -0.27, 13, 8, 0}, {2, -0.02, 0.08, -0.04, 6, -4, -8}, {12, 0, 0, 0, 0, 0, 0}};
+    /** A throat in the hand: shut on it, driven up (8) and held there at arm's length; the hand opening as the heel lands (6), flung back. */
+    static final double[][] YAMI_GRIP = {{0, -0.16, 0.06, -0.2, 8, 20, 0}, {2, -0.2, 0.06, -0.16, 18, 30, 0}, {8, -0.2, 0.13, -0.1, 36, 36, 0},
+        {78, -0.2, 0.13, -0.1, 36, 36, 0}};
+    static final double[][] YAMI_KICK = {{0, -0.2, 0.13, -0.1, 36, 36, 0}, {5, -0.2, 0.05, -0.12, 30, 33, 0}, {6, 0.06, 0.08, 0.0, 4, -14, -12},
+        {12, 0.1, 0.0, 0.05, -5, -12, -10}, {24, 0, 0, 0, 0, 0, 0}};
+    /** The dark spreading from under both palms, shut with a clap (12); pressed between the hands (13) and thrown (14). */
+    static final double[][] YAMI_SPREAD = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.06, 0.14, 0.02, 20, -8, -6}, {6, -0.04, -0.1, -0.2, -28, 4, 0}, {88, -0.04, -0.11, -0.2, -30, 4, 0}};
+    static final double[][] YAMI_SNAP = {{0, -0.04, -0.11, -0.2, -30, 4, 0}, {4, 0.12, 0.04, -0.1, 0, -20, -12}, {11, 0.08, 0.04, -0.12, 2, -14, -10},
+        {12, -0.26, 0.06, -0.24, 4, 24, 0}, {18, 0, 0, 0, 0, 0, 0}};
+    static final double[][] YAMI_BALL = {{0, 0, 0, 0, 0, 0, 0}, {5, -0.2, 0.06, -0.14, 4, 22, 0}, {11, -0.24, 0.07, -0.13, 4, 26, 0}, {13, 0.08, 0.05, 0.1, -4, -10, -12},
+        {14, -0.2, 0.1, -0.44, 8, 14, 0}, {20, -0.17, 0.08, -0.38, 6, 12, 0}, {32, 0, 0, 0, 0, 0, 0}};
+    /** Held in and thrown open (15); the raised hand clenched (3) and brought down with all of it (12). */
+    static final double[][] YAMI_AWAKEN = {{0, 0, 0, 0, 0, 0, 0}, {4, -0.16, 0.05, -0.04, 2, 22, 8}, {13, -0.17, 0.05, -0.03, 2, 24, 9}, {15, 0.24, 0.1, -0.14, 6, -34, -20},
+        {30, 0.2, 0.07, -0.1, 4, -28, -16}, {42, 0, 0, 0, 0, 0, 0}};
+    static final double[][] YAMI_FIST = {{0, 0.04, 0.3, -0.02, 45, 0, 0}, {3, 0.04, 0.26, 0.02, 40, 0, 0}, {11, 0.04, 0.27, 0.03, 42, 0, 0}, {12, -0.05, -0.1, -0.3, -20, 4, 0},
+        {22, -0.05, -0.09, -0.26, -17, 4, 0}, {36, 0, 0, 0, 0, 0, 0}};
     static final double[][] PUSH_END = {{0, -0.1, -0.04, -0.28, -22, 8, 0}, {3, 0.2, 0.16, -0.1, 20, -20, -20}, {12, 0, 0, 0, 0, 0, 0}};
     static final double[][] THRUST = {{0, 0, 0, 0, 0, 0, 0}, {3, 0.05, -0.04, 0.06, 0, 0, 0}, {5, -0.15, 0.05, -0.4, 8, 10, 0}};
     static final double[][] GATHER_LEG = {{0, 0, 0, 0, 0, 0, 0}, {6, 0.1, 0.01, 0.04, -7, 0, 0}};
@@ -701,6 +726,27 @@ public final class HandMoves {
             case "mera_lances" -> new Move(THROW, 0);
             case "mera_sun" -> new Move(UP, 0.5);
             case "mera_sun_throw" -> new Move(SLAM, 0);
+            // the Yami fruit (tools/yami_anims.py)
+            case "yami_reach" -> new Move(YAMI_REACH, 0);
+            case "yami_rip" -> new Move(YAMI_RIP, 0);
+            case "yami_vortex" -> new Move(YAMI_VORTEX, 0.8);
+            case "yami_close" -> new Move(YAMI_CLOSE, 0);
+            case "yami_grip" -> new Move(YAMI_GRIP, 0.4);
+            case "yami_kick" -> new Move(YAMI_KICK, 0);
+            case "yami_punch" -> new Move(GUARD, 0); // the left fist's: the right hand drawn in
+            case "yami_slam", "yami_rain" -> new Move(SLAM, 0);
+            case "yami_hole" -> new Move(DOWN, 0);
+            case "yami_spread" -> new Move(YAMI_SPREAD, 0.7);
+            case "yami_snap" -> new Move(YAMI_SNAP, 0);
+            case "yami_liberate" -> new Move(BIG, 0);
+            case "yami_call" -> new Move(UP, 0.6);
+            case "yami_sink" -> new Move(MELT, 0);
+            case "yami_rise" -> new Move(RISE, 0);
+            case "yami_devour" -> new Move(SPREAD, 0.3);
+            case "yami_ball" -> new Move(YAMI_BALL, 0.5);
+            case "yami_awaken" -> new Move(YAMI_AWAKEN, 0.5);
+            case "yami_world" -> new Move(UP, 0.3);
+            case "yami_fist" -> new Move(YAMI_FIST, 0);
             // 3.1.9: the Ice fruit
             case "hie_partisan_raise" -> new Move(SIDE, 0.3);
             case "hie_partisan_throw" -> new Move(THROW, 0);

@@ -179,6 +179,9 @@ public final class Tumbles {
 
     /** Whether the body {@code id} lies stunned now, from the moment its legs go until it gets up: its eyes are shut. */
     public static boolean out(int id, float partial) {
+        if (com.hexhaki.piece.client.yami.YamiFx.choked(id)) {
+            return true; // hung by the neck out of a hand of darkness
+        }
         Fallen fallen = FALLEN.isEmpty() ? null : FALLEN.get(id);
         double since = fallen == null ? 0.0 : clock(partial) - fallen.at();
         return fallen != null && since >= 1.0 && since < fallen.down() + StunFall.GETUP_TICKS * 0.5;
@@ -186,6 +189,10 @@ public final class Tumbles {
 
     /** How the limbs of {@code body}, one of the sea's people, lie while it is down ({@link StunFall#limp}); null: it is on its feet. */
     public static float[][] limp(LivingEntity body, float partial) {
+        float[][] held = com.hexhaki.piece.client.yami.YamiFx.hanging(body, partial);
+        if (held != null) {
+            return held;
+        }
         Fallen fallen = FALLEN.isEmpty() ? null : FALLEN.get(body.m_19879_());
         if (fallen == null) {
             return null;

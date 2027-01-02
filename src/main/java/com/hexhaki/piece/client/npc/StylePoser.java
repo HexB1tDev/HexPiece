@@ -23,7 +23,7 @@ public final class StylePoser {
     private static final Map<String, float[]> CACHE = new HashMap<>();
 
     /** The clips an effect is drawn on the hand of (client/FirstPersonLight.fist): each has its keyframes here, or its light hangs beside the hip. */
-    private static final String[] POSED = {"gura_", "magu_", "hie_", "ito_", "mochi_", "style_brawler_", "mera_", "kuku_", "fist_"};
+    private static final String[] POSED = {"gura_", "magu_", "hie_", "ito_", "mochi_", "style_brawler_", "mera_", "kuku_", "fist_", "yami_"};
 
     private StylePoser() {
     }
@@ -46,7 +46,7 @@ public final class StylePoser {
             float[] data = n.startsWith("sword_") || n.equals("style_swordsman_stance") ? SwordPoses.of(n)
                 : n.startsWith("pika_") ? PikaPoses.of(n) : n.startsWith("gura_") ? GuraPoses.of(n) : n.startsWith("magu_") ? MaguPoses.of(n)
                 : n.startsWith("hie_") ? HiePoses.of(n) : n.startsWith("ito_") ? ItoPoses.of(n)
-                : n.startsWith("supa_") ? SupaPoses.of(n) : n.startsWith("mochi_") ? MochiPoses.of(n) : n.startsWith("mera_") ? MeraPoses.of(n)
+                : n.startsWith("supa_") ? SupaPoses.of(n) : n.startsWith("mochi_") ? MochiPoses.of(n) : n.startsWith("mera_") ? MeraPoses.of(n) : n.startsWith("yami_") ? YamiPoses.of(n)
                 : n.startsWith("kuku_") ? KukuPoses.of(n) : n.startsWith("fist_") ? KingPoses.of(n)
                 : StylePoses.of(n);
             return data == null ? new float[0] : data;
@@ -67,6 +67,20 @@ public final class StylePoser {
      */
     public static float[][] sample(String name, float tick) {
         return sample(data(name), tick);
+    }
+
+    /** The tick the clip {@code name}'s last keyframe is on (0: no such clip). */
+    public static float length(String name) {
+        float[] data = data(name);
+        float last = 0.0F;
+        for (int i = 0; i + 2 < data.length; ) {
+            int count = (int) data[i + 2];
+            if (count > 0) {
+                last = Math.max(last, data[i + 3 + (count - 1) * 3]);
+            }
+            i += 3 + count * 3;
+        }
+        return last;
     }
 
     /** A warlord's clip (WarlordPoses: made for straight arms) at {@code tick}, which runs on: held at its end, or round its loop. */

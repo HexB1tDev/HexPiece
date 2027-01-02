@@ -13,7 +13,7 @@ with a pitch and a volume of its own), never a recording of ours: the Uo (the dr
 are: the explosions (KEEP) and everything not a fruit's (Haki, the Conqueror, the swords, the guns, Iron Fist, the clashes). The
 recordings no event plays any more are deleted (their credits stay in each folder's sources.txt).
 
-Usage: python3 tools/vanilla_sounds.py [love]   (love: only LOVE's events; some fruits have recordings again since, so the whole table is
+Usage: python3 tools/vanilla_sounds.py [love|yami]   (love, yami: only LOVE's or YAMI's events; some fruits have recordings again since, so the whole table is
 not to be run over sounds.json without looking at what it changes)
 """
 import json
@@ -198,6 +198,38 @@ MERA = {
     "piece.mera.scorch": [("entity.generic.burn", 1.0, 1.0)],
 }
 
+# the Yami Yami no Mi (yami/YamiSounds): the deep dark's own voices: what lives there, what grows there, and portals dying
+YAMI = {
+    "piece.yami.call": [("block.sculk_catalyst.bloom", 1.0, 0.5)],
+    "piece.yami.breath": [("entity.warden.heartbeat", 1.0, 0.8)],
+    "piece.yami.reach": [("entity.phantom.swoop", 1.0, 0.55)],
+    "piece.yami.catch": [("entity.warden.attack_impact", 1.0, 1.1)],
+    "piece.yami.crush": [("entity.warden.attack_impact", 1.0, 0.65)],
+    "piece.yami.kick": [("entity.warden.sonic_boom", 1.0, 1.35), ("entity.warden.sonic_boom", 1.0, 1.25)],
+    "piece.yami.vortex": [("entity.warden.sonic_charge", 1.0, 0.7)],
+    "piece.yami.draw": [("entity.phantom.swoop", 0.8, 0.4), ("entity.phantom.swoop", 0.8, 0.45)],
+    "piece.yami.shut": [("block.beacon.deactivate", 1.0, 0.55)],
+    "piece.yami.eat": [("block.sculk.spread", 1.0, 0.6), ("block.sculk.charge", 1.0, 0.6)],
+    "piece.yami.pit": [("block.sculk_shrieker.shriek", 0.9, 0.5)],
+    "piece.yami.spread": [("block.sculk.spread", 1.0, 0.45)],
+    "piece.yami.torrent": [("entity.warden.sonic_boom", 1.0, 0.75)],
+    "piece.yami.mass": [("entity.generic.explode", 1.0, 0.6), ("entity.generic.explode", 1.0, 0.7)],
+    "piece.yami.sink": [("block.respawn_anchor.deplete", 1.0, 0.6)],
+    "piece.yami.rise": [("entity.wither.shoot", 1.0, 0.5)],
+    "piece.yami.maw": [("entity.evoker_fangs.attack", 1.0, 0.5)],
+    "piece.yami.gulp": [("entity.generic.drink", 1.0, 0.45), ("entity.generic.eat", 1.0, 0.45)],
+    "piece.yami.burst": [("entity.generic.explode", 1.0, 0.75), ("entity.generic.explode", 1.0, 0.85)],
+    "piece.yami.press": [("entity.warden.sonic_charge", 1.0, 1.1)],
+    "piece.yami.throw": [("entity.wither.shoot", 1.0, 0.7)],
+    "piece.yami.hang": [("block.beacon.ambient", 1.0, 0.5)],
+    "piece.yami.silence": [("block.beacon.deactivate", 1.0, 0.5)],
+    "piece.yami.nova": [("entity.warden.sonic_boom", 1.0, 0.5), ("entity.warden.sonic_boom", 1.0, 0.55)],
+    "piece.yami.awaken": [("entity.warden.roar", 1.0, 0.7)],
+    "piece.yami.eclipse": [("entity.wither.spawn", 1.0, 0.5)],
+    "piece.yami.world": [("entity.warden.heartbeat", 1.0, 0.5)],
+    "piece.yami.fist": [("entity.lightning_bolt.thunder", 1.0, 0.5)],
+}
+
 
 def entry(sounds, subtitle, distance):
     out = []
@@ -228,6 +260,18 @@ def love():
         json.dump(data, h, indent=2, ensure_ascii=False)
         h.write("\n")
     print("the sounds of love:", len(LOVE))
+
+
+def yami():
+    """Only YAMI's events, written into sounds.json; everything else in it stays as it is."""
+    with open(SOUNDS, encoding="utf-8") as h:
+        data = json.load(h)
+    for name, sounds in YAMI.items():
+        data[name] = entry(sounds, "subtitles.hexhaki." + name, 32)
+    with open(SOUNDS, "w", encoding="utf-8") as h:
+        json.dump(data, h, indent=2, ensure_ascii=False)
+        h.write("\n")
+    print("the darkness's sounds:", len(YAMI))
 
 
 def main():
@@ -282,4 +326,4 @@ def main():
 
 if __name__ == "__main__":
     import sys
-    love() if sys.argv[1:] == ["love"] else main()
+    love() if sys.argv[1:] == ["love"] else yami() if sys.argv[1:] == ["yami"] else main()

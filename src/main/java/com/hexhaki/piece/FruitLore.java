@@ -82,6 +82,9 @@ public final class FruitLore {
         Map.entry("JIKI", new Lore("§5", "Paramecia", "Magnet-Magnet Fruit",
             "Command magnetism. Send bullets back at their shooters, push away anyone who brings metal close, build an arm of scrap and"
                 + " forge a cannon that fires a purple beam.")),
+        Map.entry("YAMI", new Lore("§5", "Logia", "Dark-Dark Fruit",
+            "The darkness, and it is hungry. It swallows blows, houses and people, and gives them back all at once. Whoever it holds has no"
+                + " Devil Fruit at all.")),
         Map.entry("USHI", new Lore("§6", "Zoan", "Ox-Ox Fruit, Model: Giraffe",
             "Become a giraffe hybrid: a towering body, a neck swung like a club, a nose fired like a pistol and kicks that cut the air.")),
         Map.entry("NIKA", new Lore("§f", "Mythical Zoan", "Human-Human Fruit, Model: Nika",

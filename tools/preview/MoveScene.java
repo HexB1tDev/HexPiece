@@ -62,6 +62,55 @@ abstract class MoveScene {
         this.colours.add(argb.clone());
     };
 
+    /** The ink of a picture (yami/Ink), drawn straight onto what stands there. */
+    static final class Inked implements com.hexhaki.piece.yami.Ink {
+        private static int[] picture;
+        private static int wide;
+        private static int high;
+        private final People.Canvas to;
+        private final double[] eye;
+        private final List<Object[]> held = new ArrayList<>();
+        int quads;
+
+        Inked(People.Canvas to, double[] eye) {
+            this.to = to;
+            this.eye = eye;
+        }
+
+        private static synchronized void load() {
+            if (picture == null) {
+                try {
+                    java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(new java.io.File("src/main/resources/assets/hexhaki/" + PICTURE));
+                    wide = image.getWidth();
+                    high = image.getHeight();
+                    picture = image.getRGB(0, 0, wide, high, null, 0, wide);
+                } catch (java.io.IOException failure) {
+                    throw new IllegalStateException(failure);
+                }
+            }
+        }
+
+        @Override
+        public void quad(double[] xyz, float[] uv, double alpha) {
+            this.quads++;
+            this.held.add(new Object[] {xyz.clone(), uv.clone(), alpha, Math.pow(xyz[0] + xyz[6], 2) + Math.pow(xyz[1] + xyz[7], 2) + Math.pow(xyz[2] + xyz[8], 2)});
+        }
+
+        /** All of it onto the picture, the farthest first: as the game sorts it. */
+        void done() {
+            load();
+            this.held.sort((a, b) -> Double.compare((double) b[3], (double) a[3]));
+            for (Object[] one : this.held) {
+                double[] xyz = (double[]) one[0];
+                double[][] p = new double[4][3];
+                for (int k = 0; k < 12; k++) {
+                    p[k / 3][k % 3] = xyz[k] + this.eye[k % 3];
+                }
+                this.to.painted(p, (float[]) one[1], (double) one[2], picture, wide, high);
+            }
+        }
+    }
+
     /** The scene {@code t} ticks after the key: everything but the effects. */
     abstract void set(String move, int t);
 

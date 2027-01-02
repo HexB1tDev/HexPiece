@@ -1,32 +1,32 @@
-# HexPiece 2.5.6
+# HexPiece Chapter 1
 
-The first-person draw and sheathing, rebuilt, and a real temper on every blade but Yoru. Nothing here has been tested in game yet;
-the build's checks pass. Everything from 2.5.5 is in here too.
+Version 2.5.6 Experimental. The darkness has come: the Yami Yami no Mi, the fourth Mythical fruit and the twenty-eighth of the sea.
 
-## First person: drawing and sheathing the sword
-- **The draw:** your left hand goes to the saya's mouth and your right hand comes up to the handle. The thumb breaks the seal with a
-  glint, then the blade slides out along the saya's curve while the left hand pulls the saya back. As the point leaves the mouth,
-  the blade whips across the view and settles in your hand. It is timed to the game's own draw, so the blade leaves the saya at the
-  same moment it does in third person.
-- **The sheathing:** a flick to clean the blade, then it swings back and lays its back at the saya's mouth. It slides home slowly
-  until the guard meets the mouth, and the hands go back to rest on the hilt.
-- **Holding it drawn, between cuts:** the blade rises from your right hand, with your arm running up from below the screen to the
-  handle. The arm no longer swings through the camera.
-- **Yoru:** drawn, it comes down over your right shoulder into your hand, and it goes back up the same way.
-- Both arms are the game's own, so your skin, Armament's black and Ryou's aura show on them. Armament blackens the blade as it does
-  in third person. Anything in your off hand keeps the left hand busy.
+## The Yami Yami no Mi
+It is found like every other Devil Fruit, one in a world, and it does the opposite of all of them: it gives nothing off. It draws in, keeps, and throws back. The darkness is pure black ink that
+tears, smokes and never stands still, with the eater's hand black to the wrist.
 
-## A real temper on the blades
-- **All 25 katanas and Gryphon** have their blades repainted with a proper temper. The hardened edge is frosted and misty, the
-  temper line glows softly with fine sparkling crystals along it, and faint streaks run from it toward the edge. The rest of the
-  steel shows its folded grain flowing along the blade.
-- **Each blade keeps its own temper line**, the exact shape you painted: zigzags, waves, square teeth or straight. Your colours stay
-  the same.
-- **Gryphon** had no temper painted, so it gets irregular rounded waves along its edge.
-- **Yoru is unchanged.** Your original textures are untouched; the new ones are built from them.
+- **The Hoard.** Whatever the darkness swallows, be it people, blows, bullets, powers in flight, trees or houses, is kept. A bar beside the hotbar shows how full it is. The fuller it is, the harder it comes
+  back out.
+- **Whoever the darkness holds has no Devil Fruit.** Their move stops where it is, whatever they have in the air goes out, a dragon or a phoenix drops as an ordinary person, a body of fire or light is solid again,
+  and Gear 5 ends. Swords, guns and Haki are still theirs. The great bosses lose their powers for a moment only.
+- **Its weakness.** The darkness draws blows in as well: nothing passes through its eater, and every blow hurts a fifth more.
 
-## Please test
-- Draw and sheathe a katana in first person, standing and walking, and between cuts. Check whether it looks right to you.
-- Look at a few blades up close: the temper line, the frost and the grain.
-- Still to check from 2.5.4 and 2.5.5: the free head in sword animations, the hand on the sheathed sword, the Haki slash's
-  30-second cooldown, and the white screen (it should be gone).
+## Its moves
+- **Black Vortex (Z).** Tapped, it rips the one aimed at into the hand. Held, a vortex opens and drags in everyone ahead, and eats bullets, cannonballs and powers on the way. The nearest is taken by the neck and
+  lifted off the ground, limp and helpless, for as long as the key is down. Letting go ends it with a kick in the chest that sends them flying. With somebody in the hand, left click punches through them, X slams
+  them into the pit, N seals them in the ball, and C empties the Hoard into them.
+- **Black Hole (X).** Tapped, the ground opens under whoever is aimed at and they sink. Held, the darkness spreads from the feet and swallows trees, houses and people; let go, it snaps shut. The land comes back later.
+- **Liberation (C).** The Hoard thrown out: a torrent straight ahead, or, held, a mass that falls out of the sky, with the very blocks that were swallowed.
+- **Sink (V).** Down into the dark and up behind whoever is aimed at. Held, the eater moves under the ground, untouchable, and bursts out.
+- **Devour (B).** For a moment a maw stands open. The next blow goes down it, however big, and whoever struck is dragged into the hand.
+- **Singularity (N).** A ball of darkness that hangs, pulls everything in, falls silent, and blows.
+- **The Dark Awakens (M).** With a full Hoard, every move is greater for a minute. Pressed again, **Black World** ends it: the sun goes out, every other Devil Fruit within goes with it, all are lifted to a black
+  sun, and the fist closes.
+
+## Around it
+- Every move is seen in the first person as well, and the Conqueror's Haki runs out of its blasts in the colour of its owner's will.
+- Villagers, pirates, Marines and a player's own family have words of their own for the darkness.
+- The guide's [page on Devil Fruits](https://github.com/HexB1tDev/HexPiece/blob/main/docs/guide/devil-fruits.md#the-darkness) explains all of it.
+
+HexPiece Chapter 1 is needed on the server and on every player's side. Worlds of earlier versions are read as they are.

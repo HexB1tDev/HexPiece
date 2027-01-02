@@ -238,6 +238,14 @@ public final class MoveBook {
         move("jiki_fist", Weight.SIGNATURE, 10);
         move("jiki_boots", Weight.UTILITY, 25);
         move("jiki_beam", Weight.ULTIMATE, 120);
+        // Yami
+        gift("yami_vortex", Weight.SIGNATURE, 8);
+        move("yami_hole", Weight.HEAVY, 18);
+        move("yami_liberation", Weight.HEAVY, 10);
+        move("yami_sink", Weight.UTILITY, 8);
+        move("yami_devour", Weight.SIGNATURE, 11);
+        move("yami_singularity", Weight.ULTIMATE, 50);
+        move("yami_awaken", Weight.AWAKENING, 60);
         // the lesser fruits
         gift("bane_punch", Weight.SIGNATURE, 7);
         move("bane_jump", Weight.UTILITY, 7);

@@ -38,6 +38,7 @@ import com.hexhaki.piece.server.SunaKit;
 import com.hexhaki.piece.server.SupaKit;
 import com.hexhaki.piece.server.UoKit;
 import com.hexhaki.piece.server.UshiKit;
+import com.hexhaki.piece.server.YamiKit;
 import com.hexhaki.piece.style.FruitButtons;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -58,7 +59,7 @@ public final class FruitButtonTests {
 
     public static void main(String[] args) throws Exception {
         // with nothing on either button: a plain punch, a plain use
-        for (Object[] kit : new Object[][] {{Fruit.MERA, MeraKit.MOVES}, {Fruit.SUNA, SunaKit.MOVES}, {Fruit.JIKI, JikiKit.MOVES},
+        for (Object[] kit : new Object[][] {{Fruit.MERA, MeraKit.MOVES}, {Fruit.SUNA, SunaKit.MOVES}, {Fruit.JIKI, JikiKit.MOVES}, {Fruit.YAMI, YamiKit.MOVES},
             {Fruit.KIRO, KiroKit.MOVES}, {Fruit.SUBE, SubeKit.MOVES}, {Fruit.BANE, BaneKit.MOVES}, {Fruit.BOMU, BomuKit.MOVES},
             {Fruit.SHARI, ShariKit.MOVES}, {Fruit.BERI, BeriKit.MOVES}, {Fruit.KUKU, KukuKit.MOVES}, {Fruit.FUKU, FukuKit.MOVES},
             {Fruit.TORI, PhoenixKit.HUMAN}, {Fruit.TORI, PhoenixKit.SEMI}, {Fruit.RYU, AlloKit.HUMAN}, {Fruit.UO, UoKit.HUMAN},
