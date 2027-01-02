@@ -404,6 +404,27 @@ public final class TremorTests {
             double off = Math.sqrt(Math.pow(shot[0] - at[0], 2) + Math.pow(shot[1] - at[1] - 0.9, 2) + Math.pow(shot[2] - at[2], 2));
             Check.that(off > 1.1 && off < 62.0 && shot[6] > 40.0 && shot[6] < 80.0 && shot[1] > (t < TremorScenes.END_TOP || t > TremorScenes.END_DROPS ? 0.2 : 20.0), "the camera is off them, near enough for them to be drawn, and over the ground at " + t + ": " + off);
         }
+        // from the blow to the landing the picture is of what it has done, never of them on their way down, wherever that is
+        for (double[] w : ways) {
+            for (double[] home : homes) {
+                if (w[1] < most || home != null && Math.hypot(home[0], home[2] - w[0]) < rim - 1.0) {
+                    continue;
+                }
+                double[] at = new double[3];
+                double[] shot = new double[7];
+                for (double t = TremorScenes.END_BREAKS + TremorScenes.END_FLIES; t < TremorScenes.END_LANDS; t += 0.5) {
+                    TremorScenes.fallen(t, w[0], w[1], w[2], home, at);
+                    TremorScenes.end(t, at, w[0], w[1], w[2], home, shot);
+                    double[] look = {shot[3] - shot[0], shot[4] - shot[1], shot[5] - shot[2]};
+                    double[] them = {at[0] - shot[0], at[1] + 0.9 - shot[1], at[2] - shot[2]};
+                    double away = Math.sqrt(them[0] * them[0] + them[1] * them[1] + them[2] * them[2]);
+                    double cos = (look[0] * them[0] + look[1] * them[1] + look[2] * them[2]) / away / Math.sqrt(look[0] * look[0] + look[1] * look[1] + look[2] * look[2]);
+                    Check.that(Math.hypot(shot[3], shot[5] - w[0]) < 1.0 && shot[4] > w[2] - 4.0 && shot[4] < w[2] + 8.0, "the look is on the place at " + t);
+                    Check.that(away > 6.0 && Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, cos)))) > 25.0, "and they are not in the middle of it at " + t + ": " + away);
+                    Check.that(shot[1] > w[2] + 3.5, "over the land at " + t);
+                }
+            }
+        }
         Check.near(cracked, 1.0, 1.0E-9, "all of it");
         // over in the air, head first as they fall and for as long as the fist is pressed in; upright on the way down, and on their feet on the ground
         Check.that(Math.abs(StylePoser.sample("yami_quake_end", 52.0F)[StyleRig.BODY][3]) < 60.0F && StylePoser.sample("yami_quake_end", 94.0F)[StyleRig.BODY][3] < -140.0F, "slowly over, and head first");

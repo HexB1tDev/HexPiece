@@ -315,7 +315,7 @@ public final class TremorScenes {
     /**
      * As {@link #theft}: the crouch, past the camera and away over the land, the slow turn with the sky cracking behind it, the eyes, over and
      * down, round them as they fall, from under the place in the air as the fist comes at it, close and closer as it is pressed in, from a long way off
-     * as all of it comes down, and with them on their way down through what is left of the sky, until they stand.
+     * as all of it comes down, then what it has done to the land ({@link #damage}) until they stand.
      * {@code body}: where they are now, in the scene's frame; the place it falls on, and where they come down, as in {@link #fallen}.
      */
     public static void end(double t, double[] body, double far, double high, double deep, double[] home, double[] out) {
@@ -361,39 +361,70 @@ public final class TremorScenes {
             double k = (t - END_STRIKES - 11.0) / 16.0;
             double a = Math.PI + mix(-0.95, 0.30, smooth(k)); // (head down, they look back the way they came)
             shot(out, new double[] {x + Math.sin(a) * 3.3, y + 0.35, z + Math.cos(a) * 3.3, x, y + 0.2, z, 56.0}, new double[] {x + Math.sin(a) * 2.8, y + 0.1, z + Math.cos(a) * 2.8, x, y + 0.15, z, 52.0}, k);
-        } else if (t < END_FLOATS + 4) { // from a long way off: one fist, the whole of the sky, and all of it down
+        } else if (t < END_BREAKS) { // from a long way off: one fist, and the whole of the sky
             double k = smooth((t - END_STRIKES - 27.0) / (END_BREAKS - END_STRIKES - 27.0));
-            double back = smooth((t - END_BREAKS) / 18.0);
-            double off = Math.min(1.0, 0.35 + met / 48.0);
+            double off = wide(met);
             double low = Math.max(4.0, (met - deep) * 0.30);
             shot(out, new double[] {-27.0 * off, deep + low, far - 24.0 * off, 0.0, deep + (met - deep) * 0.86, far, 78.0},
                 new double[] {-25.0 * off, deep + low, far - 22.0 * off, 0.0, deep + (met - deep) * 0.90, far, 74.0}, k);
-            out[0] = mix(out[0], -36.0 * off, back);
-            out[1] = mix(out[1], deep + low * 1.35, back);
-            out[2] = mix(out[2], far - 31.0 * off, back);
-            out[4] = mix(out[4], deep + (met - deep) * 0.55, back);
-            out[6] = mix(out[6], 79.0, back);
-        } else if (t < END_FLOATS + 46) { // over their shoulder: down they drift, the land in pieces beneath and the sky still coming down
-            double k = smooth((t - END_FLOATS - 4.0) / 42.0);
-            shot(out, new double[] {x - 2.2, y + 3.6, z - 3.9, x + 0.3, y + 0.4, z + 2.6, 66.0}, new double[] {x + 2.0, y + 2.7, z - 4.0, x - 0.2, y + 0.5, z + 2.4, 62.0}, k);
-        } else if (t < END_LANDS - 32) { // from under them, round before the face: the sky they broke behind it
-            double k = smooth((t - END_FLOATS - 46.0) / (END_LANDS - END_FLOATS - 78.0));
-            double a = mix(0.9, 0.25, k);
-            shot(out, new double[] {x + Math.sin(a) * 4.0, y - 1.3, z + Math.cos(a) * 4.0, x, y + 1.15, z, 60.0}, new double[] {x + Math.sin(a) * 3.5, y - 0.5, z + Math.cos(a) * 3.5, x, y + 1.2, z, 54.0}, k);
-        } else { // from the ground beside where they come down, and round behind them as they stand
-            double[] spot = home == null ? body : home;
-            double k = smooth((t - END_LANDS + 32.0) / 32.0);
-            double round = smooth((t - END_LANDS - 1.0) / (END_OVER - END_LANDS - 3.0));
-            double a = mix(mix(1.45, 1.75, k), Math.PI, round); // (beside them: what is left of the place on one hand, the land on the other)
-            double r = mix(mix(5.4, 4.4, k), 4.0, round);
-            double ground = mix(spot[1], y, smooth((t - END_LANDS + 2.0) / 4.0));
-            shot(out, new double[] {spot[0] + Math.sin(a) * r, ground + 0.8, spot[2] + Math.cos(a) * r, x, y + 0.95, z, 60.0},
-                new double[] {spot[0] + Math.sin(a) * r, ground + 1.1, spot[2] + Math.cos(a) * r, x, y + 1.15, z, 54.0}, k);
-            out[0] = mix(out[0], x + Math.sin(a) * r, round);
-            out[1] = mix(out[1], y + 1.62, round);
-            out[2] = mix(out[2], z + Math.cos(a) * r, round);
-            out[4] = mix(out[4], y + 1.62, round);
-            out[6] = mix(out[6], 70.0, round);
+        } else if (t < END_LANDS) {
+            damage(t, met, far, deep, home, out);
+        } else { // on their feet: over their shoulder onto what they have done, and home behind their eyes
+            double k = smooth((t - END_LANDS) / (END_OVER - END_LANDS - 3.0));
+            shot(out, new double[] {x + 2.6, y + 4.4, z - 5.6, x + 0.3, y + 0.9, z + 3.0, 66.0}, new double[] {x, y + 1.62, z - 4.0, x, y + 1.62, z, 70.0}, k);
         }
+    }
+
+    /** When the shots of what the blow has done follow one another: from above, low over its edge, and up off all of it. */
+    private static final int END_ABOVE = 180;
+    private static final int END_EDGE = 222;
+    private static final int END_WHOLE = 260;
+
+    /** How far off the camera stands for a fist that meets the air at {@code met}: all the way in the open, closer under a roof. */
+    private static double wide(double met) {
+        return Math.min(1.0, 0.35 + met / 48.0);
+    }
+
+    /**
+     * From the blow to the landing the camera is on what the blow does and never on them: down with it out of the sky into the land, from right above
+     * into the hole, round it low over its broken edge, and up off the whole of it. It stands so about the way to {@code home}, where they drift
+     * down, that they are over it or behind it.
+     */
+    private static void damage(double t, double met, double far, double deep, double[] home, double[] out) {
+        double off = wide(met);
+        double tall = Math.min(1.0, (met - deep) / END_MEETS);
+        if (t < END_ABOVE) { // the sky comes down, and the look with it, to where it strikes
+            double falls = smooth((t - END_BREAKS) / (END_FLIES + 2.0));
+            double back = smooth((t - END_BREAKS) / (END_ABOVE - END_BREAKS));
+            double low = Math.max(4.0, (met - deep) * 0.30);
+            shot(out, new double[] {-25.0 * off, deep + low, far - 22.0 * off, 0.0, deep + (met - deep) * 0.90, far, 74.0},
+                new double[] {-29.0 * off, deep + low * 1.5, far - 25.0 * off, 0.0, deep + 1.0, far, 72.0}, falls);
+            out[0] = mix(-25.0, -29.0, back) * off;
+            out[1] = deep + low * mix(1.0, 1.5, back);
+            out[2] = far - mix(22.0, 25.0, back) * off;
+            return;
+        }
+        double way = home == null || Math.hypot(home[0], home[2] - far) < 1.0 ? Math.PI : Math.atan2(home[0], home[2] - far);
+        if (t < END_EDGE) { // from above, closing in and round
+            double k = smooth((t - END_ABOVE) / (END_EDGE - END_ABOVE));
+            round(out, way + Math.PI + mix(0.55, -0.35, k), mix(17.0, 11.0, k) * off, deep + mix(31.0, 21.0, k) * tall, deep - 1.0, far, mix(70.0, 66.0, k));
+        } else if (t < END_WHOLE) { // along its edge, over the broken land and into the hole
+            double k = (t - END_EDGE) / (double) (END_WHOLE - END_EDGE);
+            round(out, way + mix(2.05, 1.15, k), mix(21.0, 23.5, k) * off, deep + Math.max(4.0, mix(8.0, 9.5, k) * tall), deep - 2.5, far, 68.0);
+        } else { // and up off all of it
+            double k = smooth((t - END_WHOLE) / (END_LANDS - END_WHOLE));
+            round(out, way + mix(0.95, 0.35, k), mix(9.0, 16.0, k) * off, deep + mix(9.0, 30.0, k) * tall, deep - 2.0, far, mix(72.0, 66.0, k));
+        }
+    }
+
+    /** From {@code off} blocks out of the middle of the place, the way {@code a} turns from straight on, at the height {@code y}, down to {@code to}. */
+    private static void round(double[] out, double a, double off, double y, double to, double far, double fov) {
+        out[0] = Math.sin(a) * off;
+        out[1] = y;
+        out[2] = far + Math.cos(a) * off;
+        out[3] = 0.0;
+        out[4] = to;
+        out[5] = far;
+        out[6] = fov;
     }
 }
