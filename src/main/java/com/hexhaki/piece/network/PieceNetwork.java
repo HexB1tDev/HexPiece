@@ -121,8 +121,9 @@ public final class PieceNetwork {
      * 138 (2.4.6): a new item, the guns' bullets (gun/BulletItem).
      * 139 (2.5.2): what Visual Haki sees ahead (S2CPerceive: blows on their way, where foes will stand, shots in the air).
      * 141 (2.5.7): the Black Hole as quicksand (S2CMire 129, C2SPull 130; S2CUoFx kind 1119 is a spread let go of).
-     * 144 (2.6.5): the keys of the darkness with the tremor in it, which each side lists for itself (server/YamiKit.BOTH). */
-    private static final String PROTOCOL = "145";
+     * 144 (2.6.5): the keys of the darkness with the tremor in it, which each side lists for itself (server/YamiKit.BOTH).
+     * 146 (2.6.9): Horizon Breaker on N (S2CUoFx kinds 1159 to 1161). */
+    private static final String PROTOCOL = "146";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(HexHaki.id("piece"), () -> PROTOCOL, PROTOCOL::equals,
         PROTOCOL::equals);
     private static boolean initialized;

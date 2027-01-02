@@ -55,8 +55,16 @@ public final class TremorArms {
     /** The fist behind the head, its forearm across the corner of the view; thrown down past the hip. */
     private static final Key WOUND = arm(7, "outcubic", new double[] {0.04, 0.70, -0.86}, new double[] {-0.5, 0.6, 0.5}, -0.02);
     private static final Key RENT = arm(4, "incubic", new double[] {0.02, 0.10, -1.0}, UP, 0.10);
+    /** The open hand flung up before the eye and shut on the air high in the view; hauling at it; and ripped down through the whole of it. */
+    private static final Key FLUNG = arm(5, "outcubic", new double[] {-0.10, 0.98, -0.90}, PALM, -0.08);
+    private static final Key TAKEN = arm(8, "outcubic", new double[] {-0.06, 0.90, -0.92}, SIDE, -0.10);
+    private static final Key HAULS = arm(36, "insine", new double[] {0.00, 0.74, -0.94}, SIDE, -0.14);
+    private static final Key RIPPED = arm(4, "incubic", new double[] {0.26, -0.62, -0.80}, SIDE, -0.06);
     /** High over the shoulder in the sky. */
     private static final Key ALOFT = arm(12, "outcubic", new double[] {0.08, 0.64, -0.88}, SIDE, -0.08);
+
+    /** Where that fist is before one's own eye (right, up, ahead; blocks): what hangs from it in the world is drawn out of there. */
+    public static final double[] GRIP = {-0.58, 0.50, 1.25};
 
     private static List<Key> trembling(List<Key> keys, Key held, double first, double last, double step, double much) {
         int i = 0;
@@ -90,7 +98,12 @@ public final class TremorArms {
         Map.entry("yami_quake_rend", new Track(
             keys(down(0), down(22), rest(34)),
             keys(at(0, "linear", WOUND), again(WOUND, 1, "insine", 0.03, 0.03, 0.04, 0.0), RENT, again(RENT, 5, "linear", 0.0, -0.03, -0.02, 0.0), again(RENT, 6, "linear", 0.0, 0.02, 0.0, 0.0),
-                again(RENT, 7, "linear", 0.0, -0.012, 0.0, 0.0), again(RENT, 20, "outsine", 0.0, 0.01, 0.01, 0.0), down(34))))
+                again(RENT, 7, "linear", 0.0, -0.012, 0.0, 0.0), again(RENT, 20, "outsine", 0.0, 0.01, 0.01, 0.0), down(34)))),
+        // Horizon Breaker: a fold of the sky in the fist, hauled at; and down with it
+        Map.entry("yami_quake_seize", new Track(keys(rest(0), down(5)), trembling(keys(down(0), FLUNG, TAKEN, again(TAKEN, 14, "linear", 0.0, 0.012, 0.0, 0.0), HAULS), HAULS, 38, 72, 2, 1.8))),
+        Map.entry("yami_quake_tear", new Track(
+            keys(down(0), down(20), rest(33)),
+            keys(at(0, "linear", HAULS), again(TAKEN, 1, "insine", 0.02, 0.0, 0.0, 0.0), RIPPED, down(14), down(33))))
     );
 
     /** The arms of {@code clip}, or null where the game's own hand is enough. */

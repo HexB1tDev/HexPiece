@@ -82,6 +82,9 @@ public final class YamiSounds {
     /** The fist drawn back behind the head; the ground torn up by it. */
     public static final String REND_WIND = "piece.yami.rend_wind";
     public static final String REND = "piece.yami.rend";
+    /** The sky taken hold of; and ripped down. */
+    public static final String HORIZON_SEIZE = "piece.yami.horizon_seize";
+    public static final String HORIZON_TEAR = "piece.yami.horizon_tear";
     /** World's End: up; down; and the end. */
     public static final String END_RISE = "piece.yami.end_rise";
     public static final String END_DIVE = "piece.yami.end_dive";
@@ -118,7 +121,7 @@ public final class YamiSounds {
         {QUAKE_TAP, "quake_tap1", "quake_tap2"}, {QUAKE_GATHER, "quake_gather1", "quake_gather2"}, {QUAKE_PRESS, "quake_press"},
         {QUAKE_STRAIN, "quake_strain1", "quake_strain2"}, {QUAKE_CRACK, "quake_crack1", "quake_crack2"}, {QUAKE_BLOW, "quake_blow1", "quake_blow2"},
         {QUAKE_RUIN, "quake_ruin"}, {QUAKE_BREAK, "quake_break1", "quake_break2"}, {REND_WIND, "rend_wind"},
-        {REND, "rend"}, {END_RISE, "end_rise"}, {END_DIVE, "end_dive"}, {END_FALL, "end_fall"}, {CLOTH, "cloth"},
+        {REND, "rend"}, {HORIZON_SEIZE, "horizon_seize"}, {HORIZON_TEAR, "horizon_tear1", "horizon_tear2"}, {END_RISE, "end_rise"}, {END_DIVE, "end_dive"}, {END_FALL, "end_fall"}, {CLOTH, "cloth"},
         {CLOTH_HIT, "cloth_hit1", "cloth_hit2"}, {CLOTH_OFF, "cloth_off"}, {BOTH, "both"}, {LAUGH, "laugh"}, {CHUCKLE, "chuckle1", "chuckle2"},
         {LAUGH_HER, "laugh_her"}, {CHUCKLE_HER, "chuckle_her1", "chuckle_her2"},
     };

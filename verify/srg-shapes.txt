@@ -754,6 +754,7 @@ m_36062_ ()I
 m_36170_ (Lbyp;)Z
 m_36176_ (Lcfz;Z)Lbvh;
 m_36316_ ()Lcom/mojang/authlib/GameProfile;
+m_36321_ ()V
 m_36324_ ()Lcbb;
 m_36326_ ()Z
 m_36335_ ()Lcfv;

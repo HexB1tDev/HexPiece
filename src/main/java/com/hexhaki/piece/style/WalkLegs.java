@@ -27,7 +27,8 @@ public final class WalkLegs {
         "style_brawler_meteor_hold", "style_brawler_meteor_throw", "style_six_powers_iron", "style_six_powers_king", "style_six_powers_spotted",
         "dominion_activate", "dominion_charge", "dominion_release", "observation_activate", "light_yasakani", "light_yasakani_end",
         "light_laser_charge", "light_rain", "pika_yasakani", "pika_yasakani_end", "yami_quake_jab", "yami_quake_charge", "yami_quake_blow",
-        "yami_quake_wind", "yami_quake_rend", "yami_quake_haul", "yami_quake_land", "yami_quake_brace");
+        "yami_quake_wind", "yami_quake_rend", "yami_quake_haul", "yami_quake_land", "yami_quake_brace", "yami_quake_seize",
+        "yami_quake_tear");
 
     /** The clips whose legs are the move itself, by how their names begin. */
     private static final String[] OWN = {"style_black_leg_", "style_six_powers_", "light_", "pika_", "lucci_", "ushi_", "phoenix_", "supa_", "ito_sky_",

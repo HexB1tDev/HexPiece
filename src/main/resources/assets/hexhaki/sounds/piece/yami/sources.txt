@@ -61,6 +61,9 @@ quake_break1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 quake_break2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 rend_wind.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 rend.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+horizon_seize.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+horizon_tear1.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
+horizon_tear2.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 end_rise.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 end_dive.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev
 end_fall.ogg: HexPiece's own sound effect, created for HexPiece by HexB1tDev

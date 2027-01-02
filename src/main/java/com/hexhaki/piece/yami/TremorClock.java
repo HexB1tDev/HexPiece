@@ -53,6 +53,11 @@ public final class TremorClock {
     public static final int THEFT_OFF = 1157;
     /** A star of cracks out of a fist at x, y, z thrown along a, size to its points, id its seed. */
     public static final int STAR = 1158;
+    /** The left hand takes hold of the air high up, ticks until it has as much of it as it can hold, id its seed; and is off it. */
+    public static final int SEIZE = 1159;
+    public static final int SEIZE_OFF = 1160;
+    /** The air ripped down from x, y, z (the feet) on along a, flat: size how far, b how wide to either side (radians) and from how high, id its seed. */
+    public static final int TEAR = 1161;
     public static final int LAST = 1169;
 
     // ------------------------------------------------------------------------------------------------------ the use button: Black Quake
@@ -111,6 +116,11 @@ public final class TremorClock {
         return ROUND - 0.03 * (1.0 - cracked);
     }
 
+    /** And on the one that has hold of the sky: it is the sky that is seen there. */
+    public static double grips(double cracked) {
+        return 0.6 * waits(cracked);
+    }
+
     /** In the scene of the theft; and with nothing to do. */
     public static final double OWNED = ROUND;
     public static final double IDLE = 0.20;
@@ -165,6 +175,50 @@ public final class TremorClock {
     public static final double REND_LEFT = 0.75;
     public static final double REND_UP = 1.05;
 
+    // ------------------------------------------------------------------------------------------------------ N: Horizon Breaker
+
+    /** The soonest it can be ripped down, how long it may be held, and how long until the hand has all it can hold; on which tick of its clip it comes down. */
+    public static final int SEIZE_LEAST = 8;
+    public static final int SEIZE_MOST = 60;
+    public static final int SEIZE_FULL = 36;
+    /** On which tick of its clip the hand shuts on the air. */
+    public static final int SEIZE_SHUTS = 6;
+    public static final int TEARS = 4;
+    /** How many ticks after the near end of it the far one is down. */
+    public static final double TEAR_OVER = 5.0;
+    /** How far beneath the feet of whoever does it somebody in the air is still taken. */
+    public static final double TEAR_DEEP = 24.0;
+    /** How fast whoever is taken out of the air goes down (blocks a tick), and for how long at the most. */
+    public static final double HAULS = 3.2;
+    public static final int HAULED = 34;
+    /** From how much of the whole on those on the ground lose their feet too. */
+    public static final double TEAR_FELLS = 0.3;
+
+    /** How far ahead the air comes down, tapped and full. */
+    public static double torn(double charge) {
+        return 18.0 + 18.0 * charge;
+    }
+
+    /** How wide to either side (radians). */
+    public static double spread(double charge) {
+        return 0.62 + 0.40 * charge;
+    }
+
+    /** How high over the feet somebody in the air is taken. */
+    public static double high(double charge) {
+        return 28.0 + 24.0 * charge;
+    }
+
+    /** How high the air that is seen to come down hangs. */
+    public static double sheet(double charge) {
+        return 11.0 + 7.0 * charge;
+    }
+
+    /** How much harder somebody lands who was {@code up} blocks over the ground: two thirds more at the most. */
+    public static double lands(double up) {
+        return 1.0 + Math.max(0.0, Math.min(1.0, (up - 2.0) / 22.0)) * 2.0 / 3.0;
+    }
+
     // ------------------------------------------------------------------------------------------------------ M: World's End
 
     /** How near over the deck they come down on a ship's own planks hold somebody again whom World's End has taken up through her rigging. */
@@ -211,6 +265,15 @@ public final class TremorClock {
     /** The ground round the feet of whoever holds the quake nearly full: it only jumps. */
     public static TremorBend.Blow shaken(double charge, int seed) {
         return new TremorBend.Blow(0.0, 1.0, 4.5 + 3.5 * charge, Math.PI, 0.3 + 0.7 * charge, 2.5, seed);
+    }
+
+    /** The ground ahead as the air comes down on it with {@code charge} in it: it only jumps; and where somebody lands who was up in it. */
+    public static TremorBend.Blow jolted(double dx, double dz, double charge, int seed) {
+        return new TremorBend.Blow(dx, dz, 0.6 * torn(charge), spread(charge), 0.10 + 0.25 * charge, torn(charge) / TEAR_OVER, seed);
+    }
+
+    public static TremorBend.Blow landed(double charge, int seed) {
+        return new TremorBend.Blow(0.0, 1.0, 2.6 + 1.2 * charge, Math.PI, 1.1 + 0.6 * charge, 2.5, seed);
     }
 
     /** The ground left behind: what gives under the feet of whoever leaps off it into the sky. */

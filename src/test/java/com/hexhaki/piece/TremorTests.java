@@ -22,6 +22,7 @@ import com.hexhaki.piece.yami.TremorArt;
 import com.hexhaki.piece.yami.TremorBend;
 import com.hexhaki.piece.yami.TremorClock;
 import com.hexhaki.piece.yami.TremorHaki;
+import com.hexhaki.piece.yami.TremorHorizon;
 import com.hexhaki.piece.yami.TremorScenes;
 import com.hexhaki.piece.yami.TremorSea;
 import com.hexhaki.piece.yami.YamiClock;
@@ -41,6 +42,8 @@ public final class TremorTests {
         {"theft", TremorScenes.OFF + 1.0, 188.0}, {"quake_brace", 0.0, 150.0}, {"quake_sky_charge", 0.0, 150.0}, {"quake_sky_jab", 0.0, TremorClock.HITS + 0.0},
         {"quake_sky_blow", 0.0, TremorClock.HITS + 0.0}, {"quake_sky_down", 0.0, TremorClock.HITS + 0.0}, {"quake_sky_wind", 0.5, 70.0},
         {"quake_sky_rend", 0.0, TremorClock.RENDS + 0.0}, {"quake_sky_ruin", 0.0, TremorScenes.PUNCH + 0.0},
+        {"quake_seize", TremorClock.SEIZE_SHUTS + 0.5, 70.0}, {"quake_tear", 0.0, TremorClock.TEARS + 0.0}, {"quake_sky_seize", TremorClock.SEIZE_SHUTS + 0.5, 70.0},
+        {"quake_sky_tear", 0.0, TremorClock.TEARS + 0.0},
     };
 
     private TremorTests() {
@@ -54,6 +57,7 @@ public final class TremorTests {
         gaze();
         rigging();
         aloft();
+        horizon();
         scenes();
         fallen();
         ground();
@@ -96,7 +100,7 @@ public final class TremorTests {
         }
         Check.that(wrong.length() == 0, "the bubble is on the fist alone:" + wrong);
         for (double k = 0.0; k <= 1.0; k += 0.1) {
-            Check.that(TremorClock.bubble(k) <= TremorClock.ROUND && TremorClock.waits(k) <= TremorClock.ROUND && TremorScenes.taken(194.0 * k) <= TremorClock.ROUND
+            Check.that(TremorClock.bubble(k) <= TremorClock.ROUND && TremorClock.waits(k) <= TremorClock.ROUND && TremorClock.grips(k) < TremorClock.waits(k) && TremorScenes.taken(194.0 * k) <= TremorClock.ROUND
                 && TremorScenes.pressed(42.0 * k) <= TremorClock.ROUND + 0.005, "the bubble never grows past the fist");
         }
         Check.that(TremorClock.OWNED <= TremorClock.ROUND && TremorClock.IDLE <= TremorClock.ROUND && TremorClock.ROUND <= 0.23, "nor anywhere else");
@@ -111,15 +115,18 @@ public final class TremorTests {
         int lands = switch (name) {
             case "quake_jab", "quake_blow" -> TremorClock.HITS;
             case "quake_rend" -> TremorClock.RENDS;
+            case "quake_tear" -> TremorClock.TEARS;
             default -> 1000;
         };
         double into = switch (name) {
             case "quake_charge" -> t - TremorClock.CLENCHED;
             case "quake_haul", "quake_wind" -> t;
+            case "quake_seize" -> t - TremorClock.SEIZE_SHUTS;
             case "quake_idle" -> 3.0 * t / TremorClock.IDLE_UP;
             default -> 3.0;
         };
-        return TremorClock.ROUND * Math.max(0.0, Math.min(1.0, into / 3.0)) * Math.max(0.0, Math.min(1.0, (lands - 0.6 - t) / 1.6));
+        double round = name.equals("quake_seize") || name.equals("quake_tear") ? TremorClock.grips(1.0) : TremorClock.ROUND;
+        return round * Math.max(0.0, Math.min(1.0, into / 3.0)) * Math.max(0.0, Math.min(1.0, (lands - 0.6 - t) / 1.6));
     }
 
     private static double off(double[] a, double[] b) {
@@ -178,6 +185,9 @@ public final class TremorTests {
                 Check.that(!List.of(m.getParameterTypes()).contains(Ink.class), m.getName() + " draws no darkness");
             }
         }
+        for (java.lang.reflect.Method m : TremorHorizon.class.getDeclaredMethods()) {
+            Check.that(!List.of(m.getParameterTypes()).contains(Ink.class), "Horizon Breaker's " + m.getName() + " draws no darkness");
+        }
         String fx = Files.readString(SRC.resolve("client/yami/YamiFx.java"));
         Check.that(fx.contains("Set.of(\"yami_quake_haul\", \"yami_quake_idle\", \"yami_quake_shown\")") && fx.contains("CLEAN.contains(clip) || quakes(clip)"),
             "no black on the hand through any other of its clips");
@@ -185,24 +195,24 @@ public final class TremorTests {
 
     static void kit() throws Exception {
         String[][] want = {{"Black Quake", "[RMB]"}, {"Black Vortex", "[Z]"}, {"Black Hole", "[X]"}, {"Singularity", "[C]"}, {"Void Breaker", "[V]"},
-            {"Earthrender", "[B]"}, {"World's End", "[M]"},
+            {"Earthrender", "[B]"}, {"Horizon Breaker", "[N]"}, {"World's End", "[M]"},
             {"The Hoard", "passive"}, {"Body of Darkness", "passive"}};
-        Check.that(YamiKit.BOTH.size() == want.length, "both powers: seven moves and two passives");
+        Check.that(YamiKit.BOTH.size() == want.length, "both powers: eight moves and two passives");
         for (int i = 0; i < want.length; i++) {
             Check.that(YamiKit.BOTH.get(i).name().equals(want[i][0]) && YamiKit.BOTH.get(i).key().startsWith(want[i][1]), want[i][0] + " on " + want[i][1]);
         }
         // what each key presses is what it is listed as: the darkness's own moves with their own rests, then the quake's
-        com.hexhaki.fruit.FruitMove[] does = {YamiKit.VORTEX, YamiKit.HOLE, YamiKit.SINGULARITY, YamiKit.VOID_BREAKER, YamiKit.EARTHRENDER, YamiKit.WORLDS_END};
+        com.hexhaki.fruit.FruitMove[] does = {YamiKit.VORTEX, YamiKit.HOLE, YamiKit.SINGULARITY, YamiKit.VOID_BREAKER, YamiKit.EARTHRENDER, YamiKit.HORIZON, YamiKit.WORLDS_END};
         for (int i = 0; i < does.length; i++) {
             com.hexhaki.fruit.FruitMove listed = YamiKit.BOTH.get(i + 1);
-            int key = i == 5 ? com.hexhaki.piece.server.SoruKit.M_SLOT : listed.slot();
+            int key = i == 6 ? com.hexhaki.piece.server.SoruKit.M_SLOT : i == 5 ? com.hexhaki.piece.server.SoruKit.N_SLOT : listed.slot();
             Check.that(YamiKit.both(key) == does[i] && does[i].name().equals(listed.name()) && does[i].cooldown().equals(listed.cooldown()),
                 listed.name() + " is what its key does");
         }
-        Check.that(YamiKit.both(com.hexhaki.piece.server.SoruKit.N_SLOT) == null && YamiKit.pressed(YamiKit.SINK.slot()) == YamiKit.SINK,
-            "N is kept for a quake to come, and Sink is the darkness's alone");
+        Check.that(YamiKit.pressed(YamiKit.SINK.slot()) == YamiKit.SINK && YamiKit.pressed(com.hexhaki.piece.server.SoruKit.N_SLOT) == YamiKit.AWAKEN,
+            "Sink and the awakening are the darkness's alone");
         Check.that(TremorClock.FULL == 140 && TremorClock.charge(140.0) == 1.0 && TremorClock.charge(70.0) == 0.5, "held seven seconds it is full");
-        Check.that(TremorClock.FX == 1140 && TremorClock.LAST < 1170 && TremorClock.STAR <= TremorClock.LAST, "its messages in thirty of their own");
+        Check.that(TremorClock.FX == 1140 && TremorClock.LAST < 1170 && TremorClock.STAR < TremorClock.SEIZE && TremorClock.TEAR <= TremorClock.LAST, "its messages in thirty of their own");
         Check.that(YamiClock.LAST < TremorClock.FX, "none of them the darkness's");
         for (int i = 0; i < 10; i++) {
             double k = i / 10.0;
@@ -212,7 +222,7 @@ public final class TremorTests {
 
     /** Who strikes stands on the ground with the whole body in the blow; in the sky and in the scenes the clip has the head as well. */
     static void clips() throws Exception {
-        for (String name : new String[] {"jab", "charge", "brace", "blow", "haul", "wind", "rend", "land"}) {
+        for (String name : new String[] {"jab", "charge", "brace", "blow", "haul", "wind", "rend", "land", "seize", "tear"}) {
             String clip = "yami_quake_" + name;
             Check.that(WalkLegs.yields(clip) && !WalkLegs.keeps(clip), clip + ": the legs are the walk's on the move");
             for (float t = 0.0F; t <= StylePoser.length(clip); t += 1.0F) {
@@ -245,7 +255,7 @@ public final class TremorTests {
 
     /** With nothing under them it is done another way: no stance, a slow sinking, and nothing thrown up out of a ground that is not there. */
     static void aloft() throws Exception {
-        for (String name : new String[] {"charge", "jab", "blow", "down", "wind", "rend", "ruin"}) {
+        for (String name : new String[] {"charge", "jab", "blow", "down", "wind", "rend", "ruin", "seize", "tear"}) {
             String clip = "yami_quake_sky_" + name;
             Check.that(WalkLegs.keeps(clip) && !WalkLegs.yields(clip), clip + ": the legs are its own");
             Check.that(Files.readString(CLIPS.resolve(clip + ".json")).contains("\"head\"") == name.equals("ruin"), clip + ": the head left to look where it looks, but in the scene");
@@ -271,15 +281,66 @@ public final class TremorTests {
         }
         Check.that(TremorClock.bobs(20) - TremorClock.bobs(19) < -0.03125 && TremorClock.SINKS > 0.03125, "and never taken for somebody flying");
         String moves = Files.readString(SRC.resolve("server/TremorMoves.java"));
-        int at = moves.indexOf("TremorClock.REND,");
-        int seen = 0;
-        for (; at >= 0; at = moves.indexOf("TremorClock.REND,", at + 1)) {
-            seen++;
-            int from = moves.lastIndexOf("Vec3 ground = ", at);
-            Check.that(from > 0 && moves.startsWith("Vec3 ground = footing(player);", from) && moves.substring(from, at).contains("ground " + (moves.substring(from, at).contains("ground != null") ? "!=" : "==") + " null"),
-                "only the ground somebody stands on breaks");
-        }
+        int seen = moves.split("TremorClock\\.REND,", -1).length - 1;
+        Check.that(moves.contains("Vec3 ground = footing(player);\n        if (ground != null) {\n            broken(player, ground, blow, back);"), "only the ground somebody stands on breaks");
+        Check.that(moves.split("broken\\((this\\.)?player, ground, ", -1).length == 3
+            && moves.contains("Vec3 ground = this.body.m_20069_() || Decks.onShip(this.body) ? null : ItoMoves.ground(this.level, at, 0.5, 1.5);\n                if (ground != null && this.hole) {"),
+            "or the land somebody is slammed into: never water, never a deck");
         Check.that(seen == 1, "the ground breaks in one place alone: " + seen);
+    }
+
+    /**
+     * Horizon Breaker: tapped it takes those in the air, held it reaches farther and wider and takes those on the ground as well; the hand is
+     * high as it shuts and down behind them as it rips; what falls leaves no line along the land, and no plate of it comes down outside what it hits.
+     */
+    static void horizon() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            double k = i / 10.0;
+            Check.that(TremorClock.torn(k + 0.1) > TremorClock.torn(k) && TremorClock.spread(k + 0.1) > TremorClock.spread(k) && TremorClock.high(k + 0.1) > TremorClock.high(k), "held longer it goes farther");
+        }
+        Check.that(TremorClock.TEAR_FELLS > 0.0 && TremorClock.TEAR_FELLS < 1.0 && TremorClock.SEIZE_LEAST > TremorClock.SEIZE_SHUTS && TremorClock.spread(1.0) < Math.PI / 2.0, "a tap is not a hold, and nobody behind them is hit");
+        Check.near(TremorClock.lands(0.0), 1.0, 1.0E-9, "off the ground by a little");
+        Check.that(TremorClock.lands(40.0) == TremorClock.lands(400.0) && TremorClock.lands(40.0) < 1.7 && TremorClock.lands(12.0) > TremorClock.lands(4.0), "harder the higher, up to a point");
+        Check.that(TremorClock.high(1.0) + TremorClock.TEAR_DEEP < TremorClock.HAULS * TremorClock.HAULED, "all the way down in the time there is");
+        for (String sky : new String[] {"", "sky_"}) {
+            double[] up = StyleRig.limb(StylePoser.sample("yami_quake_" + sky + "seize", 12.0F), StyleRig.LEFT_ARM, 0.0, TremorClock.FIST, 0.0);
+            double[] down = StyleRig.limb(StylePoser.sample("yami_quake_" + sky + "tear", TremorClock.TEARS), StyleRig.LEFT_ARM, 0.0, TremorClock.FIST, 0.0);
+            Check.that(up[1] > 1.55 && down[1] < up[1] - 0.45 && down[2] < 0.1, sky + "the hand high, and ripped down behind: " + up[1] + ", " + down[1] + ", " + down[2]);
+        }
+        for (double k : new double[] {0.0, 0.5, 1.0}) {
+            double reach = TremorClock.torn(k);
+            double spread = TremorClock.spread(k);
+            double[] floors = new double[TremorHorizon.plates()];
+            for (int i = 0; i < floors.length; i++) {
+                double[] on = TremorHorizon.plate(i, 0.0, 1.0, reach, spread);
+                Check.that(Math.hypot(on[0], on[1]) <= reach && Math.abs(Math.atan2(on[0], on[1])) <= spread, "every plate comes down where it hits: " + i);
+            }
+            double last = 0.0;
+            for (double t = 0.0; t <= 12.0; t += 0.25) {
+                Check.that(TremorHorizon.fallen(0.2, t) >= TremorHorizon.fallen(0.9, t) && TremorHorizon.fallen(0.9, t) >= last, "the near end first, and only down");
+                last = TremorHorizon.fallen(0.9, t);
+            }
+            Check.near(last, 1.0, 1.0E-9, "all of it down");
+            double[] eye = {-9.0, 3.0, -8.0};
+            double[] feet = {-eye[0], -eye[1], -eye[2]};
+            java.util.Arrays.fill(floors, feet[1]);
+            for (double t = 0.0; t <= TremorHorizon.LIFE; t += 0.5) {
+                double now = t;
+                TremorHorizon.torn(new TremorHaki(), (xyz, uv, rgb, alpha) -> {
+                    double top = -99.0;
+                    double wide = 0.0;
+                    for (int c = 0; c < 4; c++) {
+                        top = Math.max(top, xyz[c * 3 + 1] - feet[1]);
+                        wide = Math.max(wide, Math.hypot(xyz[c * 3] - xyz[0], xyz[c * 3 + 2] - xyz[2]));
+                    }
+                    Check.that(alpha < 0.02 || top > 0.3 || wide < 3.0, "nothing drawn along the floor at " + now + ": " + wide + " wide, " + top + " up");
+                }, feet, 0.0, 1.0, reach, spread, TremorClock.sheet(k), floors, t, t, 5);
+            }
+        }
+        String moves = Files.readString(SRC.resolve("server/TremorMoves.java"));
+        String hauled = moves.substring(moves.indexOf("static final class Hauled"), moves.indexOf("M: World's End", moves.indexOf("static final class Hauled")));
+        Check.that(hauled.contains("BossGuard.immovable(body) || !CrowdControl.allow(body, player, TremorClock.HAULED)") && hauled.contains("!held.m_7500_()"),
+            "a boss keeps its place, nobody is held without end, and a creative player keeps their flight");
     }
 
     private static double low(float[][] pose, int leg) {
@@ -455,6 +516,9 @@ public final class TremorTests {
     static void ground() throws Exception {
         TremorBend.Blow[] blows = {TremorClock.jabbed(0.0, 1.0, 7), TremorClock.struck(0.0, 1.0, 0.0, 8), TremorClock.struck(0.6, 0.8, 1.0, 9), TremorClock.rent(1.0, 0.0, 0.5, 10),
             TremorClock.ruined(0.0, 1.0, 11), TremorClock.ended(1.0, 12)};
+        for (double k : new double[] {0.0, 1.0}) { // (Horizon Breaker's are smaller than any of them: a hop ahead of them, and a dent where somebody lands)
+            Check.that(TremorClock.jolted(0.0, 1.0, k, 3).deep() < TremorClock.jabbed(0.0, 1.0, 3).deep() && TremorClock.landed(k, 3).reach() < 5.0 && TremorClock.landed(k, 3).spread() > 3.0, "small: " + k);
+        }
         double before = 0.0;
         for (TremorBend.Blow b : blows) {
             String what = "reach " + b.reach();
@@ -560,8 +624,11 @@ public final class TremorTests {
             most("the end", TremorArt.ENDS, (h, g, t) -> TremorArt.end(h, g, 0, 21, 0, 0, 0, 12, TremorClock.END_SIZE, t, t, 3)),
             most("the full charge", TremorArt.RUINS, (h, g, t) -> TremorArt.ruin(h, g, 0, 1, 6, 0, 0, 1, TremorScenes.CRACKED, TremorScenes.RUIN_REACH, TremorScenes.RUIN_SPEED,
                 TremorScenes.BREAK - TremorScenes.PUNCH, t, 0, t, 3)),
+            most("the sky held", TremorClock.SEIZE_MOST, (h, g, t) -> TremorHorizon.seized(h, g, new double[] {1, 1, 6}, new double[] {1, -1, 6}, 0, 1, Math.min(1.0, t / TremorClock.SEIZE_FULL), t, t, 3)),
+            most("the sky ripped down", TremorHorizon.LIFE, (h, g, t) -> TremorHorizon.torn(h, g, new double[] {1, -1, 6}, 0, 1, TremorClock.torn(1.0), TremorClock.spread(1.0), TremorClock.sheet(1.0),
+                new double[] {-1, -1, -1, 2, -5, Double.NaN}, t, t, 3)),
         };
-        int[][] may = {{20, 40}, {700, 60}, {700, 60}, {1400, 90}, {1400, 120}};
+        int[][] may = {{20, 40}, {700, 60}, {700, 60}, {1400, 90}, {1400, 120}, {700, 60}, {1400, 90}};
         for (int i = 0; i < most.length; i++) {
             Check.that(most[i][0] <= may[i][0] && most[i][1] <= may[i][1], "light to draw: " + most[i][0] + " panes and " + most[i][1] + " bolts, of " + may[i][0] + " and " + may[i][1] + " (" + i + ")");
         }

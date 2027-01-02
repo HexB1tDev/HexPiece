@@ -132,6 +132,7 @@ def main(write):
     # taken up again on the ground while it is held: the fist is shut on it already
     struck("quake_brace", 152, [(0, "constant", CLENCHED), (6, "outcubic", COCKED)] + shaking(COCKED, 9, 42, 3, 0.5) + shaking(deep, 48, 150, 3, 1.1),
            "Black Quake: the ground under him again, the fist drawn back.")
+    horizon()
     in_the_sky()
     worlds_end()
     ruin()
@@ -139,6 +140,36 @@ def main(write):
     idle()
     # both hands up before the chest, the dark on the right one, the quake on the left: what he owns now
     write("quake_shown", 40, [(0, "linear", REST), (10, "outback", SHOWN), (40, "linear", SHOWN)], "both hands, and what is in them.")
+
+
+# the open hand flung up and shut on the air; and hauling at it, the elbow giving, all of him hung back from it
+TAKEN = p(feet(30, 26, 8, False), rightArm=arm(28, 0, 30, -62), leftArm=arm(-166, 0, 24, -2), body={"yaw": -14, "bend": -7, "pitch": -3, "roll": -3})
+HAULING = p(leftLeg=leg(-40, -11, 50), rightLeg=leg(26, 11, 34), rightArm=arm(-30, 0, 38, -50), leftArm=arm(-160, 0, 34, -20), body={"yaw": 8, "bend": -17, "pitch": 9, "roll": 6})
+
+
+def gripping(base, first, last, step, much):
+    """The fist held still by the sky and everything beneath it straining, harder and harder."""
+    left = base["leftArm"]
+    out = []
+    for n, t in enumerate(range(first, last + 1, step)):
+        s, more = (1 if n % 2 else -1), much * (0.5 + 0.5 * (t - first) / max(1, last - first))
+        out.append((t, "inoutsine", p(base, leftArm={"pitch": left["pitch"] + 1.4 * s * more, "roll": left["roll"] + 1.5 * s * more, "bend": left["bend"] - 1.6 * s * more},
+                                      rightArm={"roll": base["rightArm"]["roll"] + 1.5 * s * more}, body={"roll": base["body"].get("roll", 0.0) + 1.1 * s * more, "bend": base["body"]["bend"] - 1.0 * s * more})))
+    return out
+
+
+def horizon():
+    """Horizon Breaker: a fold of the sky taken hold of high overhead, hauled at, and ripped down past the hip with the whole body under it."""
+    struck("quake_seize", 72, [
+        (0, "linear", REST), (3, "outsine", p(squat(0.13, 9), rightArm=arm(-24, 0, 16, -34), leftArm=arm(20, 0, -34, -34), body={"yaw": 20, "bend": 12, "pitch": -4})),
+        (7, "outexpo", p(TAKEN, leftArm={"pitch": -172, "roll": 18, "bend": 0}, body={"yaw": -20, "bend": -3})), (10, "outsine", TAKEN)] + gripping(TAKEN, 12, 18, 3, 0.5)
+           + [(36, "inoutsine", HAULING)] + gripping(HAULING, 39, 70, 3, 1.3), "Horizon Breaker: the left hand takes hold of the air, and hauls at it.")
+    ripped = p(rightLeg=leg(-74, 11, 86), leftLeg=leg(44, -13, 14), rightArm=arm(-58, 0, 46, -34), leftArm=arm(18, 0, -36, -8), body={"yaw": 36, "bend": 40, "pitch": -8, "roll": -5})
+    struck("quake_tear", 36, [
+        (0, "constant", HAULING), (1, "insine", p(HAULING, rightLeg=leg(10, 9, 12), leftLeg=leg(-22, -9, 24), leftArm=arm(-170, 0, 26, -2), body={"yaw": -18, "bend": -18, "pitch": 7})), (4, "inexpo", ripped),
+        (5, "linear", p(ripped, body={"yaw": 42, "bend": 46, "roll": -8})), (7, "linear", p(ripped, body={"yaw": 38, "bend": 42, "roll": -3})), (9, "linear", p(ripped, body={"yaw": 40, "bend": 44, "roll": -6})),
+        (21, "outsine", p(ripped, leftArm={"pitch": 15}, rightArm=arm(-44, 0, 38, -34), body={"yaw": 32, "bend": 34, "pitch": -6, "roll": -3})), (36, "inoutsine", REST),
+    ], "Horizon Breaker: the sky ripped down.", lifts=(1,))
 
 
 # with nothing under him: curled up round it, hanging there, the blow's own legs, and falling
@@ -182,6 +213,20 @@ def in_the_sky():
         (0, "constant", wound), (1, "insine", p(wound, body={"yaw": 56, "bend": -22, "pitch": 16})), (4, "inexpo", down), (5, "linear", p(down, body={"yaw": -42, "bend": 40, "roll": -9})),
         (7, "linear", p(down, body={"yaw": -38, "bend": 36, "roll": -4})), (9, "linear", p(down, body={"yaw": -40, "bend": 38, "roll": -7})), (20, "outsine", p(down, body={"bend": 28, "pitch": -16})),
         (38, "inoutsine", FALLS)], "Earthrender in the air: the fist thrown down.", stands=False)
+    # Horizon Breaker: hung from the sky by the one hand, swaying; hauled up to it, and all of him thrown down with it
+    hung = p(rightLeg=leg(-30, 8, 62), leftLeg=leg(14, -7, 34), rightArm=arm(14, 0, 40, -36), leftArm=arm(-176, 0, 18, -2), body={"yaw": -12, "bend": -8, "pitch": 4, "roll": 7})
+    beats = [(0, "linear", p(REST, CURLED, leftArm=arm(-20, 0, -40, -50), rightArm=arm(-20, 0, 16, -40), body={"yaw": 16, "bend": 16, "pitch": -6})), (7, "outexpo", p(hung, leftArm={"pitch": -180, "bend": 0}, body={"bend": -14}))]
+    for n, t in enumerate(range(9, 70, 3)):
+        s, more, sway = (1 if n % 2 else -1), 0.3 + 0.9 * n / 20.0, math.sin(t * 0.16)
+        beats.append((t, "inoutsine", p(hung, rightLeg=leg(-30 - 9 * sway, 8, 62 + 8 * sway), leftLeg=leg(14 + 9 * sway, -7, 34 - 7 * sway), rightArm={"roll": 40 + 5 * sway}, leftArm={"pitch": -176 + 1.2 * s * more, "roll": 18 + 8 * n / 20.0, "bend": -2 - 14 * n / 20.0},
+                                        body={"roll": 7 + 5 * sway + s * more, "bend": -8 - 5 * n / 20.0})))
+    struck("quake_sky_seize", 72, beats, "Horizon Breaker in the air: hanging from the sky by one hand.", stands=False)
+    drawn = p(CURLED, rightArm=arm(-40, 0, 24, -60), leftArm=arm(-168, 0, 30, -34), body={"yaw": -20, "bend": 10, "pitch": 10, "roll": 4})
+    flung = p(rightLeg=leg(46, 8, 54), leftLeg=leg(-104, -11, 108), rightArm=arm(-62, 0, 56, -26), leftArm=arm(4, 0, -36, -6), body={"yaw": 38, "bend": 38, "pitch": -36, "roll": -8})
+    struck("quake_sky_tear", 36, [
+        (0, "constant", beats[-1][2]), (1, "insine", drawn), (4, "inexpo", flung), (5, "linear", p(flung, body={"yaw": 44, "bend": 44, "roll": -11})), (7, "linear", p(flung, body={"yaw": 40, "bend": 39, "roll": -6})),
+        (9, "linear", p(flung, body={"yaw": 42, "bend": 42, "roll": -9})), (20, "outsine", p(flung, rightLeg=leg(10, 8, 60), leftLeg=leg(-70, -10, 90), body={"yaw": 26, "bend": 26, "pitch": -18})),
+        (36, "inoutsine", FALLS)], "Horizon Breaker in the air: the sky ripped down, and all of him with it.", stands=False)
 
 
 def worlds_end():

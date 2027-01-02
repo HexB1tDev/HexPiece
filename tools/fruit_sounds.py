@@ -886,6 +886,10 @@ FRUITS = {
         # the fist drawn back; the ground torn up, spike after spike
         "rend_wind": (MOVE, 0, 0.5, [layer("draw_back_1", 0.0, 2.1, low=-12.0), layer("strain_1", 0.0, 1.4, -8.0, 0.3, fin=0.2, below=6000.0), layer("quake_hum_1", 0.5, 2.6, -3.0, fin=0.2, low=-14.0)]),
         "rend": (BLAST, 0, 1.2, [layer("quake_small_1", 0.0, 1.0, -1.0, low=-9.0), layer("rocks_1", 0.0, 2.9, 1.0, 0.04, low=-7.0), layer("rocks_2", 0.0, 2.9, -3.0, 0.16, speed=0.86, low=-10.0), layer("crack_low_1", 0.0, 0.7, -3.0, low=-8.0), layer("glass_fly_1", 0.0, 1.4, -8.0, 0.05, below=9000.0)]),
+        # the sky taken hold of, creaking in the hand; and ripped down like a cloth, all its glass with it
+        "horizon_seize": (MOVE, 0, 0.5, [layer("sky_grab_1", 0.0, 2.2, below=8000.0), layer("crack_air_1", 0.04, 0.7, -5.0, 0.28, below=9000.0), layer("quake_hum_1", 0.6, 2.7, -4.0, fin=0.3, low=-14.0), layer("strain_2", 0.0, 1.3, -9.0, 0.7, fin=0.2, below=6000.0)]),
+        "horizon_tear1": (BLAST, 0, 1.3, [layer("cloth_rip_1", 0.04, 0.9, 1.0, low=-15.0, speed=0.8), layer("crack_air_2", 0.03, 1.1, -3.0, 0.02, below=9500.0), layer("sky_drop_1", 0.0, 3.2, -1.0, 0.16, low=-8.0), layer("glass_fly_1", 0.0, 2.0, -3.0, 0.30, below=9000.0, speed=0.9), layer("quake_big_1", 0.0, 2.0, -3.0, 0.30, low=-12.0)]),
+        "horizon_tear2": (BLAST, 0, 1.3, [layer("cloth_rip_1", 0.04, 0.9, 1.0, low=-15.0, speed=0.72), layer("crack_air_1", 0.04, 1.1, -3.0, 0.02, below=9500.0), layer("sky_drop_1", 0.2, 3.4, -1.0, 0.16, low=-8.0), layer("glass_fly_1", 0.0, 2.0, -3.0, 0.28, below=9000.0, speed=0.8), layer("quake_big_2", 0.0, 2.0, -3.0, 0.30, low=-13.0)]),
         # World's End: up; down; and the end
         "end_rise": (BLAST, 0, 0.6, [layer("leap_1", 0.0, 1.6, low=-8.0), layer("quake_small_1", 0.0, 0.9, -3.0, low=-10.0), layer("crack_air_2", 0.03, 0.6, -8.0, below=8000.0)]),
         "end_dive": (BLAST, 0, 0.8, [layer("dive_1", 0.9, 1.2, -6.0, low=-9.0, speed=1.3), layer("sky_punch_1", 0.0, 2.4, 1.0, 0.19, low=-7.0), layer("crack_air_1", 0.04, 1.0, -4.0, 0.19, below=9000.0), layer("torrent_b_1", 0.3, 1.2, -7.0, 0.2, low=-9.0, speed=1.25)]),
@@ -944,6 +948,8 @@ FRUITS = {
         "piece.yami.quake_break": ({"quake_break1": 1.0, "quake_break2": 1.0}, 1.0, 24),
         "piece.yami.rend_wind": ({"rend_wind": 1.0}, 1.0, 24),
         "piece.yami.rend": ({"rend": 1.0}, 1.0, 24),
+        "piece.yami.horizon_seize": ({"horizon_seize": 1.0}, 1.0, 24),
+        "piece.yami.horizon_tear": ({"horizon_tear1": 1.0, "horizon_tear2": 1.0}, 1.0, 24),
         "piece.yami.end_rise": ({"end_rise": 1.0}, 1.0, 24),
         "piece.yami.end_dive": ({"end_dive": 1.0}, 1.0, 24),
         "piece.yami.end_fall": ({"end_fall": 1.0}, 1.0, 24),

@@ -13,6 +13,7 @@ import com.hexhaki.piece.yami.Ink;
 import com.hexhaki.piece.yami.TremorArms;
 import com.hexhaki.piece.yami.TremorClock;
 import com.hexhaki.piece.yami.TremorHaki;
+import com.hexhaki.piece.yami.TremorHorizon;
 
 /**
  * The stolen tremor through one's own eyes (yami/TremorArms), with what the hands carry, as client/yami/YamiFx.handPass draws it, ticks in
@@ -28,8 +29,47 @@ public final class QuakeEyes extends ArmsEyes {
         super.set(move + ":0", t);
     }
 
+    private People.Canvas to;
+
+    /** The air in the fist, and ripped down, in the world round one's own eyes (client/yami/TremorFx). */
+    @Override
+    void world() {
+        super.world();
+        boolean held = this.playing.endsWith("seize");
+        if (!held && !this.playing.endsWith("tear")) {
+            return;
+        }
+        double[] feet = {-this.eye[0], -this.eye[1], -this.eye[2]};
+        double[] grip = new double[3];
+        for (int i = 0; i < 3; i++) {
+            grip[i] = this.to.right[i] * TremorArms.GRIP[0] + this.to.up[i] * TremorArms.GRIP[1] + this.to.ahead[i] * TremorArms.GRIP[2];
+        }
+        double l = Math.hypot(this.to.ahead[0], this.to.ahead[2]);
+        double wx = this.to.ahead[0] / l;
+        double wz = this.to.ahead[2] / l;
+        Glazed glass = new Glazed(this.to, this.eye);
+        TremorHaki haki = new TremorHaki();
+        if (held || this.into < TremorClock.TEARS) {
+            double in = held ? this.into : TremorClock.SEIZE_FULL;
+            TremorHorizon.seized(haki, glass, grip, feet, wx, wz, Math.max(0.0, Math.min(1.0, (in - TremorClock.SEIZE_LEAST) / (TremorClock.SEIZE_FULL - TremorClock.SEIZE_LEAST))),
+                in - TremorClock.SEIZE_SHUTS, this.now, 53);
+        }
+        double[] floors = new double[TremorHorizon.plates()];
+        java.util.Arrays.fill(floors, feet[1]);
+        if (!held) {
+            TremorHorizon.torn(haki, glass, feet, wx, wz, TremorClock.torn(1.0), TremorClock.spread(1.0), TremorClock.sheet(1.0), floors, this.into - TremorClock.TEARS, this.now, 53);
+        }
+        glass.done();
+        for (int i = 0; i < haki.bolts.size(); i++) {
+            com.hexhaki.piece.haki.BoltMesh.build(haki.bolts.get(i), com.hexhaki.piece.haki.BoltMesh.Frame.at(0, 0, 0), haki.ages()[i], 2.0 * Math.tan(Math.toRadians(35.0)) / 1080.0, 0.5,
+                (glow, xyz, argb) -> ReleaseShots.soft(this.to, xyz, glow ? com.hexhaki.piece.haki.BoltMesh.glowed(argb).clone() : argb, this.eye));
+        }
+        this.to.alpha = 1.0;
+    }
+
     @Override
     void effects(String move, int t, People.Canvas to) {
+        this.to = to;
         super.effects(move + ":0", t, to);
         People.Frame view = this.hand(to);
         // (the arms were drawn before the view was cleared: once more, so that they hide what is behind them)
@@ -55,11 +95,14 @@ public final class QuakeEyes extends ArmsEyes {
             case "charge" -> 140.0;
             case "haul" -> 26.0;
             case "wind" -> TremorClock.WIND_FULL;
+            case "seize" -> TremorClock.SEIZE_FULL;
             default -> 0.01;
         });
         double big = switch (clip) { // (client/yami/TremorFx.held)
             case "charge" -> TremorClock.bubble(k) * Math.max(0.0, Math.min(1.0, (this.into - TremorClock.CLENCHED) / 3.0));
             case "haul", "wind" -> TremorClock.waits(k) * Math.min(1.0, this.into / 3.0);
+            case "seize" -> TremorClock.grips(k) * Math.max(0.0, Math.min(1.0, (this.into - TremorClock.SEIZE_SHUTS) / 3.0));
+            case "tear" -> TremorClock.grips(1.0) * Math.max(0.0, Math.min(1.0, (TremorClock.TEARS - 0.6 - this.into) / 1.6));
             case "jab" -> TremorClock.bubble(0.05) * Math.max(0.0, Math.min(1.0, (TremorClock.HITS - 0.6 - this.into) / 1.6));
             case "blow" -> TremorClock.bubble(1.0) * Math.max(0.0, Math.min(1.0, (TremorClock.HITS - 0.6 - this.into) / 1.6));
             case "rend" -> TremorClock.waits(1.0) * Math.max(0.0, Math.min(1.0, (TremorClock.RENDS - 0.6 - this.into) / 1.6));

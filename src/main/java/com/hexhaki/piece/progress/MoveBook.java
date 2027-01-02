@@ -248,6 +248,7 @@ public final class MoveBook {
         charged("yami_quake", Weight.HEAVY, 22, 200, true);
         gift("yami_breaker", Weight.HEAVY, 14);
         gift("yami_rend", Weight.ULTIMATE, 45);
+        gift("yami_horizon", Weight.HEAVY, 24);
         gift("yami_end", Weight.ULTIMATE, 110);
         // the lesser fruits
         gift("bane_punch", Weight.SIGNATURE, 7);

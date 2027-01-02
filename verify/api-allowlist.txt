@@ -1393,3 +1393,5 @@ F net/minecraft/world/level/block/Blocks f_49993_ Lnet/minecraft/world/level/blo
 F net/minecraft/world/level/block/Blocks f_50062_ Lnet/minecraft/world/level/block/Block;   # [srg] SANDSTONE: joined.tsrg cpo "aV f_50062_"; the official names' Blocks.SANDSTONE is the same field
 F net/minecraft/world/level/block/Blocks f_50394_ Lnet/minecraft/world/level/block/Block;   # [srg] RED_SANDSTONE: joined.tsrg cpo "jp f_50394_"; the official names' Blocks.RED_SANDSTONE is the same field
 F net/minecraft/world/level/block/Blocks f_50069_ Lnet/minecraft/world/level/block/Block;   # [srg] STONE: joined.tsrg cpo "b f_50069_"; the official names' Blocks.STONE is the same field
+# --- 2.6.9: wings shut by Horizon Breaker ---------------------------------------------------------------------------------------------
+M net/minecraft/server/level/ServerPlayer m_36321_ ()V   # [srg] stopFallFlying: Player's (joined.tsrg byo "fU ()V m_36321_ 36321"; intermediary METHOD byo ()V fU method_23670; yarn 1.20.1 PlayerEntity METHOD method_23670 stopFallFlying ()V), called through ServerPlayer

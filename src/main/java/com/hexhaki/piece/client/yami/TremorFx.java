@@ -26,6 +26,7 @@ import com.hexhaki.piece.yami.TremorArt;
 import com.hexhaki.piece.yami.TremorBend;
 import com.hexhaki.piece.yami.TremorClock;
 import com.hexhaki.piece.yami.TremorHaki;
+import com.hexhaki.piece.yami.TremorHorizon;
 import com.hexhaki.piece.yami.TremorSea;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
@@ -72,6 +73,8 @@ final class TremorFx {
         /** What becomes of the ground under it, and how light the sea is that it lands on (-1: on none). */
         TremorGround ground;
         double water = -1.0;
+        /** The land under each plate of the air ripped down (NaN: none). */
+        double[] floors;
 
         Spot(S2CUoFx m, Vec3 at, Vec3 way, double floor) {
             this.kind = m.kind();
@@ -92,6 +95,7 @@ final class TremorFx {
                 case TremorClock.SHATTER -> TremorArt.SHATTER_LIFE + this.ticks;
                 case TremorClock.SHOCK -> TremorArt.shockLife(this.size, this.speed) + this.ticks;
                 case TremorClock.STAR -> TremorArt.RENT;
+                case TremorClock.TEAR -> TremorHorizon.LIFE;
                 case TremorClock.REND -> this.ground.life;
                 case TremorClock.END -> Math.max(TremorArt.ENDS, this.ground.life);
                 default -> 30.0;
@@ -108,9 +112,13 @@ final class TremorFx {
         int most = 1;
         long wind = -1;
         int winds = 1;
+        /** The air the hand has hold of: since when, until when there is more of it, and its seed. */
+        long seize = -1;
+        int seizes = 1;
+        int sky;
 
         boolean empty() {
-            return this.charge < 0 && this.haul < 0 && this.wind < 0;
+            return this.charge < 0 && this.haul < 0 && this.wind < 0 && this.seize < 0;
         }
     }
 
@@ -195,8 +203,34 @@ final class TremorFx {
                 h.winds = Math.max(1, m.ticks());
             }
             case TremorClock.WIND_OFF -> hands(m.user()).wind = -1;
+            case TremorClock.SEIZE -> {
+                Hands h = hands(m.user());
+                h.seize = now;
+                h.seizes = Math.max(1, m.ticks());
+                h.sky = m.id();
+            }
+            case TremorClock.SEIZE_OFF -> hands(m.user()).seize = -1;
+            case TremorClock.TEAR -> {
+                hands(m.user()).seize = -1;
+                Spot torn = add(m, at, a, at.f_82480_);
+                torn.floors = floors(torn);
+            }
             default -> TremorFilm.accept(m, at, a);
         }
+    }
+
+    /** How far over and under the feet the land is looked for that the plates of the air come down on. */
+    private static final double OVER = 8.0;
+    private static final double UNDER = 20.0;
+
+    private static double[] floors(Spot s) {
+        double[] out = new double[TremorHorizon.plates()];
+        for (int i = 0; i < out.length; i++) {
+            double[] on = TremorHorizon.plate(i, s.way.f_82479_, s.way.f_82481_, s.size, s.speed);
+            double y = YamiFx.floor(s.at.m_82520_(on[0], OVER, on[1]), OVER + UNDER);
+            out[i] = y <= s.at.f_82480_ - UNDER + 0.01 ? Double.NaN : y;
+        }
+        return out;
     }
 
     private static Hands hands(int user) {
@@ -221,6 +255,7 @@ final class TremorFx {
             h.charge = h.charge >= 0 && now - h.charge > h.full + 12 ? -1 : h.charge;
             h.haul = h.haul >= 0 && now - h.haul > TremorClock.BREAK_MOST + 40 ? -1 : h.haul;
             h.wind = h.wind >= 0 && now - h.wind > TremorClock.WIND_MOST + 20 ? -1 : h.wind;
+            h.seize = h.seize >= 0 && now - h.seize > TremorClock.SEIZE_MOST + 20 ? -1 : h.seize;
         }
         HANDS.values().removeIf(Hands::empty);
         TremorFilm.tick();
@@ -246,7 +281,7 @@ final class TremorFx {
     }
 
     /** The blows in the air: for their first moment the air still holds whoever struck them. */
-    private static final Set<String> BLOWS = Set.of("yami_quake_sky_blow", "yami_quake_sky_down", "yami_quake_sky_rend");
+    private static final Set<String> BLOWS = Set.of("yami_quake_sky_blow", "yami_quake_sky_down", "yami_quake_sky_rend", "yami_quake_sky_tear");
 
     private static void hangs(LocalPlayer self, Hands h) {
         String clip = YamiFx.EATERS.isEmpty() ? null : FirstPersonLight.playing(self);
@@ -257,7 +292,7 @@ final class TremorFx {
         if (scene != null) { // (the full charge: they are where it began until the air has broken)
             self.m_20256_(scene.m_82546_(self.m_20182_()));
         } else {
-            boolean gathers = h != null && (h.charge >= 0 || h.wind >= 0) || TremorFilm.holds();
+            boolean gathers = h != null && (h.charge >= 0 || h.wind >= 0 || h.seize >= 0) || TremorFilm.holds();
             if (!gathers && (!BLOWS.contains(clip) || FirstPersonLight.into(self, 0.0F) >= TremorClock.HANGS)) {
                 return;
             }
@@ -334,6 +369,13 @@ final class TremorFx {
             }
             case TremorClock.STAR -> TremorArt.rend(HAKI, glass, x, y, z, s.way.f_82479_, s.way.f_82480_, s.way.f_82481_, s.size, age, floor, time, s.seed);
             case TremorClock.REND -> s.ground.sea(glass, x, y, z, age);
+            case TremorClock.TEAR -> {
+                double[] floors = s.floors.clone();
+                for (int i = 0; i < floors.length; i++) {
+                    floors[i] -= cam.f_82480_;
+                }
+                TremorHorizon.torn(HAKI, glass, new double[] {x, y, z}, s.way.f_82479_, s.way.f_82481_, s.size, s.speed, s.wide, floors, age, time, s.seed);
+            }
             case TremorClock.END -> {
                 TremorArt.end(HAKI, glass, x + s.way.f_82479_, y + s.way.f_82480_, z + s.way.f_82481_, x, y, z, s.size, age, time, s.seed);
                 s.ground.sea(glass, x, y, z, age);
@@ -350,6 +392,16 @@ final class TremorFx {
     static double[] fist(Player player, int side, Vec3 cam, float partial) {
         Vec3 at = FirstPersonLight.arm(player, side == 0 ? StyleRig.RIGHT_ARM : StyleRig.LEFT_ARM, side == 0 ? 0.96 : TremorClock.FIST, YamiFx.CLIPS, partial);
         return at == null ? null : new double[] {at.f_82479_ - cam.f_82479_, at.f_82480_ + risen(player, partial) - cam.f_82480_, at.f_82481_ - cam.f_82481_};
+    }
+
+    /** Where one's own fist is seen high before the eye, off {@code cam} ({@link TremorArms#GRIP}). */
+    private static double[] gripped(Player player, Vec3 cam, float partial) {
+        Vec3 ahead = player.m_20252_(partial);
+        double yaw = Math.toRadians(player.f_19859_ + Math.IEEEremainder(player.m_146908_() - player.f_19859_, 360.0) * partial);
+        Vec3 right = new Vec3(-Math.cos(yaw), 0.0, -Math.sin(yaw));
+        Vec3 at = player.m_20299_(partial).m_82546_(cam).m_82549_(right.m_82490_(TremorArms.GRIP[0])).m_82549_(right.m_82537_(ahead).m_82490_(TremorArms.GRIP[1]))
+            .m_82549_(ahead.m_82490_(TremorArms.GRIP[2]));
+        return new double[] {at.f_82479_, at.f_82480_, at.f_82481_};
     }
 
     /** How much of a stance's depth whoever is on the move has not (client/WalkingLegs: their legs are the walk's, and they stand at their own height). */
@@ -373,6 +425,16 @@ final class TremorFx {
         if (ball != null && left != null) {
             TremorArt.bubble(HAKI, glass, left[0], left[1], left[2], ball[0], ball[1], time, seed);
         }
+        if (h.seize >= 0) { // the air it has hold of, in the first person too: it hangs over everything ahead
+            double[] grip = own ? gripped(player, cam, partial) : left;
+            if (grip != null) {
+                double k = Math.max(0.0, Math.min(1.0, (now - h.seize - TremorClock.SEIZE_LEAST) / Math.max(1.0, h.seizes - TremorClock.SEIZE_LEAST)));
+                Vec3 feet = player.m_20318_(partial);
+                double yaw = Math.toRadians(player.f_19859_ + Math.IEEEremainder(player.m_146908_() - player.f_19859_, 360.0) * partial);
+                TremorHorizon.seized(HAKI, glass, grip, new double[] {feet.f_82479_ - cam.f_82479_, feet.f_82480_ - cam.f_82480_, feet.f_82481_ - cam.f_82481_}, -Math.sin(yaw), Math.cos(yaw), k,
+                    now - h.seize - TremorClock.SEIZE_SHUTS, time, h.sky);
+            }
+        }
         if (h.haul >= 0 && now - h.haul < DarkMoves.REACH_LIFE && level.m_6815_(h.body) instanceof LivingEntity body) { // the arm of the darkness that brings them
             Vec3 at = body.m_20318_(partial);
             Vec3 hand = YamiFx.hand(player, partial);
@@ -389,19 +451,21 @@ final class TremorFx {
      */
     static double[] held(int id, float partial) {
         Hands h = HANDS.isEmpty() ? null : HANDS.get(id);
-        if (h == null || h.charge < 0 && h.haul < 0 && h.wind < 0) {
+        if (h == null || h.empty()) {
             return null;
         }
         double now = YamiFx.clock() + partial;
-        double since = now - (h.charge >= 0 ? h.charge : h.wind >= 0 ? h.wind : h.haul);
-        double k = Math.min(1.0, since / (h.charge >= 0 ? h.full : h.wind >= 0 ? h.winds : h.most));
-        double big = h.charge >= 0 ? TremorClock.bubble(k) : TremorClock.waits(k);
-        since -= h.charge >= 0 ? TremorClock.CLENCHED : 0.0; // (in the open palm there is none yet: the fist shuts on it)
+        double since = now - (h.charge >= 0 ? h.charge : h.wind >= 0 ? h.wind : h.seize >= 0 ? h.seize : h.haul);
+        double k = Math.min(1.0, since / (h.charge >= 0 ? h.full : h.wind >= 0 ? h.winds : h.seize >= 0 ? h.seizes : h.most));
+        boolean sky = h.charge < 0 && h.wind < 0 && h.seize >= 0;
+        double big = h.charge >= 0 ? TremorClock.bubble(k) : sky ? TremorClock.grips(k) : TremorClock.waits(k);
+        since -= h.charge >= 0 ? TremorClock.CLENCHED : sky ? TremorClock.SEIZE_SHUTS : 0.0; // (in the open palm there is none yet: the fist shuts on it)
         double left = 1.0;
         if (YamiFx.entity(id) instanceof Player player) {
             int lands = switch (TremorClock.grounded(String.valueOf(FirstPersonLight.playing(player)))) {
                 case "yami_quake_blow", "yami_quake_jab" -> TremorClock.HITS;
                 case "yami_quake_rend" -> TremorClock.RENDS;
+                case "yami_quake_tear" -> TremorClock.TEARS;
                 default -> -1;
             };
             left = lands < 0 ? 1.0 : (lands - 0.6 - FirstPersonLight.into(player, partial)) / 1.6;

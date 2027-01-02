@@ -8896,5 +8896,27 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "piece.yami.horizon_seize": {
+    "subtitle": "subtitles.hexhaki.piece.yami.horizon_seize",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/horizon_seize",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.horizon_tear": {
+    "subtitle": "subtitles.hexhaki.piece.yami.horizon_tear",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/horizon_tear1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/horizon_tear2",
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

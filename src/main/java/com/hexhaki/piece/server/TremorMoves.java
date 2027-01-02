@@ -42,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The darkness and the tremor in one body ({@link Tremor}): the right hand drags in, the left breaks. Black Quake on the use button (tapped a
  * jab, held a blow that grows for seven seconds, and at seven the whole air breaks, {@link Ruin}), Void Breaker on V ({@link Breaker}),
- * Earthrender on B ({@link Render}) and World's End on M ({@link End}). One of them at a time is under way ({@link Act}); the clients are told in
+ * Earthrender on B ({@link Render}), Horizon Breaker on N ({@link Horizon}) and World's End on M ({@link End}). One of them at a time is under way ({@link Act}); the clients are told in
  * small messages (S2CUoFx 1140 to 1169, yami/TremorClock), which client/yami/TremorFx draws.
  */
 final class TremorMoves {
@@ -54,6 +54,15 @@ final class TremorMoves {
     static final double VOID_MORE = 14.0;
     static final double REND_DAMAGE = 20.0;
     static final double REND_MORE = 18.0;
+    /** Horizon Breaker: taken out of the air, and landing ({@link TremorClock#lands} the harder the higher); and on whoever stands on the ground. */
+    static final double TEAR_DAMAGE = 9.0;
+    static final double TEAR_MORE = 7.0;
+    static final double LAND_DAMAGE = 12.0;
+    static final double LAND_MORE = 6.0;
+    static final double JOLT_DAMAGE = 6.0;
+    static final double JOLT_MORE = 9.0;
+    /** How many of them leave a hole in the ground where they land. */
+    private static final int HOLES = 5;
     static final double END_DAMAGE = 44.0;
     static final double END_MORE = 16.0;
     /** The use button's number among the keys a move is held with. */
@@ -96,7 +105,8 @@ final class TremorMoves {
 
     /** Whether {@code move} is one of both powers, and not of the darkness alone. */
     static boolean owns(FruitMove move) {
-        return move == YamiKit.BLACK_QUAKE || move == YamiKit.VOID_BREAKER || move == YamiKit.EARTHRENDER || move == YamiKit.WORLDS_END;
+        return move == YamiKit.BLACK_QUAKE || move == YamiKit.VOID_BREAKER || move == YamiKit.EARTHRENDER || move == YamiKit.HORIZON
+            || move == YamiKit.WORLDS_END;
     }
 
     static void press(ServerPlayer player, YamiMoves.State s, FruitMove move, int key, long now) {
@@ -125,6 +135,8 @@ final class TremorMoves {
             s.act = new Charge(player, s, key);
         } else if (move == YamiKit.EARTHRENDER) {
             s.act = new Render(player, s, key);
+        } else if (move == YamiKit.HORIZON) {
+            s.act = new Horizon(player, s, key);
         } else if (s.hoard.full()) {
             if (Lines.sky(player, TremorScenes.END_HIGH) < TremorScenes.END_LEAST) {
                 Say.hint(player, Say.Look.EVENT, "World's End needs the open sky overhead");
@@ -211,9 +223,13 @@ final class TremorMoves {
     /** The ground before {@code player} broken by {@code blow}: seen by everyone, and bent for {@code back} ticks where the world's rules allow it (0: only seen). */
     private static void broken(ServerPlayer player, TremorBend.Blow blow, long back) {
         Vec3 ground = footing(player);
-        if (ground == null) {
-            return;
+        if (ground != null) {
+            broken(player, ground, blow, back);
         }
+    }
+
+    /** The same at {@code ground}, which the caller has found to be there. */
+    private static void broken(ServerPlayer player, Vec3 ground, TremorBend.Blow blow, long back) {
         fx(player, TremorClock.REND, blow.seed(), ground, new Vec3(blow.dx(), 0.0, blow.dz()), new Vec3(blow.spread(), blow.deep(), blow.speed()), blow.reach(), 0);
         if (back > 0L) {
             GroundBend.begin(player, ground, blow, back);
@@ -808,6 +824,241 @@ final class TremorMoves {
         @Override
         void drop() {
             tell(this.player, TremorClock.WIND_OFF);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------ N: Horizon Breaker
+
+    /**
+     * The left hand flung up, shut on the air high overhead and hauled at; let go of the key, the sky over everything ahead is ripped down.
+     * Whoever is up in the air there goes down with it ({@link Hauled}), without their fruit; held, it reaches farther and wider, and those on
+     * the ground are thrown off their feet. In the air it is done hanging from the sky by that hand, and the ground is left alone.
+     */
+    static final class Horizon extends Act {
+        Horizon(ServerPlayer player, YamiMoves.State s, int key) {
+            super(player, s, key);
+            YamiMoves.cool(player, YamiKit.HORIZON);
+            YamiMoves.animate(player, clip(player, "seize"));
+            fx(player, TremorClock.SEIZE, YamiMoves.seed(), player.m_20182_(), Vec3.f_82478_, Vec3.f_82478_, 0.0, TremorClock.SEIZE_FULL);
+            YamiMoves.sound(player, player.m_146892_(), YamiSounds.HORIZON_SEIZE, 2.0F, 1.0F);
+        }
+
+        private static double charge(int age) {
+            return Math.max(0.0, Math.min(1.0, (age - TremorClock.SEIZE_LEAST) / (double) (TremorClock.SEIZE_FULL - TremorClock.SEIZE_LEAST)));
+        }
+
+        @Override
+        boolean tick(int age) {
+            if (!this.player.m_6084_() || this.player.m_9236_() != this.level) {
+                this.drop();
+                return true;
+            }
+            slowed(this.player, 2);
+            if (aloft(this.player)) {
+                this.player.f_19789_ = 0.0F;
+            }
+            if (age == TremorClock.SEIZE_SHUTS) {
+                ConquerorAura.mixed(this.player, MeraMoves.leftHand(this.player), 1.6, 5, -1.0);
+                Impact.quake(this.level, this.player.m_20182_(), 16.0, 0.35F, 8);
+            }
+            if (age > TremorClock.SEIZE_SHUTS && age % 9 == 0) {
+                Impact.quake(this.level, this.player.m_20182_(), 18.0, (float) (0.15 + 0.40 * charge(age)), 9);
+                YamiMoves.sound(this.player, MeraMoves.leftHand(this.player), YamiSounds.QUAKE_STRAIN, 1.3F, (float) (0.95 - 0.25 * charge(age)));
+            }
+            if (age >= TremorClock.SEIZE_LEAST && this.letGo || age >= TremorClock.SEIZE_MOST) {
+                this.s.busyUntil = YamiMoves.now(this.player) + TremorClock.TEARS + 14;
+                YamiMoves.animate(this.player, clip(this.player, "tear"));
+                double charge = charge(age);
+                YamiMoves.later(this.player, TremorClock.TEARS, () -> this.tear(charge));
+                return true;
+            }
+            return false;
+        }
+
+        private void tear(double charge) {
+            this.drop();
+            if (this.player.m_9236_() != this.level) {
+                return;
+            }
+            Vec3 flat = YamiMoves.flat(this.player);
+            Vec3 feet = this.player.m_20182_();
+            Vec3 hand = this.player.m_146892_().m_82549_(flat.m_82490_(0.9)).m_82520_(0.0, 0.3, 0.0);
+            double reach = TremorClock.torn(charge);
+            double spread = TremorClock.spread(charge);
+            double high = TremorClock.high(charge);
+            fx(this.player, TremorClock.TEAR, YamiMoves.seed(), feet, flat, new Vec3(spread, TremorClock.sheet(charge), 0.0), reach, 0);
+            YamiMoves.sound(this.player, hand, YamiSounds.HORIZON_TEAR, (float) (3.0 + 1.5 * charge), (float) (1.05 - 0.1 * charge));
+            Impact.quake(this.level, feet, reach + 24.0, (float) (0.9 + 0.5 * charge), 18);
+            ConquerorAura.exploded(this.player, this.level, hand, 3.0 + charge);
+            boolean fells = charge >= TremorClock.TEAR_FELLS;
+            if (fells) {
+                broken(this.player, TremorClock.jolted(flat.f_82479_, flat.f_82481_, charge, YamiMoves.seed()), 0L);
+            }
+            double jolt = JOLT_DAMAGE + JOLT_MORE * charge;
+            ShipStrikes.cone(this.player, feet.m_82520_(0.0, 0.5, 0.0), flat, reach, Math.toDegrees(spread), worth(this.s, jolt));
+            double tall = (high + TremorClock.TEAR_DEEP) * 0.5;
+            Vec3 middle = feet.m_82549_(flat.m_82490_(reach * 0.5)).m_82520_(0.0, high - tall, 0.0);
+            int holes = HOLES;
+            for (LivingEntity body : PikaMoves.foes(this.player, middle, Math.hypot(reach * 0.5 * (1.0 + Math.sin(spread)), tall) + 2.0)) {
+                double dx = body.m_20185_() - feet.f_82479_;
+                double dz = body.m_20189_() - feet.f_82481_;
+                double far = Math.hypot(dx, dz);
+                double up = body.m_20186_() - feet.f_82480_;
+                double room = body.m_20205_() * 0.5 + 0.8;
+                double ahead = dx * flat.f_82479_ + dz * flat.f_82481_;
+                double aside = Math.abs(dx * flat.f_82481_ - dz * flat.f_82479_);
+                if (far > reach + room || ahead < -room || aside > Math.max(1.8, ahead * Math.tan(spread)) + room || up > high || up < -TremorClock.TEAR_DEEP) {
+                    continue;
+                }
+                int when = (int) (TremorClock.TEAR_OVER * Math.min(1.0, far / reach));
+                if (flies(body)) {
+                    Tremor.seal(this.player, body);
+                    boolean hole = holes-- > 0;
+                    YamiMoves.later(this.player, when, () -> Hauled.begin(this.player, this.s, body, charge, hole));
+                } else if (up < 8.0 && up > -8.0) {
+                    Tremor.seal(this.player, body);
+                    Vec3 thrown = flat.m_82490_(fells ? -0.35 : -0.12).m_82520_(0.0, fells ? 0.42 : 0.12, 0.0); // (toward whoever pulls it)
+                    YamiMoves.later(this.player, when + 2, () -> {
+                        if (body.m_6084_() && body.m_9236_() == this.level && strike(this.player, this.s, body, jolt, thrown, fells) && fells && body.m_6084_() && !BossGuard.immovable(body)) {
+                            Knockdowns.knocked(body, thrown);
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        void drop() {
+            tell(this.player, TremorClock.SEIZE_OFF);
+        }
+    }
+
+    /** Whether {@code body} is up in the air: neither ground, water nor a deck under it for more than a jump, and riding nothing. */
+    private static boolean flies(LivingEntity body) {
+        return !body.m_20096_() && !body.m_20069_() && !body.m_20159_() && !Decks.onShip(body) && body.m_9236_().m_45756_(body, body.m_20191_().m_82386_(0.0, -1.6, 0.0));
+    }
+
+    /**
+     * Somebody taken out of the air by {@link Horizon}: struck where they are, their wings shut, and straight down, tumbling, until there is ground,
+     * water or a deck under them, which they hit the harder the higher they were. Whoever cannot be held (a boss, a player who has been held too often)
+     * is struck there and keeps their place.
+     */
+    static final class Hauled implements UoMoves.Live {
+        /** So many ticks without getting any lower, and it is over: something they cannot fall past (a slow connection is given its time). */
+        private static final int STALLS = 12;
+        private final ServerPlayer player;
+        private final YamiMoves.State s;
+        private final ServerLevel level;
+        private final LivingEntity body;
+        private final double charge;
+        private final boolean hole;
+        private final double from;
+        private double was;
+        private int age;
+        private int still;
+
+        private Hauled(ServerPlayer player, YamiMoves.State s, LivingEntity body, double charge, boolean hole) {
+            this.player = player;
+            this.s = s;
+            this.level = (ServerLevel) body.m_9236_();
+            this.body = body;
+            this.charge = charge;
+            this.hole = hole;
+            this.from = body.m_20186_();
+            this.was = this.from;
+        }
+
+        static void begin(ServerPlayer player, YamiMoves.State s, LivingEntity body, double charge, boolean hole) {
+            if (!body.m_6084_() || body.m_9236_() != player.m_9236_()) {
+                return;
+            }
+            strike(player, s, body, TEAR_DAMAGE + TEAR_MORE * charge, null, true);
+            if (!body.m_6084_()) {
+                return;
+            }
+            if (BossGuard.immovable(body) || !CrowdControl.allow(body, player, TremorClock.HAULED)) {
+                strike(player, s, body, LAND_DAMAGE + LAND_MORE * charge, null, true); // (the whole of it there and then)
+                return;
+            }
+            Vec3 down = new Vec3(0.0, -1.0, 0.0);
+            Vec3 over = YamiMoves.middle(body).m_82520_(0.0, body.m_20206_() * 0.5 + 1.2, 0.0);
+            fx(player, TremorClock.SHOCK, YamiMoves.seed(), over, down, new Vec3(TremorClock.HAULS, 1.5 + 0.7 * body.m_20205_(), 0.0), Math.max(6.0, Math.min(40.0, under(body, 40.0))), 0);
+            YamiMoves.sound(player, over, YamiSounds.QUAKE_TAP, 1.6F, 0.8F);
+            grounded(body);
+            Knockdowns.knocked(body, down.m_82490_(TremorClock.HAULS), 0, true);
+            UoMoves.live(new Hauled(player, s, body, charge, hole));
+        }
+
+        /** How far the land, or the water, is under {@code body}. */
+        private static double under(LivingEntity body, double most) {
+            Vec3 feet = body.m_20182_();
+            BlockHitResult hit = body.m_9236_().m_45547_(new ClipContext(feet, feet.m_82520_(0.0, -most, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, null));
+            return hit.m_6662_() == HitResult.Type.BLOCK ? feet.f_82480_ - hit.m_82450_().f_82480_ : most;
+        }
+
+        /** No wings and no flight of the game's own on the way down, but a creative player's. */
+        private static void grounded(LivingEntity body) {
+            if (body instanceof ServerPlayer held) {
+                if (held.m_21255_()) {
+                    held.m_36321_();
+                }
+                if (held.m_150110_().f_35935_ && !held.m_7500_()) {
+                    held.m_150110_().f_35935_ = false;
+                    held.m_6885_();
+                }
+            }
+        }
+
+        @Override
+        public ServerLevel level() {
+            return this.level;
+        }
+
+        @Override
+        public ServerPlayer user() {
+            return this.player;
+        }
+
+        @Override
+        public boolean tick(long now) {
+            if (!this.body.m_6084_() || this.body.m_9236_() != this.level) {
+                return true;
+            }
+            this.age++;
+            double y = this.body.m_20186_();
+            this.still = this.was - y > 0.2 ? 0 : this.still + 1;
+            this.was = y;
+            boolean down = this.age > 1 && (this.body.m_20096_() || this.body.m_20069_() || Decks.onShip(this.body));
+            if (down || this.age >= TremorClock.HAULED || this.still > STALLS) {
+                this.land(down);
+                return true;
+            }
+            grounded(this.body);
+            Vec3 v = this.body.m_20184_();
+            this.body.m_20256_(new Vec3(v.f_82479_ * 0.2, -TremorClock.HAULS, v.f_82481_ * 0.2));
+            this.body.f_19864_ = true;
+            this.body.f_19812_ = true;
+            this.body.f_19789_ = 0.0F;
+            return false;
+        }
+
+        private void land(boolean down) {
+            this.body.f_19789_ = 0.0F;
+            this.body.m_20256_(Vec3.f_82478_);
+            this.body.f_19864_ = true;
+            double fell = Math.max(0.0, this.from - this.body.m_20186_());
+            Vec3 at = this.body.m_20182_();
+            if (down) {
+                fx(this.player, TremorClock.SHATTER, YamiMoves.seed(), at.m_82520_(0.0, 0.3, 0.0), new Vec3(0.0, 1.0, 0.0), Vec3.f_82478_, 1.7 + 0.9 * this.charge, 1);
+                YamiMoves.sound(this.player, at, YamiSounds.QUAKE_BREAK, (float) (1.8 + this.charge), 0.9F);
+                Impact.quake(this.level, at, 20.0, (float) (0.6 + 0.4 * this.charge), 10);
+                ConquerorAura.exploded(this.player, this.level, at.m_82520_(0.0, 0.6, 0.0), 2.4 + this.charge);
+                Vec3 ground = this.body.m_20069_() || Decks.onShip(this.body) ? null : ItoMoves.ground(this.level, at, 0.5, 1.5);
+                if (ground != null && this.hole) {
+                    broken(this.player, ground, TremorClock.landed(this.charge, YamiMoves.seed()), BENT);
+                }
+            }
+            strike(this.player, this.s, this.body, (LAND_DAMAGE + LAND_MORE * this.charge) * TremorClock.lands(fell), null, true);
         }
     }
 

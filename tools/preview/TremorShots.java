@@ -15,6 +15,7 @@ import com.hexhaki.piece.yami.TremorArt;
 import com.hexhaki.piece.yami.TremorBend;
 import com.hexhaki.piece.yami.TremorClock;
 import com.hexhaki.piece.yami.TremorHaki;
+import com.hexhaki.piece.yami.TremorHorizon;
 import com.hexhaki.piece.yami.TremorScenes;
 import com.hexhaki.piece.yami.TremorSea;
 import com.hexhaki.piece.yami.TremorSky;
@@ -43,6 +44,22 @@ public final class TremorShots extends MoveScene {
     private static final double END_FAR = 14.0;
     /** How high up the blows in the air are shown. */
     private static final double SKY = 11.0;
+
+    /** Who flies ahead of Horizon Breaker: where, and how high. */
+    private static final double[][] FLYERS = {{-2.5, 9.0, 13.0}, {5.5, 12.0, 17.0}, {1.5, 7.0, 9.0}};
+
+    /** On which tick the sky is let go of and ripped down, and on which somebody of them starts to fall. */
+    private static int rips(String move) {
+        return move.equals("tug") ? 9 : 36;
+    }
+
+    private static double reached(String move) {
+        return TremorClock.torn(move.equals("tug") ? 0.0 : 1.0);
+    }
+
+    private static double downs(String move, int i) {
+        return rips(move) + TremorClock.TEARS + TremorClock.TEAR_OVER * Math.min(1.0, Math.hypot(FLYERS[i][0], FLYERS[i][2]) / reached(move));
+    }
 
     private void look(double ex, double ey, double ez, double ax, double ay, double az, double wide) {
         this.eye = new double[] {ex, ey, ez};
@@ -130,6 +147,37 @@ public final class TremorShots extends MoveScene {
                 for (int i = 0; i < 5; i++) {
                     People.Body b = this.somebody((i - 2) * 2.3, 7.0 + i % 2 * 4.0, "marine_" + (i % 3 + 1), 180.0);
                     thrown(b, (i - 2) * 0.3, 1.0, t - 29 - i % 2, 1.1, 1.35);
+                }
+            }
+            case "horizon", "tug", "skyhorizon" -> { // from behind his left: what flies ahead of him, and who stands there (tug: a tap)
+                boolean high = move.equals("skyhorizon");
+                double up = high ? SKY - TremorClock.SINKS * Math.min(t, 50) : 0.0;
+                this.me = new double[] {0.0, up, 0.0};
+                int rip = rips(move);
+                if (high) {
+                    this.look(-7.5, up + 1.2, -7.0, 1.6, up + 1.4, 9.0, 70.0);
+                } else {
+                    this.look(-7.6, 2.3, -6.6, 1.2, 5.2, 8.0, 72.0);
+                }
+                this.clip("yami_quake_" + (high ? "sky_" : "") + (t < rip ? "seize" : "tear"), t < rip ? t : t - rip);
+                for (int i = 0; i < FLYERS.length; i++) {
+                    double[] f = FLYERS[i];
+                    double since = t - downs(move, i);
+                    double from = f[1] + 0.25 * Math.sin(t * 0.2 + i * 2.0);
+                    double y = Math.max(0.0, from - TremorClock.HAULS * Math.max(0.0, since));
+                    People.Body b = this.somebody(f[0], f[2], "marine_" + (i + 1), 180.0 + 30.0 * (i - 1));
+                    b.y = y;
+                    if (since > 0.0) { // over onto their back on the way down, and they bounce once
+                        double landed = since - from / TremorClock.HAULS;
+                        b.y = landed > 0.0 ? Math.max(0.0, 0.42 * landed - 0.05 * landed * landed) : y;
+                        b.base = new People.Frame().move(b.x, b.y, b.z).turnDeg(1, -b.yaw).turnDeg(0, -Math.min(90.0, since * 30.0)).turnDeg(1, b.yaw);
+                    }
+                }
+                if (!high && !move.equals("tug")) {
+                    for (int i = 0; i < 3; i++) {
+                        double z = 8.0 + 4.5 * i;
+                        thrown(this.somebody(-2.5 + 3.0 * i, z, "marine_" + (i + 1), 180.0), 0.1 * (i - 1), -1.0, t - rip - TremorClock.TEARS - 2 - TremorClock.TEAR_OVER * z / 36.0, 0.35, 0.42);
+                    }
                 }
             }
             default -> { // the end of everything, as it is filmed
@@ -310,6 +358,26 @@ public final class TremorShots extends MoveScene {
         };
     }
 
+    /** A blow on the ground: where, on which tick, and whether the ground stays as it leaves it. */
+    private record Hit(TremorBend.Blow blow, double ox, double oz, double when, boolean stays) {
+    }
+
+    private static java.util.List<Hit> hits(String move, int t) {
+        java.util.List<Hit> out = new java.util.ArrayList<>();
+        if (move.equals("horizon") || move.equals("tug")) {
+            double k = move.equals("tug") ? 0.0 : 1.0;
+            if (k > 0.0) {
+                out.add(new Hit(TremorClock.jolted(0.0, 1.0, k, SEED), 0.0, 0.0, rips(move) + TremorClock.TEARS, false));
+            }
+            for (int i = 0; i < FLYERS.length; i++) {
+                out.add(new Hit(TremorClock.landed(k, SEED + i), FLYERS[i][0], FLYERS[i][2], downs(move, i) + FLYERS[i][1] / TremorClock.HAULS + 1.0, true));
+            }
+        } else if (bends(move, t) != null) {
+            out.add(new Hit(bends(move, t), 0.0, move.equals("end") && t >= TremorScenes.END_BREAKS ? END_FAR : 0.0, when(move, t), true));
+        }
+        return out;
+    }
+
     private static double when(String move, int t) {
         return switch (move) {
             case "jab" -> TremorClock.HITS;
@@ -323,9 +391,14 @@ public final class TremorShots extends MoveScene {
 
     @Override
     int lies(String move, int t, int x, int z) {
-        TremorBend.Blow b = bends(move, t);
-        double oz = move.equals("end") && t >= TremorScenes.END_BREAKS ? END_FAR : 0.0;
-        return b == null || t - when(move, t) < 1.0 + Math.hypot(x + 0.5, z + 0.5 - oz) / b.speed() ? 0 : TremorBend.at(b, 0.0, oz, x, z);
+        int deep = 0;
+        for (Hit h : hits(move, t)) {
+            if (h.stays && t - h.when >= 1.0 + Math.hypot(x + 0.5 - h.ox, z + 0.5 - h.oz) / h.blow.speed()) {
+                int lies = TremorBend.at(h.blow, h.ox, h.oz, x, z);
+                deep = lies == 0 ? deep : lies;
+            }
+        }
+        return deep;
     }
 
     @Override
@@ -335,14 +408,21 @@ public final class TremorShots extends MoveScene {
 
     /** The pieces in the air (client/yami/TremorGround), out of grass at noon. */
     private void thrown(String move, int t, People.Canvas to) {
-        TremorBend.Blow b = bends(move, t);
-        double age = t - when(move, t);
-        if (b == null || age < 0.0) {
+        for (Hit h : hits(move, t)) {
+            this.thrown(move, t, h, to);
+        }
+    }
+
+    private void thrown(String move, int t, Hit h, People.Canvas to) {
+        TremorBend.Blow b = h.blow;
+        double age = t - h.when;
+        if (age < 0.0) {
             return;
         }
-        double oz = move.equals("end") && t >= TremorScenes.END_BREAKS ? END_FAR : 0.0;
+        double ox = h.ox;
+        double oz = h.oz;
         int drawn = 0;
-        java.util.List<TremorBend.Piece> pieces = TremorBend.pieces(b, 0.0, oz);
+        java.util.List<TremorBend.Piece> pieces = TremorBend.pieces(b, ox, oz);
         int puff = 0;
         for (double[] d : TremorBend.dusts(b, pieces)) {
             com.hexhaki.piece.gura.QuakeArt.dust(this.sink, d[0] - this.eye[0], -0.2 - this.eye[1], d[1] - this.eye[2], d[3], d[4], 0.62, age - d[2], 30.0, SEED + 7 * puff++);
@@ -354,7 +434,7 @@ public final class TremorShots extends MoveScene {
             int[] c = p.columns();
             double rest = 0.0;
             for (int i = 0; i < c.length; i += 2) {
-                rest += TremorBend.at(b, 0.0, oz, c[i], c[i + 1]) * 2.0 / c.length;
+                rest += h.stays ? TremorBend.at(b, ox, oz, c[i], c[i + 1]) * 2.0 / c.length : 0.0;
             }
             double tip = p.tip(age);
             double out = Math.max(0.0, age - p.delay());
@@ -490,6 +570,25 @@ public final class TremorShots extends MoveScene {
                 double hy = ey + TremorClock.REND_UP;
                 double hz = ez + TremorClock.REND_AHEAD;
                 TremorArt.rend(haki, glass, hx, hy, hz, 0.0, -0.1, 0.995, 4.6, t - 28, ey, t, SEED);
+            }
+            case "horizon", "tug", "skyhorizon" -> { // (client/yami/TremorFx)
+                int rip = rips(move);
+                double k = Math.max(0.0, Math.min(1.0, (Math.min(t, rip) - TremorClock.SEIZE_LEAST) / (double) (TremorClock.SEIZE_FULL - TremorClock.SEIZE_LEAST)));
+                double foot = ey + this.me[1];
+                if (t < rip + TremorClock.TEARS) {
+                    TremorArt.bubble(haki, glass, lx, ly, lz, TremorClock.grips(k) * Math.max(0.0, Math.min(1.0, (t - TremorClock.SEIZE_SHUTS) / 3.0)) * Math.max(0.0, Math.min(1.0, (rip + 3.4 - t) / 1.6)), k, t, SEED);
+                    TremorHorizon.seized(haki, glass, new double[] {lx, ly, lz}, new double[] {ex, foot, ez}, 0.0, 1.0, k, t - TremorClock.SEIZE_SHUTS, t, SEED);
+                }
+                double[] floors = new double[TremorHorizon.plates()];
+                java.util.Arrays.fill(floors, ey);
+                double age = t - rip - TremorClock.TEARS;
+                TremorHorizon.torn(haki, glass, new double[] {ex, foot, ez}, 0.0, 1.0, TremorClock.torn(k), TremorClock.spread(k), TremorClock.sheet(k), floors, age, t, SEED);
+                for (int i = 0; i < FLYERS.length; i++) {
+                    double[] f = FLYERS[i];
+                    double since = t - downs(move, i);
+                    TremorArt.shock(glass, ex + f[0], ey + f[1] + 2.1, ez + f[2], 0.0, -1.0, 0.0, f[1], TremorClock.HAULS, 1.9, since, SEED + 90 + i);
+                    TremorArt.shatter(haki, glass, ex + f[0], ey + 0.3, ez + f[2], 0.0, 1.0, 0.0, 1.7 + 0.9 * k, 1.0, since - f[1] / TremorClock.HAULS - 1.0, ey, t, SEED + 40 + i);
+                }
             }
             case "end" -> {
                 if (TremorScenes.taken(t) > 0.01) {

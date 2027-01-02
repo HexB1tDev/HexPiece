@@ -47,7 +47,7 @@ public final class YamiKit extends FruitKit {
             "A Logia nothing passes through: the darkness draws blows in too, and every one of them lands and hurts a fifth more."));
     /**
      * What the darkness does with the tremor in it ({@link Tremor}). Z, X and C are the darkness's: Black Vortex, Black Hole, Singularity.
-     * V, B, N and M are the quake's: Void Breaker, Earthrender, N kept for one to come, and World's End, the last of them, on M, with Black
+     * V, B, N and M are the quake's: Void Breaker, Earthrender, Horizon Breaker and World's End, the last of them, on M, with Black
      * Quake on the use button. Liberation, Sink and The Dark Awakens are gone then.
      */
     public static final FruitMove BLACK_QUAKE = new FruitMove("Black Quake", "[RMB] hold", 0, "yami_quake",
@@ -59,6 +59,9 @@ public final class YamiKit extends FruitKit {
     public static final FruitMove EARTHRENDER = new FruitMove("Earthrender", "[B] hold", 0, "yami_rend",
         "The left drawn back behind the head and thrown down past the hip: the air cracks from the fist, and the ground ahead breaks and"
             + " bends under everyone on it. Hold: farther, deeper, harder.");
+    public static final FruitMove HORIZON = new FruitMove("Horizon Breaker", "[N] hold", 0, "yami_horizon",
+        "The left hand takes hold of the air high overhead and rips it down. Tap: everyone flying ahead is slammed into the ground, harder the higher"
+            + " they were. Hold: farther and wider, and nobody standing there keeps their feet.");
     public static final FruitMove WORLDS_END = new FruitMove("World's End", "[M]", 0, "yami_end",
         "With a full Hoard and the open sky above: up over everything, over in the air, and down head first. The fist is pressed into the air high"
             + " over the place aimed at until the whole sky breaks and falls on it. Then the long float down.");
@@ -66,8 +69,8 @@ public final class YamiKit extends FruitKit {
     private static final FruitMove SINGULARITY_THERE = new FruitMove(SINGULARITY.name(), "[C]", SINGULARITY.mastery(), SINGULARITY.cooldown(),
         SINGULARITY.description());
     /** The eater's moves with the tremor. */
-    public static final List<FruitMove> BOTH = List.of(BLACK_QUAKE, VORTEX, HOLE, SINGULARITY_THERE, VOID_BREAKER, EARTHRENDER, WORLDS_END, MOVES.get(6),
-        MOVES.get(7));
+    public static final List<FruitMove> BOTH = List.of(BLACK_QUAKE, VORTEX, HOLE, SINGULARITY_THERE, VOID_BREAKER, EARTHRENDER, HORIZON, WORLDS_END,
+        MOVES.get(6), MOVES.get(7));
     /** How much harder every blow lands on the eater. */
     public static final float DRAWN_IN = 1.2F;
 
@@ -88,6 +91,9 @@ public final class YamiKit extends FruitKit {
     public static FruitMove both(int ability) {
         if (ability == SoruKit.M_SLOT) {
             return WORLDS_END;
+        }
+        if (ability == SoruKit.N_SLOT) {
+            return HORIZON;
         }
         for (FruitMove move : BOTH.subList(1, 6)) {
             if (move.slot() == ability) {
