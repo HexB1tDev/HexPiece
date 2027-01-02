@@ -58,6 +58,7 @@ public final class BossGuard {
         return com.hexhaki.piece.server.NikaAwakening.on(body) // the Nika fruit's eater as it awakens
             || com.hexhaki.piece.server.Rage.grieving(body) // a player held by the death of one of their own
             || com.hexhaki.piece.server.TremorGuard.on(body) // whoever is in a scene of the stolen tremor
+            || com.hexhaki.piece.server.ConquerorClash.busy(body) // a clash is between its two alone: nobody drags either out of it
             || body instanceof com.hexhaki.piece.npc.LegendBoss || body instanceof com.hexhaki.piece.npc.Warlord || body instanceof com.hexhaki.piece.npc.Guardian
             || body instanceof com.hexhaki.piece.npc.SeaBeast
             || body instanceof com.hexhaki.piece.npc.SeaBeastPart

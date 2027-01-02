@@ -1007,7 +1007,7 @@ public final class IronFist {
         Abilities abilities = player.m_150110_();
         if (on) {
             if (!s.lifting) {
-                s.mayfly = abilities.f_35936_;
+                s.mayfly = FlightBack.own(player);
                 s.lifting = true;
             }
             abilities.f_35936_ = true;
@@ -1017,11 +1017,8 @@ public final class IronFist {
                 return;
             }
             s.lifting = false;
-            boolean creative = player.m_7500_() || player.m_5833_();
-            abilities.f_35936_ = creative || s.mayfly;
-            if (!abilities.f_35936_) {
-                abilities.f_35935_ = false;
-            }
+            FlightBack.drop(player, s.mayfly);
+            return;
         }
         player.m_6885_();
     }

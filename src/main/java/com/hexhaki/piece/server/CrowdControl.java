@@ -66,6 +66,15 @@ public final class CrowdControl {
         return maker instanceof Player && maker != body;
     }
 
+    /** Whether {@code by} (or whoever made it) and {@code body} cannot hurt each other ({@link Kin#truce}): nothing of theirs holds the other. */
+    static boolean truce(LivingEntity body, Entity by) {
+        if (by == null || !(body instanceof ServerPlayer)) {
+            return false;
+        }
+        Entity maker = by instanceof Player ? by : PvpDamage.owner(by);
+        return maker != null && Kin.truce(maker, body);
+    }
+
     static long now(LivingEntity body) {
         return body.m_9236_() instanceof ServerLevel level ? level.m_46467_() : 0L;
     }
@@ -75,6 +84,9 @@ public final class CrowdControl {
      * immune for now). Anything but a player hard-controlled by a player keeps its full length.
      */
     public static int hard(LivingEntity body, Entity by, int ticks) {
+        if (truce(body, by)) {
+            return 0;
+        }
         if (ticks <= 0 || !pvp(body, by)) {
             return ticks;
         }
@@ -89,6 +101,9 @@ public final class CrowdControl {
      * any other; past the ladder's middle, or while the body is immune, it does not). Always true for anything but PvP.
      */
     public static boolean allow(LivingEntity body, Entity by, int ticks) {
+        if (truce(body, by)) {
+            return false;
+        }
         if (!pvp(body, by)) {
             return true;
         }

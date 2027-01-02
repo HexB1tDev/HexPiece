@@ -501,14 +501,12 @@ public final class StormBolt {
     private static void fly(ServerPlayer player, Bolt bolt, boolean on) {
         Abilities abilities = player.m_150110_();
         if (on) {
-            bolt.mayfly = abilities.f_35936_;
+            bolt.mayfly = FlightBack.own(player);
             abilities.f_35936_ = true;
             abilities.f_35935_ = false;
         } else {
-            abilities.f_35936_ = player.m_7500_() || player.m_5833_() || bolt.mayfly;
-            if (!abilities.f_35936_) {
-                abilities.f_35935_ = false;
-            }
+            FlightBack.drop(player, bolt.mayfly);
+            return;
         }
         player.m_6885_();
     }

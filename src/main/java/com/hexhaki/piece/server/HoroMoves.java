@@ -627,7 +627,7 @@ public final class HoroMoves {
         s.astralYaw = player.m_146908_();
         s.astralPitch = player.m_146909_();
         Abilities abilities = player.m_150110_();
-        s.hadMayfly = abilities.f_35936_;
+        s.hadMayfly = FlightBack.own(player);
         s.hadFlying = abilities.f_35935_;
         abilities.f_35936_ = true;
         abilities.f_35935_ = true;
@@ -658,11 +658,8 @@ public final class HoroMoves {
             s.body.m_146870_();
             s.body = null;
         }
-        Abilities abilities = player.m_150110_();
-        boolean creative = player.m_7500_() || player.m_5833_();
-        abilities.f_35936_ = creative || s.hadMayfly;
-        abilities.f_35935_ = creative && s.hadFlying;
-        player.m_6885_();
+        player.m_150110_().f_35935_ = (player.m_7500_() || player.m_5833_()) && s.hadFlying;
+        FlightBack.drop(player, s.hadMayfly);
         player.m_21195_(MobEffects.f_19609_);
         if (s.astralFrom != null) {
             player.m_6021_(s.astralFrom.f_82479_, s.astralFrom.f_82480_, s.astralFrom.f_82481_);

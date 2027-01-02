@@ -238,19 +238,25 @@ public final class ConquerorClash {
         return player != null && (BY_PLAYER.containsKey(player.m_20148_()) || FistClash.busy(player));
     }
 
+    /** Whether {@code player} is held in a scene of another kind (a theft, an awakening, a cutscene's grip): no clash begins with them meanwhile. */
+    static boolean apart(ServerPlayer player) {
+        return com.hexhaki.piece.boss.BossGuard.immovable(player) || Pins.pinned(player, player.m_9236_().m_46467_());
+    }
+
     /**
      * {@code player} lets their radial release out ({@code power} 0..1), G held {@code releaseHeld} ticks: a clash with another player
      * charging near, if there is one ({@link ConquerorClashRules#clashes}); true if it began (the release is then swallowed by it).
      */
     static boolean begin(ServerPlayer player, float power, long releaseHeld) {
-        if (!(player.m_9236_() instanceof ServerLevel level) || busy(player) || releaseHeld < ConquerorClashRules.HOLD_LEAST) {
+        if (!(player.m_9236_() instanceof ServerLevel level) || busy(player) || apart(player)
+            || releaseHeld < ConquerorClashRules.HOLD_LEAST) {
             return false;
         }
         double radius = ConquerorLightningPath.radius(HakiData.mastery(player, HakiType.CONQUEROR), power);
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
         for (ServerPlayer other : level.m_6907_()) {
-            if (other == player || !other.m_6084_() || other.m_5833_() || busy(other) || !HakiData.flag(other, "conquerorCharging")
+            if (other == player || !other.m_6084_() || other.m_5833_() || busy(other) || apart(other) || !HakiData.flag(other, "conquerorCharging")
                 || !hostile(player, other)) {
                 continue; // 6.2.6: crewmates and allies never clash their wills
             }
@@ -384,9 +390,10 @@ public final class ConquerorClash {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
-        Iterator<Clash> it = CLASHES.values().iterator();
-        while (it.hasNext()) {
-            Clash clash = it.next();
+        for (Clash clash : new java.util.ArrayList<>(CLASHES.values())) {
+            if (CLASHES.get(clash.id) != clash) {
+                continue; // cut short by what came of another one this tick
+            }
             boolean done;
             try {
                 done = step(clash);
@@ -395,7 +402,7 @@ public final class ConquerorClash {
                 done = true; // a clash that fails ends, never the server
             }
             if (done) {
-                it.remove();
+                CLASHES.remove(clash.id, clash);
                 BY_PLAYER.remove(clash.a.m_20148_(), clash);
                 BY_PLAYER.remove(clash.b.m_20148_(), clash);
             }
@@ -533,9 +540,9 @@ public final class ConquerorClash {
         // a player who loses, to a player or to a warlord, is down no longer than ConquerorClashRules.PVP_STUN (ConquerorRelease.hold is where
         // the shared crowd-control ladder applies to it), then briefly protected from another player's follow-ups; a warlord waits it out
         boolean pvp = winner instanceof ServerPlayer && loser instanceof ServerPlayer;
+        BY_PLAYER.remove(loser.m_20148_(), clash);
         int stun = com.hexhaki.piece.boss.BossGuard.immovable(loser) ? 0 : ConquerorClashRules.loserStun(pvp || winner instanceof Warlord);
         // 5.5.3: the winner's blow does not hurt the loser; the loser is thrown, felled and spared its fall
-        BY_PLAYER.remove(loser.m_20148_(), clash);
         // far, until its momentum is spent, or as far as the first wall: it crashes into that (server/Crashes)
         double thrown = ConquerorClashRules.THROW_SPEED * com.hexhaki.piece.clash.ClashMight.hurled(clash.might);
         fling(clash.level, loser, winner, dx / l * thrown, dz / l * thrown, Math.max(1, stun));
@@ -922,7 +929,13 @@ public final class ConquerorClash {
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         CHARGING_SINCE.remove(event.getEntity().m_20148_());
         // 6.2.6: a party leaving ends its clash at once, the other released (the tick would find it gone; this is sooner and certain)
-        Clash clash = BY_PLAYER.get(event.getEntity().m_20148_());
+        cut(event.getEntity());
+    }
+
+    /** The clash {@code player} is in, of wills or of fists, is over as it stands: the other is let go of, nobody wins. */
+    static void cut(LivingEntity player) {
+        FistClash.cut(player);
+        Clash clash = BY_PLAYER.get(player.m_20148_());
         if (clash != null && CLASHES.remove(clash.id, clash)) {
             release(clash);
             send(clash, S2CConquerorClash.GONE);

@@ -180,6 +180,7 @@ public final class TremorTheft {
 
     /** Whatever {@code player} was at is over. */
     private static void clear(ServerPlayer player) {
+        ConquerorClash.cut(player);
         FruitServer.kit(player).cancel(player);
         GearServerController.cancelAll(player);
         HakiFalls.lift((ServerLevel) player.m_9236_(), player);

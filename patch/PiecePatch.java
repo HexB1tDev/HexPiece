@@ -767,6 +767,8 @@ public final class PiecePatch implements Opcodes {
             entries.put(clock[0] + ".class", transform(entries.get(clock[0] + ".class"), node -> pausedClock(node, (int) clock[1])));
         }
         entries.put(FRUIT_UTIL + ".class", transform(entries.get(FRUIT_UTIL + ".class"), PiecePatch::kin));
+        entries.put(CONTROLLER + ".class", transform(entries.get(CONTROLLER + ".class"), node -> spared(node, "nearestOnSegment", "bladeSlash")));
+        entries.put(PROJECTION + ".class", transform(entries.get(PROJECTION + ".class"), node -> spared(node, "fire")));
         entries.put(HAKI_EVENTS + ".class", transform(entries.get(HAKI_EVENTS + ".class"), PiecePatch::noLastStand));
         entries.put(BAJRANG_LAYER + ".class", transform(entries.get(BAJRANG_LAYER + ".class"), PiecePatch::nikaFist));
         entries.put(RUBBER_LIMB_LAYER + ".class", transform(entries.get(RUBBER_LIMB_LAYER + ".class"), PiecePatch::pistolArm));
@@ -1713,7 +1715,28 @@ public final class PiecePatch implements Opcodes {
      * own family is never a foe of theirs, nor is anybody's while that player is away. The original's rule stays as it is behind it.
      */
     static void kin(ClassNode node) {
-        MethodNode foe = method(node, "foe", "(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/Entity;)Z");
+        passesBy(method(node, "foe", "(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/Entity;)Z"));
+    }
+
+    static final String PROJECTION = "com/hexhaki/patch/HakiProjection";
+
+    /**
+     * The original's plain Haki blows pick whom they strike by "anybody alive but the player" (a lambda of the method itself) and push, hold
+     * or stun whoever that is, whether the blow lands or not: each asks {@code Kin.spares(player, body)} first, as every fruit's moves do.
+     */
+    static void spared(ClassNode node, String... methods) {
+        for (String name : methods) {
+            java.util.List<MethodNode> picks = node.methods.stream().filter(m -> m.name.startsWith("lambda$" + name + "$")
+                && m.desc.equals("(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/entity/LivingEntity;)Z")).toList();
+            if (picks.size() != 1) {
+                throw new AssertionError(node.name + "." + name + " picks whom it strikes in " + picks.size() + " places, not 1");
+            }
+            passesBy(picks.get(0));
+        }
+    }
+
+    /** {@code foe} (player, body) answers no at once for whoever {@code Kin.spares} passes by. */
+    private static void passesBy(MethodNode foe) {
         InsnList head = new InsnList();
         head.add(new VarInsnNode(ALOAD, 0));
         head.add(new VarInsnNode(ALOAD, 1));

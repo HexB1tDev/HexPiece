@@ -157,7 +157,8 @@ public final class FistClash {
 
     /** {@code player}'s punch and {@code foe}'s meet; false where there is no room for it. */
     static boolean begin(ServerPlayer player, LivingEntity foe) {
-        if (!(player.m_9236_() instanceof ServerLevel level) || foe.m_9236_() != level || ConquerorClash.busy(player) || ConquerorClash.busy(foe)) {
+        if (!(player.m_9236_() instanceof ServerLevel level) || foe.m_9236_() != level || ConquerorClash.busy(player) || ConquerorClash.busy(foe)
+            || ConquerorClash.apart(player) || foe instanceof ServerPlayer held && ConquerorClash.apart(held)) {
             return false;
         }
         MeetPath path = lay(level, player, foe);
@@ -273,6 +274,9 @@ public final class FistClash {
             return;
         }
         for (Meeting m : new ArrayList<>(MEETINGS.values())) {
+            if (MEETINGS.get(m.id) != m) {
+                continue; // cut short by what came of another one this tick
+            }
             boolean done;
             try {
                 done = step(m);
@@ -286,6 +290,15 @@ public final class FistClash {
                 BY_BODY.remove(m.a.m_20148_(), m);
                 BY_BODY.remove(m.b.m_20148_(), m);
             }
+        }
+    }
+
+    /** The meeting {@code body} is in, if any, is over as it stands: whoever else is in it is let go of. */
+    static void cut(LivingEntity body) {
+        Meeting m = BY_BODY.get(body.m_20148_());
+        if (m != null && MEETINGS.remove(m.id, m)) {
+            free(m);
+            send(m, S2CFistClash.GONE, false);
         }
     }
 

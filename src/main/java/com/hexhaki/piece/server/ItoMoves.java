@@ -1753,7 +1753,7 @@ public final class ItoMoves {
         s.skyUntil = now + SKY_MOST;
         s.skyGrounded = 0;
         Abilities abilities = player.m_150110_();
-        s.skyMayfly = abilities.f_35936_;
+        s.skyMayfly = FlightBack.own(player);
         abilities.f_35936_ = true;
         abilities.f_35935_ = false;
         player.m_6885_();
@@ -1816,13 +1816,10 @@ public final class ItoMoves {
         s.skyUntil = -1;
         s.skyNext = now(player) + SKY_REST;
         s.skyFall = !player.m_20096_();
-        Abilities abilities = player.m_150110_();
-        boolean creative = player.m_7500_() || player.m_5833_();
-        abilities.f_35936_ = creative || s.skyMayfly;
-        if (!creative) {
-            abilities.f_35935_ = false;
+        if (!player.m_7500_() && !player.m_5833_()) {
+            player.m_150110_().f_35935_ = false;
         }
-        player.m_6885_();
+        FlightBack.drop(player, s.skyMayfly);
         fx(player, SKY, 0, player.m_20182_(), Vec3.f_82478_, 0, 0, 0, 0);
     }
 

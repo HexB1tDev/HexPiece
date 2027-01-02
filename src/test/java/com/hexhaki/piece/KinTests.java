@@ -35,7 +35,49 @@ public final class KinTests {
         bodies();
         shield();
         alone();
+        doors();
+        flights();
         Check.done("KinTests");
+    }
+
+    /** Nothing of a player's holds, stuns or drags whoever they may not hurt, nor anybody out of a clash or into one. */
+    static void doors() throws Exception {
+        String crowd = source("server/CrowdControl.java");
+        for (String door : new String[] {"public static int hard(", "public static boolean allow("}) {
+            String body = crowd.substring(crowd.indexOf(door));
+            Check.that(body.indexOf("truce(body, by)") > 0 && body.indexOf("truce(body, by)") < body.indexOf("pvp(body, by)"), "the truce comes first: " + door);
+        }
+        String guard = source("boss/BossGuard.java");
+        String fixed = guard.substring(guard.indexOf("public static boolean immovable("), guard.indexOf("public static boolean refused("));
+        Check.that(fixed.contains("ConquerorClash.busy(body)") && fixed.contains("TremorGuard.on(body)"), "no move takes either out of a clash");
+        String clash = source("server/ConquerorClash.java");
+        String begin = clash.substring(clash.indexOf("static boolean begin("), clash.indexOf("static boolean hostile("));
+        Check.that(begin.contains("apart(player)") && begin.contains("apart(other)"), "no clash of wills begins with one held in a scene");
+        String step = clash.substring(clash.indexOf("Vec3 meet = loser"), clash.indexOf("static boolean drawn("));
+        Check.that(step.indexOf("BY_PLAYER.remove(loser") < step.indexOf("immovable(loser)"), "the loser is out of the clash before they are felled");
+        Check.that(source("server/FistClash.java").contains("ConquerorClash.apart(player)"), "nor one of fists");
+        Check.that(source("server/TremorTheft.java").contains("ConquerorClash.cut(player)"), "a theft ends the clash its two are in");
+    }
+
+    /** Every flight a move lends is asked for and given back in one place, which marks it: a server gone down leaves nobody flying. */
+    static void flights() throws Exception {
+        Set<String> own = Set.of("FlightBack.java", "BajrangGun.java", "GomuMoves.java");
+        int lent = 0;
+        try (java.util.stream.Stream<Path> all = Files.list(SRC.resolve("server"))) {
+            for (Path file : all.filter(f -> f.toString().endsWith(".java")).sorted().toList()) {
+                String name = file.getFileName().toString();
+                String text = Files.readString(file);
+                if (own.contains(name) || !text.matches("(?s).*f_35936_\\s*=\\s*true.*")) {
+                    continue;
+                }
+                lent++;
+                Check.that(text.contains("FlightBack.own(") && (text.contains("FlightBack.giveBack(") || text.contains("FlightBack.drop(")), "lent and given back by FlightBack: " + name);
+                Check.that(!text.matches("(?s).*f_35936_\\s*=(?!=)\\s*+(?!true).*"), "nobody gives a flight back by hand: " + name);
+            }
+        }
+        Check.that(lent >= 9, "the moves that lend a flight: " + lent);
+        String back = source("server/FlightBack.java");
+        Check.that(back.contains("PlayerLoggedInEvent") && back.contains("BajrangGun.active(player)") && back.contains("GomuMoves.busy(player)"), "a flight left over is taken at the door");
     }
 
     static String source(String name) throws Exception {
