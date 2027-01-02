@@ -46,25 +46,28 @@ public final class YamiKit extends FruitKit {
         new FruitMove("Body of Darkness", "passive", 0, null,
             "A Logia nothing passes through: the darkness draws blows in too, and every one of them lands and hurts a fifth more."));
     /**
-     * What the darkness does with the tremor in it ({@link Tremor}): the use button, and four moves for five of its own. Sink, Liberation,
-     * Singularity and The Dark Awakens are gone then; Black Hole is on V, and the keys run from Z to B with none left out.
+     * What the darkness does with the tremor in it ({@link Tremor}). Z, X and C are the darkness's: Black Vortex, Black Hole, Singularity.
+     * V, B, N and M are the quake's: Void Breaker, Earthrender, N kept for one to come, and World's End, the last of them, on M, with Black
+     * Quake on the use button. Liberation, Sink and The Dark Awakens are gone then.
      */
     public static final FruitMove BLACK_QUAKE = new FruitMove("Black Quake", "[RMB] hold", 0, "yami_quake",
         "Tap: a left that cracks the air. Hold: the quake grows in the fist; let go, the air bursts ahead and the ground breaks. Held for"
             + " seven seconds, the whole air breaks.");
-    public static final FruitMove VOID_BREAKER = new FruitMove("Void Breaker", "[C] hold", 0, "yami_breaker",
+    public static final FruitMove VOID_BREAKER = new FruitMove("Void Breaker", "[V] hold", 0, "yami_breaker",
         "The right hand drags in whoever is aimed at and takes them by the throat. Hold: the quake grows in the left. Let go: it goes through"
             + " them, and they fly through whatever is behind them. Whoever Z holds is taken straight into it.");
-    public static final FruitMove EARTHRENDER = new FruitMove("Earthrender", "[X] hold", 0, "yami_rend",
+    public static final FruitMove EARTHRENDER = new FruitMove("Earthrender", "[B] hold", 0, "yami_rend",
         "The left drawn back behind the head and thrown down past the hip: the air cracks from the fist, and the ground ahead breaks and"
             + " bends under everyone on it. Hold: farther, deeper, harder.");
-    public static final FruitMove WORLDS_END = new FruitMove("World's End", "[B]", 0, "yami_end",
+    public static final FruitMove WORLDS_END = new FruitMove("World's End", "[M]", 0, "yami_end",
         "With a full Hoard and the open sky above: up over everything, over in the air, and down head first. The fist goes into the air over the"
             + " place aimed at, and the whole sky breaks and falls on it.");
-    /** {@link #HOLE} as it is listed with the tremor: the same move and the same rest, on another key. */
-    private static final FruitMove HOLE_THERE = new FruitMove(HOLE.name(), "[V] hold", HOLE.mastery(), HOLE.cooldown(), HOLE.description());
+    /** {@link #SINGULARITY} as it is listed with the tremor: the same move and the same rest, on another key. */
+    private static final FruitMove SINGULARITY_THERE = new FruitMove(SINGULARITY.name(), "[C]", SINGULARITY.mastery(), SINGULARITY.cooldown(),
+        SINGULARITY.description());
     /** The eater's moves with the tremor. */
-    public static final List<FruitMove> BOTH = List.of(BLACK_QUAKE, VORTEX, EARTHRENDER, VOID_BREAKER, HOLE_THERE, WORLDS_END, MOVES.get(6), MOVES.get(7));
+    public static final List<FruitMove> BOTH = List.of(BLACK_QUAKE, VORTEX, HOLE, SINGULARITY_THERE, VOID_BREAKER, EARTHRENDER, WORLDS_END, MOVES.get(6),
+        MOVES.get(7));
     /** How much harder every blow lands on the eater. */
     public static final float DRAWN_IN = 1.2F;
 
@@ -81,11 +84,14 @@ public final class YamiKit extends FruitKit {
         return null;
     }
 
-    /** The same for an eater who has the tremor: Black Hole is {@link #HOLE} there too, and nothing is on N. */
+    /** The same for an eater who has the tremor: Singularity is {@link #SINGULARITY} there too. */
     public static FruitMove both(int ability) {
+        if (ability == SoruKit.M_SLOT) {
+            return WORLDS_END;
+        }
         for (FruitMove move : BOTH.subList(1, 6)) {
             if (move.slot() == ability) {
-                return move == HOLE_THERE ? HOLE : move;
+                return move == SINGULARITY_THERE ? SINGULARITY : move;
             }
         }
         return null;

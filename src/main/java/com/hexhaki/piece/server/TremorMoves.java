@@ -41,8 +41,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The darkness and the tremor in one body ({@link Tremor}): the right hand drags in, the left breaks. Black Quake on the use button (tapped a
- * jab, held a blow that grows for seven seconds, and at seven the whole air breaks, {@link Ruin}), Void Breaker on C ({@link Breaker}),
- * Earthrender on X ({@link Render}) and World's End on B ({@link End}). One of them at a time is under way ({@link Act}); the clients are told in
+ * jab, held a blow that grows for seven seconds, and at seven the whole air breaks, {@link Ruin}), Void Breaker on V ({@link Breaker}),
+ * Earthrender on B ({@link Render}) and World's End on M ({@link End}). One of them at a time is under way ({@link Act}); the clients are told in
  * small messages (S2CUoFx 1140 to 1169, yami/TremorClock), which client/yami/TremorFx draws.
  */
 final class TremorMoves {
@@ -573,7 +573,7 @@ final class TremorMoves {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------ C: Void Breaker
+    // ------------------------------------------------------------------------------------------------------ V: Void Breaker
 
     /**
      * The dark hand drags somebody in and closes on their throat, the quake grows on the left fist drawn back for them, the harder the longer it
@@ -713,7 +713,7 @@ final class TremorMoves {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------ X: Earthrender
+    // ------------------------------------------------------------------------------------------------------ B: Earthrender
 
     /**
      * The left fist drawn back behind the head, and thrown down past the hip: the air cracks from it in a star, and the ground ahead breaks and is
@@ -807,7 +807,7 @@ final class TremorMoves {
         }
     }
 
-    // ------------------------------------------------------------------------------------------------------ B: World's End
+    // ------------------------------------------------------------------------------------------------------ M: World's End
 
     /**
      * The Hoard for the sky: a scene of its own ({@link TremorScenes#end}). Up over everything and over the place aimed at, turned over there while

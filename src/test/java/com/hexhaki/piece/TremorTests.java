@@ -183,18 +183,23 @@ public final class TremorTests {
     }
 
     static void kit() throws Exception {
-        String[][] want = {{"Black Quake", "[RMB]"}, {"Black Vortex", "[Z]"}, {"Earthrender", "[X]"}, {"Void Breaker", "[C]"}, {"Black Hole", "[V]"}, {"World's End", "[B]"},
+        String[][] want = {{"Black Quake", "[RMB]"}, {"Black Vortex", "[Z]"}, {"Black Hole", "[X]"}, {"Singularity", "[C]"}, {"Void Breaker", "[V]"},
+            {"Earthrender", "[B]"}, {"World's End", "[M]"},
             {"The Hoard", "passive"}, {"Body of Darkness", "passive"}};
-        Check.that(YamiKit.BOTH.size() == want.length, "both powers: six moves and two passives");
+        Check.that(YamiKit.BOTH.size() == want.length, "both powers: seven moves and two passives");
         for (int i = 0; i < want.length; i++) {
             Check.that(YamiKit.BOTH.get(i).name().equals(want[i][0]) && YamiKit.BOTH.get(i).key().startsWith(want[i][1]), want[i][0] + " on " + want[i][1]);
         }
-        // what each key presses is what it is listed as: the darkness's own Black Hole with its own rest, nothing left of the rest of it
-        for (com.hexhaki.fruit.FruitMove move : YamiKit.BOTH.subList(1, 6)) {
-            Check.that(YamiKit.both(move.slot()).name().equals(move.name()) && YamiKit.both(move.slot()).cooldown().equals(move.cooldown()), move.name() + " is what its key does");
+        // what each key presses is what it is listed as: the darkness's own moves with their own rests, then the quake's
+        com.hexhaki.fruit.FruitMove[] does = {YamiKit.VORTEX, YamiKit.HOLE, YamiKit.SINGULARITY, YamiKit.VOID_BREAKER, YamiKit.EARTHRENDER, YamiKit.WORLDS_END};
+        for (int i = 0; i < does.length; i++) {
+            com.hexhaki.fruit.FruitMove listed = YamiKit.BOTH.get(i + 1);
+            int key = i == 5 ? com.hexhaki.piece.server.SoruKit.M_SLOT : listed.slot();
+            Check.that(YamiKit.both(key) == does[i] && does[i].name().equals(listed.name()) && does[i].cooldown().equals(listed.cooldown()),
+                listed.name() + " is what its key does");
         }
-        Check.that(YamiKit.both(YamiKit.SINK.slot()) == YamiKit.HOLE && YamiKit.both(YamiKit.AWAKEN.slot()) == null && YamiKit.pressed(YamiKit.SINK.slot()) == YamiKit.SINK,
-            "Black Hole where Sink was, and Sink still the darkness's alone");
+        Check.that(YamiKit.both(com.hexhaki.piece.server.SoruKit.N_SLOT) == null && YamiKit.pressed(YamiKit.SINK.slot()) == YamiKit.SINK,
+            "N is kept for a quake to come, and Sink is the darkness's alone");
         Check.that(TremorClock.FULL == 140 && TremorClock.charge(140.0) == 1.0 && TremorClock.charge(70.0) == 0.5, "held seven seconds it is full");
         Check.that(TremorClock.FX == 1140 && TremorClock.LAST < 1170 && TremorClock.STAR <= TremorClock.LAST, "its messages in thirty of their own");
         Check.that(YamiClock.LAST < TremorClock.FX, "none of them the darkness's");

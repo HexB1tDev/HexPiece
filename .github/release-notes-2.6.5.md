@@ -1,9 +1,24 @@
-# HexPiece 2.6.5
+# HexPiece Chapter 1
 
-The sword still flickering with Haki on in first person. Nothing here has been tested in game yet; the build's checks pass.
+Version 2.6.5 Experimental. The keys of the awakened Yami Yami no Mi.
 
-- **The Haki coat can no longer knock out the sword view.** If anything in the coat or its timing fails, the blade is just drawn
-  uncoated for that frame, instead of the whole first-person sword dropping out.
-- **No more strobing.** If the sword view keeps failing, it now waits 10 seconds before trying again, instead of flashing every
-  second.
-- **If it still flickers or lags, please send your latest.log** (in the game folder's logs) so the real error can be seen.
+## Yami Yami no Mi with the stolen tremor
+
+Z, X and C belong to the darkness; V, B, N and M belong to the quake:
+
+| Key | Move |
+| --- | --- |
+| Z | Black Vortex |
+| X | Black Hole |
+| C | Singularity |
+| V | Void Breaker |
+| B | Earthrender |
+| M | World's End |
+| Right mouse button | Black Quake |
+
+- Black Hole is on X again, where it is before the awakening.
+- Singularity is kept after the awakening and is thrown with C. Whoever hangs from the hand of Black Vortex is sealed inside it.
+- Void Breaker, Earthrender and World's End are on V, B and M. What they do is unchanged. N is free.
+- The keys before the awakening are unchanged.
+
+A server and its players need the same version.

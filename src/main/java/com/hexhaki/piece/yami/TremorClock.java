@@ -126,7 +126,7 @@ public final class TremorClock {
         return 3.2 + 3.8 * charge;
     }
 
-    // ------------------------------------------------------------------------------------------------------ C: Void Breaker
+    // ------------------------------------------------------------------------------------------------------ V: Void Breaker
 
     public static final double BREAKS_FROM = 30.0;
     public static final double DRAG = 2.4;
@@ -135,7 +135,7 @@ public final class TremorClock {
     public static final int BREAK_FULL = 26;
     public static final double THROWN = 3.0;
 
-    // ------------------------------------------------------------------------------------------------------ X: Earthrender
+    // ------------------------------------------------------------------------------------------------------ B: Earthrender
 
     /** The soonest it can be let go, how long it may be held, and how long until it is full; on which tick of its clip the fist lands. */
     public static final int WIND_LEAST = 7;
@@ -163,7 +163,7 @@ public final class TremorClock {
     public static final double REND_LEFT = 0.75;
     public static final double REND_UP = 1.05;
 
-    // ------------------------------------------------------------------------------------------------------ B: World's End
+    // ------------------------------------------------------------------------------------------------------ M: World's End
 
     /** How long whoever struck a blow up in the air is borne down after it. */
     public static final int BORNE = 110;

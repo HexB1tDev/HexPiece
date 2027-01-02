@@ -26,9 +26,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Singularity (B): the darkness pressed between both hands into a ball, thrown, and hanging where it stops. It pulls in everyone round it,
+ * Singularity (B; C for whoever has the tremor as well): the darkness pressed between both hands into a ball, thrown, and hanging where it stops. It pulls in everyone round it,
  * shots, powers and the ground itself; then not a sound, and it blows. Whoever Z had in its grip is sealed inside from the start and takes
- * the worst of it. N again ends the hanging at once.
+ * the worst of it. Its key again ends the hanging at once.
  */
 final class YamiBall {
     static final double NOVA_DAMAGE = 30.0;
@@ -92,7 +92,7 @@ final class YamiBall {
             return this.phase == PRESSED && !this.over;
         }
 
-        /** N again: true while it hangs, and it hangs no longer. */
+        /** Its key again: true while it hangs, and it hangs no longer. */
         boolean sooner() {
             if (this.over || this.phase != HANGS) {
                 return this.phase == FLIES && !this.over;
