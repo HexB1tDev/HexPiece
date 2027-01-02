@@ -111,7 +111,7 @@ public final class TremorIdle {
         return player.m_6084_() && !player.m_5833_() && !player.m_20159_() && !player.m_20145_() && player.m_20096_() && dx * dx + dy * dy + dz * dz < 1.0E-5
             && player.m_21205_().m_41619_() && !player.m_6117_() && !player.m_6147_() && !player.f_20911_ && player.f_20916_ <= 0 && player.m_20089_() == Pose.STANDING
             && !StanceLayer.combat(player.m_19879_()) && com.hexhaki.fruit.client.FruitAnimations.clip(player) == null && !Tumbles.out(player.m_19879_(), 0.0F)
-            && !TremorFx.carries(player.m_19879_()) && !com.hexhaki.piece.client.BodyLock.elsewhere();
+            && !TremorFilm.flying(player.m_19879_()) && !com.hexhaki.piece.client.BodyLock.elsewhere();
     }
 
     private static float turned(AbstractClientPlayer player, Still still) {

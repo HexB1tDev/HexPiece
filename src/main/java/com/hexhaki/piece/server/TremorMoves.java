@@ -14,7 +14,9 @@ import com.hexhaki.fruit.FruitMove;
 import com.hexhaki.fruit.FruitServer;
 import com.hexhaki.fx.Impact;
 import com.hexhaki.piece.fleet.Decks;
+import com.hexhaki.piece.fleet.FleetShip;
 import com.hexhaki.piece.boss.BossGuard;
+import com.hexhaki.piece.Loaded;
 import com.hexhaki.piece.network.PieceNetwork;
 import com.hexhaki.piece.network.S2CLock;
 import com.hexhaki.piece.network.S2CUoFx;
@@ -32,6 +34,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -121,6 +126,10 @@ final class TremorMoves {
         } else if (move == YamiKit.EARTHRENDER) {
             s.act = new Render(player, s, key);
         } else if (s.hoard.full()) {
+            if (Lines.over(player, TremorScenes.END_HIGH) < TremorScenes.END_LEAST) {
+                Say.hint(player, Say.Look.EVENT, "World's End needs the open sky overhead");
+                return;
+            }
             s.act = new End(player, s, key);
         } else {
             Say.hint(player, Say.Look.EVENT, "The Hoard holds " + (int) s.hoard.held() + " of 100: swallow more to end the world");
@@ -143,7 +152,7 @@ final class TremorMoves {
         }
     }
 
-    /** Somebody borne down out of the sky after World's End: free to do anything on the way, and on their feet again at its end. */
+    /** Somebody borne down out of the sky after a scene up there: free to do anything on the way, and on their feet again at its end. */
     static final class Borne {
         private final ServerPlayer player;
         private final long until;
@@ -801,126 +810,200 @@ final class TremorMoves {
     // ------------------------------------------------------------------------------------------------------ B: World's End
 
     /**
-     * Up over everything with the whole Hoard, the quake growing on the fist, nobody beneath keeping their feet; let go, the fist goes through
-     * the air up there, and what it breaks comes down on the place aimed at ({@link #land}). Whoever struck it is borne down after it.
+     * The Hoard for the sky: a scene of its own ({@link TremorScenes#end}). Up over everything and over the place aimed at, turned over there while
+     * nobody beneath keeps their feet, down head first, and the fist goes into the air over it: whoever is there stands held until all of it comes
+     * down on them. Whoever did it comes down in the middle of it; where that is water or nothing, and from a deck, back where they set out from.
      */
     static final class End extends Act {
         final Vec3 from;
-        final double high;
-        private int struck = -1;
-        private Vec3 fist;
-        private Vec3 on;
-        /** Whether there is ground there to break. */
+        final Vec3 way;
+        /** The place it falls on; whether that is ground to break; and how high over the origin they go. */
+        final Vec3 on;
         private boolean grounded;
-        private double grown;
+        final double high;
+        private final Vec3 fist;
+        /** The deck they set out from, and where on it. */
+        private final FleetShip ship;
+        private final double[] spot = new double[3];
+        /** Whether they come down on the place, or have anywhere to go back to. */
+        private final boolean lands;
+        private final boolean stood;
+        private boolean down;
+        private final List<LivingEntity> before = new ArrayList<>();
 
         End(ServerPlayer player, YamiMoves.State s, int key) {
             super(player, s, key);
             this.from = player.m_20182_();
-            this.high = Lines.over(player, TremorClock.HIGH);
+            this.stood = !aloft(player);
+            this.ship = Decks.aboard(player);
+            if (this.ship != null) {
+                this.ship.frame.toLocal(this.from.f_82479_, this.from.f_82480_, this.from.f_82481_, this.spot);
+            }
+            this.high = Lines.over(player, TremorScenes.END_HIGH);
+            this.on = this.place();
+            Vec3 flat = new Vec3(this.on.f_82479_ - this.from.f_82479_, 0.0, this.on.f_82481_ - this.from.f_82481_);
+            this.way = flat.m_82553_() > 1.0 ? flat.m_82541_() : YamiMoves.flat(player);
+            this.lands = this.grounded && this.ship == null;
+            this.fist = this.on.m_82520_(0.0, TremorScenes.meets(this.from.f_82480_ + this.high - this.on.f_82480_), 0.0);
             YamiMoves.cool(player, YamiKit.WORLDS_END);
-            TremorGuard.hold(player, TremorClock.LEAPS, false);
-            YamiMoves.animate(player, "yami_quake_rise");
-            fx(player, TremorClock.RISE, YamiMoves.seed(), this.from, Vec3.f_82478_, Vec3.f_82478_, this.high, TremorClock.LEAPS + TremorClock.HANG_MOST);
-            YamiMoves.sound(player, this.from, YamiSounds.END_RISE, 3.5F, 1.0F);
-            Impact.quake(this.level, this.from, 30.0, 0.8F, 12);
-            ConquerorAura.exploded(player, this.level, this.from.m_82520_(0.0, 0.8, 0.0), 3.0);
-            fx(player, TremorClock.SHOCK, YamiMoves.seed(), this.from.m_82520_(0.0, 0.3, 0.0), new Vec3(0.0, 1.0, 0.0), new Vec3(1.4, 4.0, 0.0), 7.0, 0);
+            FruitServer.sync(player);
+            TremorGuard.hold(player, TremorScenes.END_OVER + 10, false);
+            player.m_20095_();
+            YamiMoves.animate(player, "yami_quake_end");
+            Vec3 off = this.on.m_82546_(this.from);
+            fx(player, TremorClock.SKY, YamiMoves.seed(), this.from, off, this.way, this.high, this.lands ? 1 : 0);
+            YamiMoves.sound(player, MeraMoves.leftHand(player), YamiSounds.QUAKE_PRESS, 2.4F, 0.9F);
+            Impact.quake(this.level, this.from, 30.0, 0.4F, TremorScenes.END_LEAPS);
+        }
+
+        /** What is aimed at, as far as the leap goes; straight down where the way there or the air over it is not free. */
+        private Vec3 place() {
+            Vec3 look = this.player.m_20154_();
+            if (this.high >= TremorScenes.END_HIGH - 0.5) {
+                Vec3 to = PikaMoves.point(this.player, 46.0).m_82546_(this.from);
+                Vec3 flat = look.f_82480_ > 0.15 ? YamiMoves.flat(this.player).m_82490_(16.0) : new Vec3(to.f_82479_, 0.0, to.f_82481_);
+                double far = flat.m_82553_();
+                if (far > 3.0) {
+                    flat = far > TremorScenes.END_FAR ? flat.m_82490_(TremorScenes.END_FAR / far) : flat;
+                    Vec3 top = this.from.m_82549_(flat).m_82520_(0.0, this.high, 0.0);
+                    Vec3 found = PikaMoves.seen(this.player, this.player.m_146892_(), top) ? this.under(top) : null;
+                    if (found != null) {
+                        return found;
+                    }
+                }
+            }
+            Vec3 found = this.under(this.from.m_82520_(0.0, this.high, 0.0));
+            return found == null ? this.from : found;
+        }
+
+        /** What lies under {@code top}: ground, or the face of the water; null where there is neither, or too far down or up. */
+        private Vec3 under(Vec3 top) {
+            this.grounded = false;
+            if (!Loaded.chunk(this.level, (int) Math.floor(top.f_82479_) >> 4, (int) Math.floor(top.f_82481_) >> 4)) {
+                return null;
+            }
+            BlockHitResult met = this.level.m_45547_(new ClipContext(top, top.m_82520_(0.0, -this.high - TremorScenes.END_DEEP, 0.0), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.ANY, this.player));
+            if (met.m_6662_() != HitResult.Type.BLOCK || met.m_82450_().f_82480_ > top.f_82480_ - TremorScenes.END_LEAST) {
+                return null;
+            }
+            this.grounded = this.level.m_6425_(met.m_82425_()).m_76178_();
+            return met.m_82450_();
         }
 
         @Override
         boolean tick(int age) {
             if (!this.player.m_6084_() || this.player.m_9236_() != this.level) {
-                this.drop();
+                this.over();
                 return true;
             }
-            this.player.f_19789_ = 0.0F;
-            if (this.struck < 0) {
-                int hangs = age - TremorClock.LEAPS;
-                this.grown = Math.max(0.0, Math.min(1.0, hangs / (double) (TremorClock.HANG_MOST - 10)));
-                if (age >= 4 && age % 8 == 0) {
-                    this.shaken(age);
-                }
-                if (hangs >= 0 && hangs % 12 == 0) {
-                    YamiMoves.sound(this.player, this.player.m_20182_(), YamiSounds.QUAKE_GATHER, 3.0F, (float) (0.7 + 0.3 * this.grown));
-                    Impact.quake(this.level, this.from, 46.0, (float) (0.3 + 0.5 * this.grown), 12);
-                }
-                if (hangs >= TremorClock.HANG_LEAST && this.letGo || hangs >= TremorClock.HANG_MOST) {
-                    this.smite(age);
-                }
-                return false;
+            long now = this.born + age;
+            TremorGuard.still(this.player);
+            if (age < TremorScenes.END_STRIKES && age % 8 == 4) {
+                this.shaken(now);
             }
-            int since = age - this.struck;
-            if (since == TremorClock.SMITES) {
-                this.breaks();
-            } else if (since == TremorClock.SMITES + TremorClock.FLIES) {
-                this.land();
+            switch (age) {
+                case TremorScenes.END_LEAPS -> this.leaps();
+                case TremorScenes.END_TAKES -> YamiMoves.sound(this.player, this.player.m_20182_(), YamiSounds.QUAKE_GATHER, 3.0F, 0.8F);
+                case TremorScenes.END_CRACKS + 6 -> this.cracks(0.8F, 0.3F);
+                case TremorScenes.END_CRACKS + 20 -> this.cracks(0.7F, 0.45F);
+                case TremorScenes.END_DROPS - 8 -> YamiMoves.sound(this.player, this.player.m_20182_(), YamiSounds.END_DIVE, 4.0F, 1.0F);
+                case TremorScenes.END_DROPS + 8 -> this.cracks(0.6F, 0.7F);
+                case TremorScenes.END_STRIKES -> this.meets();
+                case TremorScenes.END_BREAKS -> this.breaks();
+                case TremorScenes.END_BREAKS + TremorScenes.END_FLIES -> this.falls();
+                default -> {
+                }
             }
-            if (since >= TremorClock.STAYS) {
-                this.drop();
+            if (age > TremorScenes.END_STRIKES && age < TremorScenes.END_BREAKS) {
+                for (LivingEntity body : this.before) {
+                    if (body.m_6084_() && body.m_9236_() == this.level) {
+                        stunned(body, now);
+                        body.m_20256_(new Vec3(0.0, Math.min(0.0, body.m_20184_().f_82480_), 0.0));
+                    }
+                }
+            }
+            if (age == TremorScenes.END_LANDS) {
+                if (!this.lands && this.stood) {
+                    this.home();
+                }
+                this.down = true;
+            } else if (this.lands && age == TremorScenes.END_LANDS + 14) {
+                this.settled();
+            } else if (!this.lands && !this.stood && age == TremorScenes.END_LANDS + 8) { // (up in the sky they were, and up there they are)
+                this.over();
                 this.s.borne = new Borne(this.player);
+                return true;
+            }
+            if (age >= TremorScenes.END_OVER) {
+                this.over();
                 return true;
             }
             return false;
         }
 
-        /** The air over them trembles: everybody beneath is slow, and cannot keep their feet. */
-        private void shaken(int age) {
+        private void leaps() {
+            YamiMoves.sound(this.player, this.from, YamiSounds.END_RISE, 3.5F, 1.0F);
+            Impact.quake(this.level, this.from, 40.0, 1.1F, 12);
+            ConquerorAura.exploded(this.player, this.level, this.from.m_82520_(0.0, 0.8, 0.0), 4.0);
+            if (this.ship == null) {
+                broken(this.player, TremorClock.leapt(YamiMoves.seed()), BENT);
+            }
+        }
+
+        private void cracks(float pitch, float shakes) {
+            YamiMoves.sound(this.player, this.player.m_20182_(), YamiSounds.QUAKE_STRAIN, 4.0F, pitch);
+            Impact.quake(this.level, this.on, 60.0, shakes, 12);
+        }
+
+        /** The air over the place trembles: everybody there is slow, and cannot keep their feet. */
+        private void shaken(long now) {
             int left = 32;
-            for (LivingEntity body : PikaMoves.foes(this.player, this.from.m_82520_(0.0, 4.0, 0.0), TremorClock.SHAKES)) {
+            for (LivingEntity body : PikaMoves.foes(this.player, this.on.m_82520_(0.0, 4.0, 0.0), TremorClock.SHAKES)) {
                 if (left-- <= 0) {
                     break;
                 }
-                if (!BossGuard.immovable(body)) {
-                    Clashes.stagger(body, this.born + age, 8);
+                if (!BossGuard.immovable(body) && !TremorGuard.on(body)) {
+                    Clashes.stagger(body, now, 8);
                     body.m_7292_(new MobEffectInstance(MobEffects.f_19597_, 12, 2, false, false, false));
                 }
             }
         }
 
-        private void smite(int age) {
-            this.struck = age;
-            Vec3 eye = this.player.m_146892_();
-            Vec3 look = this.player.m_20154_();
-            Vec3 point = look.f_82480_ < -0.2 ? PikaMoves.point(this.player, 60.0) : this.from.m_82549_(new Vec3(look.f_82479_, 0.0, look.f_82481_).m_82490_(12.0));
-            Vec3 flat = new Vec3(point.f_82479_ - eye.f_82479_, 0.0, point.f_82481_ - eye.f_82481_);
-            double far = flat.m_82553_();
-            if (far > TremorClock.FALLS_ON) {
-                point = new Vec3(eye.f_82479_, point.f_82480_, eye.f_82481_).m_82549_(flat.m_82490_(TremorClock.FALLS_ON / far));
+        /** The fist goes into the air up there, and nothing moves. */
+        private void meets() {
+            int still = TremorScenes.END_BREAKS - TremorScenes.END_STRIKES;
+            for (LivingEntity body : PikaMoves.foes(this.player, this.on.m_82520_(0.0, 2.0, 0.0), TremorClock.END_SIZE)) {
+                if (this.before.size() < 16 && !BossGuard.immovable(body) && !TremorGuard.on(body) && CrowdControl.allow(body, this.player, still)) {
+                    this.before.add(body);
+                    fx(this.player, TremorClock.RUIN_IN, body.m_19879_(), body.m_20182_(), this.way, Vec3.f_82478_, 0.0, still);
+                }
             }
-            Vec3 ground = ItoMoves.ground(this.level, point, 3.0, 60.0);
-            this.grounded = ground != null;
-            this.on = ground != null ? ground : new Vec3(point.f_82479_, this.from.f_82480_, point.f_82481_);
-            YamiMoves.animate(this.player, "yami_quake_smite");
-            fx(this.player, TremorClock.SMITE, 0, this.player.m_20182_(), this.on, Vec3.f_82478_, this.grown, TremorClock.SMITES);
-            YamiMoves.sound(this.player, this.player.m_20182_(), YamiSounds.END_DIVE, 4.0F, 1.0F);
+            YamiMoves.sound(this.player, this.fist, YamiSounds.QUAKE_CRACK, 6.0F, 0.7F);
+            Impact.quake(this.level, this.fist, 90.0, 1.4F, 6);
+            ConquerorAura.exploded(this.player, this.level, this.fist, 8.0);
         }
 
-        /** The fist meets the air up there. */
         private void breaks() {
-            Vec3 eye = this.player.m_146892_();
-            Vec3 to = this.on.m_82546_(eye);
-            double far = Math.max(1.0, to.m_82553_());
-            Vec3 way = to.m_82490_(1.0 / far);
-            this.fist = eye.m_82549_(way.m_82490_(1.7));
-            fx(this.player, TremorClock.SHATTER, YamiMoves.seed(), this.fist, way, Vec3.f_82478_, TremorClock.END_AIR, 9);
-            fx(this.player, TremorClock.SHOCK, YamiMoves.seed(), this.fist, way, new Vec3(far / TremorClock.FLIES, TremorClock.END_SIZE * 0.55, 0.0), far, 0);
-            YamiMoves.sound(this.player, this.fist, YamiSounds.QUAKE_CRACK, 5.0F, 0.7F);
-            Impact.quake(this.level, this.fist, 70.0, 1.2F, 6);
-            ConquerorAura.exploded(this.player, this.level, this.fist, 6.0);
+            for (LivingEntity body : this.before) {
+                Pins.unpin(body);
+            }
+            YamiMoves.sound(this.player, this.fist, YamiSounds.QUAKE_RUIN, 8.0F, 0.9F);
+            Impact.quake(this.level, this.fist, 120.0, 2.4F, 30);
+            ConquerorAura.exploded(this.player, this.level, this.fist, 12.0);
         }
 
-        private void land() {
+        /** All of it on the place. */
+        private void falls() {
             double r = TremorClock.END_SIZE;
-            Vec3 up = this.fist.m_82546_(this.on);
             int seed = YamiMoves.seed();
-            fx(this.player, TremorClock.END, seed, this.on, up, new Vec3(this.grown, 0.0, 0.0), r, 0);
+            fx(this.player, TremorClock.END, seed, this.on, this.fist.m_82546_(this.on), new Vec3(1.0, 0.0, 0.0), r, 0);
             if (this.grounded) {
-                GroundBend.begin(this.player, this.on, TremorClock.ended(this.grown, seed), RUINED);
+                GroundBend.begin(this.player, this.on, TremorClock.ended(1.0, seed), RUINED);
             }
             YamiMoves.sound(this.player, this.on, YamiSounds.END_FALL, 8.0F, 1.0F);
-            Impact.quake(this.level, this.on, 110.0, 2.0F, 40);
-            ConquerorAura.exploded(this.player, this.level, this.on.m_82520_(0.0, 1.5, 0.0), 9.0);
+            Impact.quake(this.level, this.on, 120.0, 2.4F, 44);
+            ConquerorAura.exploded(this.player, this.level, this.on.m_82520_(0.0, 1.5, 0.0), 11.0);
             ShipStrikes.sphere(this.player, this.on, r, worth(this.s, END_DAMAGE));
             for (LivingEntity body : PikaMoves.foes(this.player, this.on.m_82520_(0.0, 2.0, 0.0), r + 6.0)) {
                 Vec3 rel = YamiMoves.middle(body).m_82546_(this.on);
@@ -929,10 +1012,10 @@ final class TremorMoves {
                     continue;
                 }
                 Tremor.seal(this.player, body);
-                Vec3 out = d < 0.3 ? YamiMoves.flat(this.player) : new Vec3(rel.f_82479_ / d, 0.0, rel.f_82481_ / d);
+                Vec3 out = d < 0.3 ? this.way : new Vec3(rel.f_82479_ / d, 0.0, rel.f_82481_ / d);
                 double share = 1.0 - 0.45 * d / r;
                 Vec3 thrown = out.m_82490_(1.6 + 1.6 * share).m_82520_(0.0, 0.9 + 0.5 * share, 0.0);
-                if (strike(this.player, this.s, body, (END_DAMAGE + END_MORE * this.grown) * share, thrown, true) && body.m_6084_() && !BossGuard.immovable(body)) {
+                if (strike(this.player, this.s, body, (END_DAMAGE + END_MORE) * share, thrown, true) && body.m_6084_() && !BossGuard.immovable(body)) {
                     Knockdowns.knocked(body, thrown);
                 }
             }
@@ -940,10 +1023,47 @@ final class TremorMoves {
             this.s.hoard.empty();
         }
 
+        /** Back where they set out from: the same place on the deck, wherever that is by now. */
+        private void home() {
+            Vec3 to = this.from;
+            if (this.ship != null && this.ship.m_6084_() && this.ship.m_9236_() == this.level) {
+                double[] w = new double[3];
+                this.ship.frame.toWorld(this.spot[0], this.spot[1], this.spot[2], w);
+                to = new Vec3(w[0], w[1] + 0.05, w[2]);
+            }
+            this.player.f_19789_ = 0.0F;
+            this.player.m_6021_(to.f_82479_, to.f_82480_, to.f_82481_);
+        }
+
+        /** In the middle of what is left of the place, if something has kept them from it. */
+        private void settled() {
+            Vec3 me = this.player.m_20182_();
+            if (Math.hypot(me.f_82479_ - this.on.f_82479_, me.f_82481_ - this.on.f_82481_) > 3.0 || me.f_82480_ > this.on.f_82480_ + 3.0) {
+                Vec3 ground = ItoMoves.ground(this.level, this.on, 2.0, 24.0);
+                Vec3 to = ground == null ? this.from : ground;
+                this.player.m_6021_(to.f_82479_, to.f_82480_ + 0.05, to.f_82481_);
+            }
+        }
+
+        private void over() {
+            TremorGuard.free(this.player);
+            for (LivingEntity body : this.before) {
+                Pins.unpin(body);
+            }
+            tell(this.player, TremorClock.RUIN_OFF);
+        }
+
+        /** Cut short, up in the sky or on the way: nobody is left there to fall. */
         @Override
         void drop() {
-            TremorGuard.free(this.player);
-            tell(this.player, TremorClock.RISE_OFF);
+            this.over();
+            if (!this.down && this.player.m_6084_() && this.player.m_9236_() == this.level) {
+                if (this.stood) {
+                    this.home();
+                } else {
+                    this.s.borne = new Borne(this.player);
+                }
+            }
         }
     }
 

@@ -300,7 +300,7 @@ public final class TremorTheft {
             TreasureServer.ledger(run.level).lost(Tremor.FRUIT, robbed.m_20148_()); // the power is the thief's, the fruit is the world's again
         }
         Tremor.take(run.thief);
-        Say.to(run.thief, Say.Look.FRUIT, "The Tremor is yours", "Right click, C, B and N are the quake's from now on");
+        Say.to(run.thief, Say.Look.FRUIT, "The Tremor is yours", "Right click, X, C and B are the quake's from now on");
         dies(run);
     }
 

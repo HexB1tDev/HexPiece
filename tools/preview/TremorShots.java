@@ -17,6 +17,7 @@ import com.hexhaki.piece.yami.TremorClock;
 import com.hexhaki.piece.yami.TremorHaki;
 import com.hexhaki.piece.yami.TremorScenes;
 import com.hexhaki.piece.yami.TremorSea;
+import com.hexhaki.piece.yami.TremorSky;
 
 /** The stolen tremor of the Yami Yami no Mi, whole, frame by frame: fist, jab, blow, engulf. */
 public final class TremorShots extends MoveScene {
@@ -38,6 +39,8 @@ public final class TremorShots extends MoveScene {
         }
     }
 
+    /** How far ahead the end of everything falls. */
+    private static final double END_FAR = 14.0;
     /** How high up the blows in the air are shown. */
     private static final double SKY = 11.0;
 
@@ -129,17 +132,20 @@ public final class TremorShots extends MoveScene {
                     thrown(b, (i - 2) * 0.3, 1.0, t - 29 - i % 2, 1.1, 1.35);
                 }
             }
-            default -> { // the end of everything, from the side and far off
-                this.look(-34.0, 13.0, -16.0, 0.0, 11.0, 7.0, 68.0);
-                this.clip(t < 32 ? "yami_quake_rise" : t < 54 ? "yami_quake_smite" : "yami_quake_borne", t < 32 ? t : t < 54 ? t - 32 : t - 54);
-                double up = TremorClock.leap(t, TremorClock.HIGH);
-                this.me = new double[] {0.0, up, 0.0};
-                if (System.getenv("NEAR") != null) { // the camera goes up with him
-                    this.look(-2.3, up + 2.1, -4.0, 0.3, up + 1.0, 0.9, 54.0);
+            default -> { // the end of everything, as it is filmed
+                double deep = 0.0;
+                double[] at = new double[3];
+                TremorScenes.fallen(t, END_FAR, TremorScenes.END_HIGH, deep, true, at);
+                if (t >= TremorScenes.END_LANDS) { // (down on the ground as the blow has left it)
+                    at[1] = TremorBend.at(TremorClock.ended(1.0, SEED), 0.0, END_FAR, 0, (int) END_FAR) * Math.min(1.0, (t - TremorScenes.END_LANDS) / 3.0);
                 }
+                this.me = at;
+                TremorScenes.end(t, at, END_FAR, deep, this.film);
+                this.filmed(TremorScenes.endShake(t), t);
+                this.clip("yami_quake_end", t);
                 for (int i = 0; i < 7; i++) {
-                    People.Body b = this.somebody(Math.cos(i * 0.9) * 8.0, 14.0 + Math.sin(i * 0.9) * 8.0, "marine_" + (i % 3 + 1), i * 60.0);
-                    thrown(b, Math.cos(i * 0.9), Math.sin(i * 0.9), t - 41, 1.6, 1.3);
+                    People.Body b = this.somebody(Math.cos(i * 0.9) * (6.0 + i), END_FAR + Math.sin(i * 0.9) * (6.0 + i), "marine_" + (i % 3 + 1), i * 60.0);
+                    thrown(b, Math.cos(i * 0.9), Math.sin(i * 0.9), t - TremorScenes.END_BREAKS - 3, 2.2, 1.3);
                 }
             }
         }
@@ -295,33 +301,33 @@ public final class TremorShots extends MoveScene {
     }
 
     /** What {@code move} does to the ground (yami/TremorClock), and where and on which tick it is struck; null: nothing. */
-    private static TremorBend.Blow bends(String move) {
+    private static TremorBend.Blow bends(String move, int t) {
         return switch (move) {
             case "jab" -> TremorClock.jabbed(0.0, 1.0, SEED);
             case "blow", "punch" -> TremorClock.struck(0.0, 1.0, 1.0, SEED);
             case "ruin" -> TremorClock.ruined(0.0, 1.0, SEED);
             case "rend" -> TremorClock.rent(0.0, 1.0, 0.7, SEED);
-            case "end" -> System.getenv("SEA") == null ? TremorClock.ended(1.0, SEED) : null;
+            case "end" -> t < TremorScenes.END_BREAKS ? TremorClock.leapt(SEED) : System.getenv("SEA") == null ? TremorClock.ended(1.0, SEED) : null;
             default -> null;
         };
     }
 
-    private static double when(String move) {
+    private static double when(String move, int t) {
         return switch (move) {
             case "jab" -> TremorClock.HITS;
             case "blow" -> TremorClock.HITS + TremorClock.HOLDS;
             case "punch" -> 40 + TremorClock.HITS + TremorClock.HOLDS;
             case "ruin" -> TremorScenes.BREAK;
             case "rend" -> 28;
-            default -> 41;
+            default -> t < TremorScenes.END_BREAKS ? TremorScenes.END_LEAPS : TremorScenes.END_BREAKS + 3;
         };
     }
 
     @Override
     int lies(String move, int t, int x, int z) {
-        TremorBend.Blow b = bends(move);
-        double oz = move.equals("end") ? 14.0 : 0.0;
-        return b == null || t - when(move) < 1.0 + Math.hypot(x + 0.5, z + 0.5 - oz) / b.speed() ? 0 : TremorBend.at(b, 0.0, oz, x, z);
+        TremorBend.Blow b = bends(move, t);
+        double oz = move.equals("end") && t >= TremorScenes.END_BREAKS ? END_FAR : 0.0;
+        return b == null || t - when(move, t) < 1.0 + Math.hypot(x + 0.5, z + 0.5 - oz) / b.speed() ? 0 : TremorBend.at(b, 0.0, oz, x, z);
     }
 
     @Override
@@ -331,12 +337,12 @@ public final class TremorShots extends MoveScene {
 
     /** The pieces in the air (client/yami/TremorGround), out of grass at noon. */
     private void thrown(String move, int t, People.Canvas to) {
-        TremorBend.Blow b = bends(move);
-        double age = t - when(move);
+        TremorBend.Blow b = bends(move, t);
+        double age = t - when(move, t);
         if (b == null || age < 0.0) {
             return;
         }
-        double oz = move.equals("end") ? 14.0 : 0.0;
+        double oz = move.equals("end") && t >= TremorScenes.END_BREAKS ? END_FAR : 0.0;
         int drawn = 0;
         java.util.List<TremorBend.Piece> pieces = TremorBend.pieces(b, 0.0, oz);
         int puff = 0;
@@ -488,18 +494,13 @@ public final class TremorShots extends MoveScene {
                 TremorArt.rend(haki, glass, hx, hy, hz, 0.0, -0.1, 0.995, 4.6, t - 28, ey, t, SEED);
             }
             case "end" -> {
-                double high = ey + TremorClock.HIGH + 1.6;
-                double l = Math.hypot(TremorClock.HIGH, 14.0);
-                double dy = -TremorClock.HIGH / l;
-                double dz = 14.0 / l;
-                if (t < 36) {
-                    TremorArt.bubble(haki, glass, lx, ly, lz, TremorClock.sphere(t) * Math.min(1.0, t / 3.0) * Math.max(0.0, Math.min(1.0, (35.4 - t) / 1.6)), Math.min(1.0, t / 30.0), t, SEED);
+                if (TremorScenes.taken(t) > 0.01) {
+                    TremorArt.bubble(haki, glass, lx, ly, lz, TremorScenes.taken(t), TremorScenes.cracked(t), t, SEED);
                 }
-                TremorArt.shatter(haki, glass, ex, high + dy * 1.7, ez + dz * 1.7, 0.0, dy, dz, TremorClock.END_AIR, 9.0, t - 36, ey, t, SEED);
-                TremorArt.shock(glass, ex, high + dy * 2.0, ez + dz * 2.0, 0.0, dy, dz, l, l / TremorClock.FLIES, TremorClock.END_SIZE * 0.55, t - 36, SEED);
-                TremorArt.end(haki, glass, ex, high + dy * 1.7, ez + dz * 1.7, ex, ey, ez + 14.0, TremorClock.END_SIZE, t - 41, t, SEED);
+                TremorSky.draw(haki, glass, new double[] {ex, ey, ez}, new double[] {ex, ey, ez + END_FAR}, new double[] {lx, ly, lz}, TremorScenes.END_HIGH, true, t, t, SEED);
+                TremorArt.end(haki, glass, ex, ey + TremorScenes.END_MEETS, ez + END_FAR, ex, ey, ez + END_FAR, TremorClock.END_SIZE, t - TremorScenes.END_BREAKS - 3, t, SEED);
                 if (System.getenv("SEA") != null) {
-                    TremorSea.parted(glass, ex, ey, ez + 14.0, TremorClock.END_SIZE, t - 41, 1.0, SEED);
+                    TremorSea.parted(glass, ex, ey, ez + END_FAR, TremorClock.END_SIZE, t - TremorScenes.END_BREAKS - 3, 1.0, SEED);
                 }
             }
             default -> {

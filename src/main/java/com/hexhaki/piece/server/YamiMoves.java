@@ -98,7 +98,7 @@ public final class YamiMoves {
         YamiWorld.World world;
         /** A move of the darkness and the stolen tremor together under way. */
         TremorMoves.Act act;
-        /** The way down after World's End. */
+        /** The way down after a scene up in the air. */
         TremorMoves.Borne borne;
         /** A blow of this fruit's own being dealt: it is not mistaken for one of the eater's hands. */
         int striking;

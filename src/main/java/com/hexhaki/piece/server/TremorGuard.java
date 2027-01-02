@@ -32,7 +32,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Whoever is in one of the stolen tremor's scenes ({@link TremorTheft}, {@link TremorMoves}' full charge): nothing harms, pushes, hunts or
+ * Whoever is in one of the stolen tremor's scenes ({@link TremorTheft}, {@link TremorMoves}' full charge and World's End): nothing harms, pushes, hunts or
  * seats them, they touch nothing, and round the theft nothing is built or dug. The void and an operator's word still reach them.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki")

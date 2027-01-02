@@ -195,13 +195,14 @@ public final class TremorBend {
             double run = b.round() ? Math.pow(Math.max(0.0, 1.0 - Math.pow(d / (b.reach * 1.04), 2.0)), 0.7)
                 : smooth(NEAR - 1.0, 0.30 * b.reach, d) * (1.0 - 0.72 * smooth(0.55 * b.reach, b.reach, d)) * (1.0 - 0.6 * q * q);
             h = -b.deep * run;
-            h += 0.30 * b.deep * Math.sin(TURN * (d / 7.5 + rand(b.seed, 0, 0, 9))) * Math.min(1.0, 0.35 + run); // it rolls
-            double uneven = Math.min(1.0, b.deep / 3.0);
-            h += (own - 0.5) * Math.min(4.0, 0.5 + 0.75 * b.deep); // one higher than the next
+            double rough = b.near() == 0.0 ? smooth(4.6, 9.0, d) : 1.0; // (what falls out of the sky beats the middle of it flat)
+            h += rough * 0.30 * b.deep * Math.sin(TURN * (d / 7.5 + rand(b.seed, 0, 0, 9))) * Math.min(1.0, 0.35 + run); // it rolls
+            double uneven = rough * Math.min(1.0, b.deep / 3.0);
+            h += rough * (own - 0.5) * Math.min(4.0, 0.5 + 0.75 * b.deep); // one higher than the next
             h += uneven * 0.8 * ((rand(b.seed, i, j, 4) - 0.5) * (x + 0.5 - mx) + (rand(b.seed, i, j, 5) - 0.5) * (z + 0.5 - mz)); // and each of them tipped
             long other = (long) p[4] * 31L + (long) p[5];
             if (p[3] < 0.8 && rand(b.seed, i * 31L + j + other, 7, 6) > 0.42) { // gaping where it parted from the next
-                h -= 0.8 + 0.35 * b.deep;
+                h -= rough * (0.8 + 0.35 * b.deep);
             }
         } else {
             double off = b.round() ? d - 0.92 * b.reach : angle < b.spread ? d - 0.9 * b.reach : Math.max(d * Math.sin(Math.min(Math.PI / 2.0, angle - b.spread)), d - b.reach);

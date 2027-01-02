@@ -21,6 +21,7 @@ import com.hexhaki.piece.yami.Ink;
 import com.hexhaki.piece.yami.TremorArt;
 import com.hexhaki.piece.yami.TremorClock;
 import com.hexhaki.piece.yami.TremorScenes;
+import com.hexhaki.piece.yami.TremorSky;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.HashMap;
 import java.util.Map;
@@ -56,8 +57,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * The two scenes of the stolen tremor on every client ({@link TremorScenes} has their beats and cameras): the theft under the cloth, and the
- * full charge of Black Quake. Everybody near sees the scene where it happens; whoever is in it (the thief and the robbed; the one who strikes,
+ * The three scenes of the stolen tremor on every client ({@link TremorScenes} has their beats and cameras): the theft under the cloth, the full
+ * charge of Black Quake, and World's End ({@link TremorSky}), which takes whoever does it up into the sky and down again. Everybody near sees the scene where it happens; whoever is in it (the thief and the robbed; the one who strikes,
  * and until the blow is through those it holds) sees it filmed, in the third person, with their keys and their look held and their own bars
  * put away.
  */
@@ -74,12 +75,21 @@ public final class TremorFilm {
 
     private static final class Run {
         final boolean theft;
+        /** World's End: how far ahead the place is, how far over where it began, how high it goes, and whether whoever does it comes down on it. */
+        final boolean sky;
+        final double far;
+        final double deep;
+        final double high;
+        final boolean lands;
+        final boolean grounded;
+        /** How far off where it began they were as they left the ground. */
+        Vec3 slip;
         final int user;
         final int other;
         final int seed;
         final float yaw;
         final Vec3 way;
-        /** The full charge: where the fist meets the air. */
+        /** The full charge: where the fist meets the air. World's End: the place it falls on. */
         final Vec3 hit;
         final long born;
         /** The place of the scene, as it was last seen: a deck carries it. */
@@ -90,12 +100,18 @@ public final class TremorFilm {
 
         Run(S2CUoFx m, boolean theft, Vec3 at, Vec3 way) {
             this.theft = theft;
+            this.sky = m.kind() == TremorClock.SKY;
+            this.far = this.sky ? Math.hypot(m.ax(), m.az()) : 0.0;
+            this.deep = this.sky ? m.ay() : 0.0;
+            this.high = m.size();
+            this.lands = m.ticks() != 0;
+            this.grounded = this.sky && YamiFx.floor(at.m_82520_(0.0, 0.2, 0.0), 1.5) > at.f_82480_ - 1.0;
             this.user = m.user();
             this.other = theft ? m.id() : 0;
             this.seed = theft ? m.user() * 7 + 11 : m.id();
             this.way = way;
             this.yaw = theft ? m.bx() : (float) Math.toDegrees(Math.atan2(-way.f_82479_, way.f_82481_));
-            this.hit = at.m_82520_(m.bx(), m.by(), m.bz());
+            this.hit = this.sky ? at.m_82520_(m.ax(), m.ay(), m.az()) : at.m_82520_(m.bx(), m.by(), m.bz());
             this.at = at;
             this.born = YamiFx.clock() - (theft ? m.ticks() : 0);
         }
@@ -105,7 +121,16 @@ public final class TremorFilm {
         }
 
         int over() {
-            return this.theft ? TremorScenes.OVER : TremorScenes.BREAK + TremorArt.RUINS;
+            return this.theft ? TremorScenes.OVER : this.sky ? Math.max(TremorScenes.END_OVER, TremorScenes.END_BREAKS + TremorSky.FALLS) : TremorScenes.BREAK + TremorArt.RUINS;
+        }
+
+        /** How long whoever does it is in it, and on which tick all of it breaks. */
+        int lasts() {
+            return this.theft ? TremorScenes.OVER : this.sky ? TremorScenes.END_OVER : TremorScenes.RUIN_OVER;
+        }
+
+        int breaks() {
+            return this.sky ? TremorScenes.END_BREAKS : TremorScenes.BREAK;
         }
     }
 
@@ -140,13 +165,14 @@ public final class TremorFilm {
                 RUNS.put(run.user, run);
             }
             case TremorClock.RUIN -> RUNS.put(m.user(), new Run(m, false, at, way));
+            case TremorClock.SKY -> RUNS.put(m.user(), new Run(m, false, at, new Vec3(m.bx(), 0.0, m.bz())));
             case TremorClock.RUIN_IN -> HELD.put(m.id(), m.user());
             case TremorClock.THEFT_OFF, TremorClock.RUIN_OFF -> {
                 Run run = RUNS.get(m.user());
                 if (run == null) {
                     return;
                 }
-                if (run.theft || run.age(0.0) < TremorScenes.BREAK) {
+                if (run.theft || run.age(0.0) < run.breaks()) {
                     RUNS.remove(m.user());
                 } else {
                     run.ended = YamiFx.clock(); // the air goes on breaking; nobody is held by it
@@ -185,13 +211,13 @@ public final class TremorFilm {
         }
         for (Run run : RUNS.values()) {
             double t = run.age(partial);
-            if (run.theft ? run.user == id || run.other == id : run.user == id && run.ended < 0 && t < TremorScenes.RUIN_OVER) {
-                return t < TremorScenes.OVER ? run : null;
+            if (run.theft ? run.user == id || run.other == id : run.user == id && run.ended < 0 && t < run.lasts()) {
+                return t < run.lasts() ? run : null;
             }
         }
         Integer by = HELD.get(id);
         Run run = by == null ? null : RUNS.get(by);
-        return run != null && !run.theft && run.ended < 0 && run.age(partial) < TremorScenes.BREAK + THROWN ? run : null;
+        return run != null && !run.theft && run.ended < 0 && run.age(partial) < run.breaks() + THROWN ? run : null;
     }
 
     private static Run own(double partial) {
@@ -213,7 +239,51 @@ public final class TremorFilm {
         LocalPlayer self = Minecraft.m_91087_().f_91074_;
         Run run = self == null ? null : RUNS.get(self.m_19879_());
         double age = run == null ? 0.0 : run.age(0.0);
-        return run == null || run.theft || run.ended >= 0 || age >= TremorScenes.BREAK + 8 ? null : run.at.m_82520_(0.0, TremorClock.bobs(age), 0.0);
+        return run == null || run.theft || run.sky || run.ended >= 0 || age >= TremorScenes.BREAK + 8 ? null : run.at.m_82520_(0.0, TremorClock.bobs(age), 0.0);
+    }
+
+    /** Whether World's End has {@code id} up in the sky, or on the way there or back. */
+    static boolean flying(int id) {
+        Run run = RUNS.isEmpty() ? null : RUNS.get(id);
+        return run != null && run.sky && run.ended < 0;
+    }
+
+    /**
+     * Where World's End has the local player after the tick to come ({@link TremorScenes#fallen}), from where they really left the ground (a deck
+     * goes on under them while they crouch); once the ground has given under the blow, down to the bottom of it; null: where they are.
+     */
+    static Vec3 flies(LocalPlayer self) {
+        if (!flying(self.m_19879_())) {
+            return null;
+        }
+        Run run = RUNS.get(self.m_19879_());
+        double t = run.age(0.0) + 1.0;
+        if (t <= TremorScenes.END_LEAPS) {
+            return null;
+        }
+        if (t > TremorScenes.END_LANDS) {
+            return run.lands && !self.m_20096_() && t < TremorScenes.END_LANDS + 12 ? self.m_20182_().m_82520_(0.0, -2.5, 0.0) : null;
+        }
+        if (run.slip == null) {
+            run.slip = self.m_20182_().m_82546_(run.at);
+        }
+        double[] at = new double[3];
+        TremorScenes.fallen(t, run.far, run.high, run.deep, run.lands, at);
+        double left = Math.max(0.0, 1.0 - (t - TremorScenes.END_LEAPS) / (TremorScenes.END_TOP - TremorScenes.END_LEAPS));
+        return place(run, at[0], at[1], at[2], 0.0F).m_82549_(run.slip.m_82490_(left));
+    }
+
+    /** Where {@code run}'s user is now, in the scene's own frame. */
+    private static double[] body(Run run, float partial) {
+        Entity user = YamiFx.entity(run.user);
+        double[] out = new double[3];
+        if (user == null) {
+            TremorScenes.fallen(run.age(partial), run.far, run.high, run.deep, run.lands, out);
+        } else {
+            Vec3 off = user.m_20318_(partial).m_82546_(run.at);
+            TremorScenes.turned(-run.yaw, off.f_82479_, off.f_82480_, off.f_82481_, out);
+        }
+        return out;
     }
 
     /** How {@code body}, one of the sea's people, stands while the tremor is taken out of it; null: it is not. */
@@ -261,8 +331,11 @@ public final class TremorFilm {
         if (run.theft) {
             return t < 24.0 ? 0.7 * Math.min(1.0, t / 8.0) : t < TremorScenes.OFF ? 0.0 : Math.min(1.0, (t - TremorScenes.OFF) / 5.0) * Math.max(0.0, Math.min(1.0, (TremorScenes.OVER - t) / 10.0));
         }
-        if (t >= TremorScenes.RUIN_OVER) {
+        if (t >= run.lasts()) {
             return -1.0;
+        }
+        if (run.sky) {
+            return Math.min(1.0, 0.45 + Math.max(0.0, t - TremorScenes.END_TOP) * 0.05) * Math.min(1.0, t / 6.0) * Math.max(0.0, Math.min(1.0, (TremorScenes.END_OVER - t) / 8.0));
         }
         return t < TremorScenes.FACE ? 0.35 * Math.min(1.0, t / 6.0) : Math.min(1.0, 0.35 + (t - TremorScenes.FACE) * 0.22) * Math.max(0.0, Math.min(1.0, (TremorScenes.RUIN_OVER - t) / 8.0));
     }
@@ -316,7 +389,7 @@ public final class TremorFilm {
     private static void step(Run run) {
         double t = run.age(0.0);
         if (!run.theft) {
-            if (run.ended < 0 && t < TremorScenes.RUIN_OVER - 6 && YamiFx.entity(run.user) instanceof LivingEntity user) {
+            if (run.ended < 0 && t < run.lasts() - 6 && YamiFx.entity(run.user) instanceof LivingEntity user) {
                 square(user, run.yaw);
             }
             return;
@@ -380,6 +453,8 @@ public final class TremorFilm {
         double t = own.age(partial);
         if (own.theft) {
             TremorScenes.theft(t, SHOT);
+        } else if (own.sky) {
+            TremorScenes.end(t, body(own, partial), own.far, own.deep, SHOT);
         } else {
             TremorScenes.ruin(t, SHOT);
         }
@@ -405,7 +480,7 @@ public final class TremorFilm {
         double flat = Math.sqrt(way.f_82479_ * way.f_82479_ + way.f_82481_ * way.f_82481_);
         Run own = own(partial);
         double t = own.age(partial);
-        double shake = own.theft ? TremorScenes.shake(t) : TremorScenes.ruinShake(t);
+        double shake = own.theft ? TremorScenes.shake(t) : own.sky ? TremorScenes.endShake(t) : TremorScenes.ruinShake(t);
         if (flat > 1.0E-4) {
             event.setYaw((float) (Math.toDegrees(Math.atan2(-way.f_82479_, way.f_82481_)) + shake * Math.sin(t * 2.3)));
         }
@@ -442,7 +517,7 @@ public final class TremorFilm {
             return;
         }
         double t = own.age(partial);
-        double over = own.theft ? TremorScenes.OVER : TremorScenes.RUIN_OVER;
+        double over = own.lasts();
         double k = Math.max(0.0, Math.min(1.0, Math.min(t, over - t) / BARS));
         int bar = (int) Math.round(high * BAR * k * (2.0 - k));
         graphics.m_280509_(0, 0, wide, bar, 0xFF000000);
@@ -491,6 +566,8 @@ public final class TremorFilm {
             TremorFx.HAKI.whose(TremorFx.rim(run.user));
             if (run.theft) {
                 theft(ink, glass, run, user, cam, partial, t, time);
+            } else if (run.sky) {
+                sky(glass, run, user, cam, partial, t, time);
             } else {
                 ruin(glass, run, user, cam, partial, t, time);
             }
@@ -520,6 +597,21 @@ public final class TremorFilm {
         }
         Vec3 stands = place(run, 0.0, 1.1, TremorScenes.STANDS, partial).m_82546_(cam);
         TremorArt.sweep(glass, stands.f_82479_, stands.f_82480_, stands.f_82481_, 0.6 + (t - TremorScenes.OFF) * 0.55, 6.0, run.seed);
+    }
+
+    private static void sky(TremorPass glass, Run run, Player user, Vec3 cam, float partial, double t, double time) {
+        double[] fist = TremorFx.fist(user, 1, cam, partial);
+        if (fist == null) {
+            Vec3 chest = user.m_20318_(partial).m_82546_(cam);
+            fist = new double[] {chest.f_82479_, chest.f_82480_ + 0.7, chest.f_82481_};
+        } else if (TremorScenes.taken(t) > 0.01) {
+            TremorArt.bubble(TremorFx.HAKI, glass, fist[0], fist[1], fist[2], TremorScenes.taken(t), TremorScenes.cracked(t), time, run.seed);
+        }
+        TremorSky.draw(TremorFx.HAKI, glass, off(run.at, cam), off(run.hit, cam), fist, run.high, run.grounded, t, time, run.seed);
+    }
+
+    private static double[] off(Vec3 at, Vec3 cam) {
+        return new double[] {at.f_82479_ - cam.f_82479_, at.f_82480_ - cam.f_82480_, at.f_82481_ - cam.f_82481_};
     }
 
     private static void ruin(TremorPass glass, Run run, Player user, Vec3 cam, float partial, double t, double time) {

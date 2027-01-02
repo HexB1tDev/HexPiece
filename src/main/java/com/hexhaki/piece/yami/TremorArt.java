@@ -109,13 +109,13 @@ public final class TremorArt {
     }
 
     /** A soft light. */
-    private static void light(Glass glass, int which, double x, double y, double z, double half, double alpha) {
+    static void light(Glass glass, int which, double x, double y, double z, double half, double alpha) {
         tile(1024 + which * 128, Glass.RING_Y, 128, 128);
         double k = nearer(x, y, z, half);
         sprite(glass, x * k, y * k, z * k, half * k, 0.0, PLAIN, alpha);
     }
 
-    private static void flash(Glass glass, double x, double y, double z, double half, double alpha, int seed) {
+    static void flash(Glass glass, double x, double y, double z, double half, double alpha, int seed) {
         tile(Math.floorMod(seed, 4) * 256, Glass.FLARE_Y, 256, 256);
         double k = nearer(x, y, z, half);
         sprite(glass, x * k, y * k, z * k, half * k, seed * 1.3, PLAIN, alpha);
@@ -193,7 +193,7 @@ public final class TremorArt {
     }
 
     /** One of the ways the air breaks: {@code which} of the webs. */
-    private static void web(Glass glass, int which, double x, double y, double z, double dx, double dy, double dz, double r, double deep, double roll, double alpha) {
+    static void web(Glass glass, int which, double x, double y, double z, double dx, double dy, double dz, double r, double deep, double roll, double alpha) {
         pane(glass, which * 512, Glass.WEB_Y, 512, x, y, z, dx, dy, dz, r, deep, roll, alpha);
     }
 

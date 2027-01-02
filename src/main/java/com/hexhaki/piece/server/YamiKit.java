@@ -58,9 +58,9 @@ public final class YamiKit extends FruitKit {
     public static final FruitMove EARTHRENDER = new FruitMove("Earthrender", "[X] hold", 0, "yami_rend",
         "The left drawn back behind the head and thrown down past the hip: the air cracks from the fist, and the ground ahead breaks and"
             + " bends under everyone on it. Hold: farther, deeper, harder.");
-    public static final FruitMove WORLDS_END = new FruitMove("World's End", "[B] hold", 0, "yami_end",
-        "With a full Hoard: up into the sky, the quake growing on the fist, while nobody beneath keeps their feet. Let go: the fist breaks the"
-            + " sky, and it lands on the place aimed at.");
+    public static final FruitMove WORLDS_END = new FruitMove("World's End", "[B]", 0, "yami_end",
+        "With a full Hoard and the open sky above: up over everything, over in the air, and down head first. The fist goes into the air over the"
+            + " place aimed at, and the whole sky breaks and falls on it.");
     /** {@link #HOLE} as it is listed with the tremor: the same move and the same rest, on another key. */
     private static final FruitMove HOLE_THERE = new FruitMove(HOLE.name(), "[V] hold", HOLE.mastery(), HOLE.cooldown(), HOLE.description());
     /** The eater's moves with the tremor. */

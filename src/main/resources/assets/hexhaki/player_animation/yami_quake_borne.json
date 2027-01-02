@@ -2,7 +2,7 @@
  "version": 3,
  "name": "yami_quake_borne",
  "author": "HexPiece 2.9.0",
- "description": "Yami Yami: World's End: borne down.",
+ "description": "Yami Yami: The stolen tremor: borne down out of the air.",
  "emote": {
   "beginTick": 0,
   "endTick": 112,

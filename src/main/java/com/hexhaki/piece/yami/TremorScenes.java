@@ -11,7 +11,7 @@
 package com.hexhaki.piece.yami;
 
 /**
- * The two scenes of the stolen tremor, beat by beat (pure: server/TremorTheft and server/TremorMoves run them, client/yami/TremorFilm films
+ * The three scenes of the stolen tremor, beat by beat (pure: server/TremorTheft and server/TremorMoves run them, client/yami/TremorFilm films
  * them, the previews draw them). A scene's own frame: x, y, z blocks from its place, as the world's are for whoever looks along +z there
  * ({@link #turned}); times in ticks.
  *
@@ -23,6 +23,10 @@ package com.hexhaki.piece.yami;
  * <p>The full charge: the one who strikes stands at the origin and looks along +z. The quake is pressed small in the fist, the eyes light
  * ({@link #FACE}), the fist goes out ({@link #PUNCH}); the whole air is cracked from the ground to the sky and nothing moves; and it breaks
  * ({@link #BREAK}).
+ *
+ * <p>World's End: whoever ends it stands at the origin and looks along +z. They go down on their knees ({@link #END_LEAPS}), up over everything
+ * ({@link #END_TOP}), over in the air, slowly, while the sky cracks round their fist ({@link #END_DROPS}), and down with it, head first; the fist
+ * meets the air ({@link #END_STRIKES}), nothing moves, and the whole sky comes down ({@link #END_BREAKS}).
  */
 public final class TremorScenes {
     private TremorScenes() {
@@ -173,6 +177,149 @@ public final class TremorScenes {
             shot(out, new double[] {-5.6, 1.5, -5.4, 0.2, 2.5, 2.6, 66.0}, new double[] {-5.2, 1.35, -5.0, 0.2, 2.9, 2.6, 66.0}, smooth((t - WIND) / (BREAK - WIND)));
         } else {
             shot(out, new double[] {-5.0, 1.3, -5.2, 0.6, 4.6, 9.0, 80.0}, new double[] {-7.6, 4.6, -8.6, 0.0, 4.6, 14.0, 74.0}, smooth((t - BREAK) / (RUIN_OVER - BREAK)));
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------ World's End
+
+    /** Off the ground; at the top of it; down, head first; the fist into the air; the sky gives; on the ground again; up from their knee; and over. */
+    public static final int END_LEAPS = 12;
+    public static final int END_TOP = 34;
+    public static final int END_DROPS = 84;
+    public static final int END_STRIKES = 114;
+    public static final int END_BREAKS = 128;
+    public static final int END_LANDS = 134;
+    public static final int END_STANDS = 166;
+    public static final int END_OVER = 194;
+    /** How high they go, and how high over the ground the fist meets the air, both less under a roof. */
+    public static final double END_HIGH = 64.0;
+    public static final double END_MEETS = 15.0;
+    /** When the quake is on the fist up there, and when the sky begins to crack round it. */
+    public static final int END_TAKES = 40;
+    public static final int END_CRACKS = 50;
+    /** How much they sink as they turn over at the top: a body in the air is never quite still. */
+    private static final double FLOATS = 1.2;
+    /** How far ahead the place may be, how far under or over where they stood, and the least room over them it is done in. */
+    public static final double END_FAR = 26.0;
+    public static final double END_DEEP = 28.0;
+    public static final double END_LEAST = 12.0;
+    /** How long after the sky gives it reaches the ground. */
+    public static final int END_FLIES = 3;
+
+    /** How high over the place it falls on the fist meets the air, with {@code room} over that. */
+    public static double meets(double room) {
+        return Math.min(END_MEETS, Math.max(0.0, room) * 0.45);
+    }
+
+    /**
+     * Where the feet of whoever ends the world are {@code t} ticks in, in the scene's own frame (they set out from its origin): up to {@code high}
+     * over the place {@code far} ahead it falls on, whose ground lies {@code deep} above the origin's, turned over there, and down on it; where
+     * nothing is to stand on there ({@code lands} false), no farther than where the fist met the air.
+     */
+    public static void fallen(double t, double far, double high, double deep, boolean lands, double[] out) {
+        double up = Math.max(0.0, Math.min(1.0, (t - END_LEAPS) / (END_TOP - END_LEAPS)));
+        up = up * (2.0 - up);
+        double meets = deep + meets(high - deep);
+        double top = high - Math.min(FLOATS, high * 0.1) * smooth((t - END_TOP) / (END_DROPS - END_TOP)) + (t < END_TOP || t >= END_DROPS ? 0.0 : TremorClock.bobs(t - END_TOP));
+        out[0] = 0.0;
+        out[2] = far * up;
+        if (t < END_TOP) {
+            out[1] = high * up;
+        } else if (t < END_STRIKES) {
+            double k = Math.max(0.0, (t - END_DROPS) / (END_STRIKES - END_DROPS));
+            out[1] = mix(top, meets, k * k);
+        } else {
+            double k = Math.max(0.0, Math.min(1.0, (t - END_BREAKS) / (END_LANDS - END_BREAKS)));
+            out[1] = lands ? mix(meets, deep, k) : meets;
+        }
+    }
+
+    /** How far the cracks have run from the fist to the horizon (0 to 1): slowly as they turn over, and all the way as they fall. */
+    public static double cracked(double t) {
+        return 0.30 * smooth((t - END_CRACKS) / (END_DROPS - END_CRACKS)) + 0.70 * Math.pow(smooth((t - END_DROPS) / (END_STRIKES - END_DROPS)), 0.8);
+    }
+
+    /** How big the quake on the fist is, of {@link TremorClock#ROUND}: taken up there, and gone into the air with the blow. */
+    public static double taken(double t) {
+        return TremorClock.ROUND * Math.max(0.0, Math.min(1.0, Math.min((t - END_TAKES) / 6.0, (END_STRIKES - 0.6 - t) / 1.6)));
+    }
+
+    public static double endShake(double t) {
+        if (t < END_LEAPS) {
+            return 0.12 + 0.35 * smooth(t / END_LEAPS);
+        }
+        if (t < END_TOP) {
+            return 1.9 * Math.max(0.0, 1.0 - (t - END_LEAPS) / 12.0);
+        }
+        if (t < END_STRIKES) {
+            return t < END_DROPS ? 0.10 * cracked(t) : 0.15 + 0.75 * smooth((t - END_DROPS) / (END_STRIKES - END_DROPS));
+        }
+        if (t < END_BREAKS) {
+            return t < END_STRIKES + 4 ? 1.8 : 0.10;
+        }
+        return 3.6 * Math.max(0.0, 1.0 - (t - END_BREAKS) / 30.0) + (t < END_LANDS ? 0.0 : 1.0 * Math.max(0.0, 1.0 - (t - END_LANDS) / 10.0));
+    }
+
+    /**
+     * As {@link #theft}: the crouch, past the camera and away over the land, the slow turn with the sky cracking behind it, the eyes, over and
+     * down, round them as they fall, from a long way off as the fist meets the air and all of it comes down, and standing in what is left.
+     * {@code body}: where they are now, in the scene's frame; the place it falls on as in {@link #fallen}.
+     */
+    public static void end(double t, double[] body, double far, double deep, double[] out) {
+        double x = body[0];
+        double y = body[1];
+        double z = body[2];
+        if (t < END_LEAPS + 5) { // low before them: down into it, and gone over one's head
+            double k = smooth(t / END_LEAPS);
+            double after = smooth((t - END_LEAPS) / 5.0);
+            double ground = t < END_LEAPS ? y : 0.0;
+            double fromX = t < END_LEAPS ? x : 0.0;
+            double fromZ = t < END_LEAPS ? z : 0.0;
+            shot(out, new double[] {fromX + 1.7, ground + 0.55, fromZ + 2.9, x, ground + 1.05, fromZ, 54.0}, new double[] {fromX + 1.35, ground + 0.4, fromZ + 2.35, x, ground + 0.85, fromZ, 50.0}, k);
+            out[1] = mix(out[1], 3.4, after);
+            out[2] = mix(out[2], 4.6, after);
+            out[4] = mix(out[4], y + 1.0, after);
+            out[5] = mix(out[5], z, after);
+            out[6] = mix(out[6], 78.0, after);
+        } else if (t < END_TOP + 2) { // over them as they come up, the land falling away beneath
+            double k = smooth((t - END_LEAPS - 5.0) / (END_TOP - END_LEAPS - 3.0));
+            shot(out, new double[] {x + 1.7, y + 4.9, z + 2.1, x, y + 0.6, z, 72.0}, new double[] {x + 2.3, y + 2.2, z + 2.9, x, y + 0.9, z, 58.0}, k);
+        } else if (t < END_TOP + 20) { // beside them: over they go, slowly, with the sky behind
+            double k = smooth((t - END_TOP - 2.0) / 18.0);
+            shot(out, new double[] {x + 4.3, y - 0.2, z + 1.6, x, y + 0.9, z, 50.0}, new double[] {x + 3.3, y - 1.2, z + 2.7, x, y + 0.9, z + 0.3, 46.0}, k);
+        } else if (t < END_DROPS - 12) { // from right under: the eyes on the land, and the cracks going out behind the head
+            double k = smooth((t - END_TOP - 20.0) / (END_DROPS - END_TOP - 32.0));
+            shot(out, new double[] {x + 0.5, y - 1.9, z + 2.2, x, y + 0.75, z + 1.0, 52.0}, new double[] {x + 0.3, y - 1.15, z + 1.75, x, y + 0.72, z + 1.1, 44.0}, k);
+        } else if (t < END_STRIKES - 9) { // round them, and down with them
+            double k = (t - END_DROPS + 12.0) / (END_STRIKES - END_DROPS + 3.0);
+            double a = mix(2.5, 5.9, smooth(k));
+            double r = mix(3.5, 4.5, k);
+            shot(out, new double[] {x + Math.sin(a) * r, y + mix(2.9, 1.9, k), z + Math.cos(a) * r, x, y + 0.7, z, 62.0},
+                new double[] {x + Math.sin(a) * r, y + mix(2.9, 1.9, k), z + Math.cos(a) * r, x, y + 0.5, z, 74.0}, k);
+        } else if (t < END_STRIKES) { // from the ground: they come down out of the broken sky at it
+            double k = smooth((t - END_STRIKES + 9.0) / 9.0);
+            shot(out, new double[] {3.4, deep + 1.5, far + 6.2, x, y + 0.7, z, 62.0}, new double[] {3.6, deep + 1.7, far + 6.9, x, y + 0.7, z, 70.0}, k);
+        } else if (t < END_STRIKES + 7) { // close: the fist goes in
+            double k = (t - END_STRIKES) / 7.0;
+            shot(out, new double[] {x + 5.2, y - 1.6, z + 4.4, x, y + 0.3, z, 64.0}, new double[] {x + 5.8, y - 1.9, z + 4.9, x, y + 0.3, z, 62.0}, k);
+        } else if (t < END_LANDS + 14) { // from a long way off: one fist, the whole of the sky, and all of it down
+            double k = smooth((t - END_STRIKES) / (END_BREAKS - END_STRIKES));
+            double back = smooth((t - END_BREAKS) / 18.0);
+            shot(out, new double[] {-25.0, deep + 5.0, far - 21.0, 0.0, deep + 15.0, far, 74.0}, new double[] {-23.0, deep + 4.6, far - 19.5, 0.0, deep + 15.5, far, 70.0}, k);
+            out[0] = mix(out[0], -34.0, back);
+            out[1] = mix(out[1], deep + 12.0, back);
+            out[2] = mix(out[2], far - 29.0, back);
+            out[4] = mix(out[4], deep + 9.0, back);
+            out[6] = mix(out[6], 74.0, back);
+        } else { // and low beside them, on their knee in the middle of it; up they get, and the camera goes round behind them
+            double k = smooth((t - END_LANDS - 14.0) / (END_STANDS - END_LANDS - 6.0));
+            double home = smooth((t - END_STANDS) / (END_OVER - END_STANDS - 2.0));
+            double a = mix(mix(0.75, 1.25, k), Math.PI, home);
+            double r = mix(mix(4.6, 3.9, k), 4.0, home);
+            shot(out, new double[] {x + Math.sin(a) * r, y + 0.75, z + Math.cos(a) * r, x, y + 0.9, z, 54.0}, new double[] {x + Math.sin(a) * r, y + 1.25, z + Math.cos(a) * r, x, y + 1.25, z, 52.0}, k);
+            out[1] = mix(out[1], y + 1.62, home);
+            out[4] = mix(out[4], y + 1.62, home);
+            out[6] = mix(out[6], 70.0, home);
         }
     }
 }

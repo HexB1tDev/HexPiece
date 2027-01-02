@@ -49,7 +49,7 @@ import org.joml.Matrix4f;
  * quake on the left fist, the air it breaks, the ground that breaks under it ({@link TremorGround}) and the end of everything ({@link TremorArt} has the
  * looks). Drawn with
  * the darkness, its glass after the ink, the Conqueror's lightning between them; {@link YamiFx} asks for both. Nothing of a blow of it is dark:
- * the only ink here is the arm that hauls somebody in and the hand of the idle. The two scenes are {@link TremorFilm}'s, which hands their looks
+ * the only ink here is the arm that hauls somebody in and the hand of the idle. The three scenes are {@link TremorFilm}'s, which hands their looks
  * to this too.
  */
 final class TremorFx {
@@ -108,16 +108,9 @@ final class TremorFx {
         int most = 1;
         long wind = -1;
         int winds = 1;
-        long rise = -1;
-        Vec3 up = Vec3.f_82478_;
-        double high;
-        /** When the fist was let go up there, and where. */
-        long strike = -1;
-        Vec3 aloft = Vec3.f_82478_;
-        double big;
 
         boolean empty() {
-            return this.charge < 0 && this.haul < 0 && this.wind < 0 && this.rise < 0;
+            return this.charge < 0 && this.haul < 0 && this.wind < 0;
         }
     }
 
@@ -202,24 +195,6 @@ final class TremorFx {
                 h.winds = Math.max(1, m.ticks());
             }
             case TremorClock.WIND_OFF -> hands(m.user()).wind = -1;
-            case TremorClock.RISE -> {
-                Hands h = hands(m.user());
-                h.rise = now;
-                h.up = at;
-                h.high = m.size();
-                h.strike = -1;
-            }
-            case TremorClock.SMITE -> {
-                Hands h = hands(m.user());
-                h.strike = now;
-                h.aloft = at;
-                h.big = h.rise < 0 ? TremorClock.ROUND : TremorClock.sphere(now - h.rise);
-            }
-            case TremorClock.RISE_OFF -> {
-                Hands h = hands(m.user());
-                h.rise = -1;
-                h.strike = -1;
-            }
             default -> TremorFilm.accept(m, at, a);
         }
     }
@@ -246,10 +221,6 @@ final class TremorFx {
             h.charge = h.charge >= 0 && now - h.charge > h.full + 12 ? -1 : h.charge;
             h.haul = h.haul >= 0 && now - h.haul > TremorClock.BREAK_MOST + 40 ? -1 : h.haul;
             h.wind = h.wind >= 0 && now - h.wind > TremorClock.WIND_MOST + 20 ? -1 : h.wind;
-            if (h.rise >= 0 && now - h.rise > TremorClock.LEAPS + TremorClock.HANG_MOST + TremorClock.STAYS + 20) {
-                h.rise = -1;
-                h.strike = -1;
-            }
         }
         HANDS.values().removeIf(Hands::empty);
         TremorFilm.tick();
@@ -257,22 +228,17 @@ final class TremorFx {
     }
 
     /**
-     * World's End has the local player's own body: up over everything, and still there until the blow has landed. Their own game moves them, as
-     * it moves every player; before it does, this has the way. Whoever gathers a blow in the air hangs there with it ({@link TremorClock#sinks}).
+     * World's End has the local player's own body ({@link TremorFilm#flies}). Their own game moves them, as it moves every player; before it does,
+     * this has the way. Whoever gathers a blow in the air hangs there with it ({@link TremorClock#sinks}).
      */
     static void carry(LocalPlayer self) {
-        Hands h = HANDS.isEmpty() ? null : HANDS.get(self.m_19879_());
         if (!self.m_6084_()) {
             return;
         }
-        if (h == null || h.rise < 0) {
-            hangs(self, h);
+        Vec3 to = TremorFilm.flies(self);
+        if (to == null) {
+            hangs(self, HANDS.isEmpty() ? null : HANDS.get(self.m_19879_()));
             return;
-        }
-        double since = YamiFx.clock() + 1 - h.rise;
-        Vec3 to = h.strike >= 0 ? h.aloft : new Vec3(self.m_20185_(), h.up.f_82480_ + TremorClock.leap(since, h.high), self.m_20189_());
-        if (since > TremorClock.LEAPS) {
-            to = to.m_82520_(0.0, TremorClock.bobs(since), 0.0);
         }
         self.m_20256_(to.m_82546_(self.m_20182_()));
         self.f_19789_ = 0.0F;
@@ -298,12 +264,6 @@ final class TremorFx {
             self.m_20334_(v.f_82479_ * 0.95, TremorClock.sinks(v.f_82480_), v.f_82481_ * 0.95);
         }
         self.f_19789_ = 0.0F;
-    }
-
-    /** Whether {@code id}'s own move has their body now. */
-    static boolean carries(int id) {
-        Hands h = HANDS.isEmpty() ? null : HANDS.get(id);
-        return h != null && h.rise >= 0;
     }
 
     // ------------------------------------------------------------------------------------------------------ the drawing
@@ -428,29 +388,19 @@ final class TremorFx {
      */
     static double[] held(int id, float partial) {
         Hands h = HANDS.isEmpty() ? null : HANDS.get(id);
-        if (h == null || h.charge < 0 && h.haul < 0 && h.wind < 0 && h.rise < 0) {
+        if (h == null || h.charge < 0 && h.haul < 0 && h.wind < 0) {
             return null;
         }
         double now = YamiFx.clock() + partial;
-        double big;
-        double k;
-        double since;
-        if (h.rise >= 0) {
-            since = now - h.rise;
-            big = h.strike < 0 ? TremorClock.sphere(since) : h.big;
-            k = Math.min(1.0, since / 30.0);
-        } else {
-            since = now - (h.charge >= 0 ? h.charge : h.wind >= 0 ? h.wind : h.haul);
-            k = Math.min(1.0, since / (h.charge >= 0 ? h.full : h.wind >= 0 ? h.winds : h.most));
-            big = h.charge >= 0 ? TremorClock.bubble(k) : TremorClock.waits(k);
-            since -= h.charge >= 0 ? TremorClock.CLENCHED : 0.0; // (in the open palm there is none yet: the fist shuts on it)
-        }
+        double since = now - (h.charge >= 0 ? h.charge : h.wind >= 0 ? h.wind : h.haul);
+        double k = Math.min(1.0, since / (h.charge >= 0 ? h.full : h.wind >= 0 ? h.winds : h.most));
+        double big = h.charge >= 0 ? TremorClock.bubble(k) : TremorClock.waits(k);
+        since -= h.charge >= 0 ? TremorClock.CLENCHED : 0.0; // (in the open palm there is none yet: the fist shuts on it)
         double left = 1.0;
         if (YamiFx.entity(id) instanceof Player player) {
             int lands = switch (TremorClock.grounded(String.valueOf(FirstPersonLight.playing(player)))) {
                 case "yami_quake_blow", "yami_quake_jab" -> TremorClock.HITS;
                 case "yami_quake_rend" -> TremorClock.RENDS;
-                case "yami_quake_smite" -> TremorClock.SMITES;
                 default -> -1;
             };
             left = lands < 0 ? 1.0 : (lands - 0.6 - FirstPersonLight.into(player, partial)) / 1.6;

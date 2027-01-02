@@ -55,17 +55,14 @@ public final class QuakeEyes extends ArmsEyes {
             case "charge" -> 140.0;
             case "haul" -> 26.0;
             case "wind" -> TremorClock.WIND_FULL;
-            case "rise" -> 30.0;
             default -> 0.01;
         });
         double big = switch (clip) { // (client/yami/TremorFx.held)
             case "charge" -> TremorClock.bubble(k) * Math.max(0.0, Math.min(1.0, (this.into - TremorClock.CLENCHED) / 3.0));
             case "haul", "wind" -> TremorClock.waits(k) * Math.min(1.0, this.into / 3.0);
-            case "rise" -> TremorClock.sphere(this.into) * Math.min(1.0, this.into / 3.0);
             case "jab" -> TremorClock.bubble(0.05) * Math.max(0.0, Math.min(1.0, (TremorClock.HITS - 0.6 - this.into) / 1.6));
             case "blow" -> TremorClock.bubble(1.0) * Math.max(0.0, Math.min(1.0, (TremorClock.HITS - 0.6 - this.into) / 1.6));
             case "rend" -> TremorClock.waits(1.0) * Math.max(0.0, Math.min(1.0, (TremorClock.RENDS - 0.6 - this.into) / 1.6));
-            case "smite" -> TremorClock.ROUND * Math.max(0.0, Math.min(1.0, (TremorClock.SMITES - 0.6 - this.into) / 1.6));
             default -> 0.0;
         };
         double[] quake = big > 0.01 ? new double[] {big, clip.equals("jab") ? 0.05 : k} : null;

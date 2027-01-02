@@ -185,37 +185,59 @@ def in_the_sky():
 
 
 def worlds_end():
-    """Off the ground like a shot, over them all with the fist drawn back; the whole body thrown in behind it; borne down; and the ground again."""
-    crouch = p(squat(0.34, 9), rightArm=arm(46, 0, 30, -20), leftArm=arm(46, 0, -30, -20), body={"bend": 24, "pitch": -12}, head={"pitch": -26, "yaw": 0, "roll": 0})
-    shot = p(rightLeg=leg(16, 3, 8), leftLeg=leg(-64, -4, 104), rightArm=arm(-172, 0, 12, -6), leftArm=arm(30, 0, -44, -32), body={"yaw": 10, "bend": -10, "pitch": 6}, head={"pitch": -30, "yaw": 0, "roll": 0})
-    # leaning out over them, one knee up, the other leg trailing, the right hand held out at them
-    aloft = p(rightLeg=leg(-104, 9, 108), leftLeg=leg(30, -10, 66), rightArm=arm(-74, -8, 12, -10), leftArm=HIGH_ARM, body={"yaw": 48, "bend": -6, "pitch": -12}, head={"pitch": 30, "yaw": -34, "roll": 0})
-    beats = [(0, "linear", p(REST, LEVEL)), (2, "outsine", crouch), (3, "linear", p(crouch, body={"bend": 26})), (6, "outexpo", shot), (10, "linear", p(shot, body={"yaw": 16})), (17, "inoutsine", aloft)]
-    for n, t in enumerate(range(20, 75, 3)): # he hangs there, and everything in him shakes with it, more and more
-        s, more = (1 if n % 2 else -1), 0.5 + 0.9 * n / 18.0
-        drift = math.sin(t * 0.22)
-        beats.append((t, "inoutsine", p(aloft, rightLeg=leg(-104 + 5 * drift, 9, 108 + 6 * drift), leftLeg=leg(30 - 5 * drift, -10, 66 - 8 * drift), leftArm={"pitch": 16 + 2.0 * s * more, "roll": -124 + 2.2 * s * more},
-                                        rightArm={"pitch": -74 + 2.5 * drift}, body={"roll": 1.4 * s * more + 1.5 * drift, "y": 0.07 * drift, "bend": -6 - 5 * n / 18.0, "yaw": 48 + 6 * n / 18.0})))
-    struck("quake_rise", 76, beats, "World's End: aloft, the fist drawn back, the quake growing on it.", FLYING, False)
-    arched = p(aloft, rightLeg=leg(-20, 8, 70), leftLeg=leg(44, -8, 84), leftArm=arm(30, 0, -112, -22), rightArm=arm(-96, -10, 16, 0), body={"yaw": 66, "bend": -24, "pitch": 16}, head={"pitch": 24, "yaw": -48, "roll": 0})
-    smitten = p(rightLeg=leg(46, 7, 26), leftLeg=leg(-100, -7, 108), rightArm=arm(58, 0, 46, -30), leftArm=arm(-102, -4, 0, 0), body={"yaw": -46, "bend": 24, "pitch": -34}, head={"pitch": -6, "yaw": 30, "roll": 0})
+    """The whole scene (yami/TremorScenes): down on his knees, up like a shot, over in the air as if he weighed nothing, head first with the fist drawn
+    back, the fist through the sky, and his knee on what is left of the ground; and borne down, for whoever ends in the air after all."""
+    low = rest(p(squat(0.26, 10), rightArm=arm(24, 0, 26, -34), leftArm=arm(24, 0, -26, -34), body={"bend": 20, "pitch": -8}, head={"pitch": 2, "yaw": 0, "roll": 0}), SOLE)
+    deep = rest(p(squat(0.40, 12), rightArm=arm(52, 0, 34, -18), leftArm=arm(52, 0, -34, -18), body={"bend": 32, "pitch": -12}, head={"pitch": -16, "yaw": 0, "roll": 0}), SOLE)
+    shot = p(rightLeg=leg(12, 3, 10), leftLeg=leg(-70, -4, 112), rightArm=arm(-174, 0, 12, -6), leftArm=arm(26, 0, -34, -18), body={"yaw": 14, "bend": -12, "pitch": 4}, head={"pitch": -34, "yaw": 0, "roll": 0})
+    # at the top: laid open, the arms out, weightless; and over, slowly
+    opened = p(rightLeg=leg(-22, 8, 40), leftLeg=leg(16, -10, 46), rightArm=arm(-22, 0, 74, -22), leftArm=arm(-10, 0, -78, -22), body={"yaw": -6, "bend": -14, "pitch": 16}, head={"pitch": -22, "yaw": 0, "roll": 0})
+    over = p(rightLeg=leg(-46, 9, 74), leftLeg=leg(22, -9, 60), rightArm=arm(-52, 0, 48, -26), leftArm=arm(8, 0, -66, -36), body={"yaw": 8, "bend": 4, "pitch": -44}, head={"pitch": 4, "yaw": 0, "roll": 0})
+    prone = p(rightLeg=leg(-58, 9, 92), leftLeg=leg(26, -9, 52), rightArm=arm(-96, -6, 34, -20), leftArm=BACK_ARM, body={"yaw": 20, "bend": 2, "pitch": -84}, head={"pitch": -8, "yaw": 16, "roll": 0})
+    still = p(prone, rightLeg=leg(-64, 9, 98), leftLeg=leg(20, -9, 58), body={"yaw": 24, "bend": 0, "pitch": -98}, head={"pitch": -4, "yaw": 18, "roll": 0})
+    # head first: the open hand before him, the fist drawn back, one knee up, the other leg straight behind
+    dive = p(rightLeg=leg(-74, 8, 112), leftLeg=leg(12, -5, 12), rightArm=arm(-158, -4, 10, -8), leftArm=BACK_ARM, body={"yaw": 30, "bend": -4, "pitch": -158}, head={"pitch": -30, "yaw": 20, "roll": 0})
+    wound = p(dive, rightArm=arm(-146, -8, 14, -14), leftArm=arm(40, 0, -58, -40), body={"yaw": 50, "bend": -14, "pitch": -152}, head={"pitch": -26, "yaw": 34, "roll": 0})
+    smite = p(rightLeg=leg(24, 7, 30), leftLeg=leg(-62, -8, 96), rightArm=arm(40, 0, 52, -30), leftArm=arm(-172, -4, 0, 0), body={"yaw": -44, "bend": 12, "pitch": -164}, head={"pitch": -24, "yaw": -30, "roll": 0})
 
-    def jolt(t, k):
-        return (t, "linear", p(smitten, leftArm={"roll": 2.5 * k}, rightLeg=leg(46 + 5 * k, 7, 26 - 6 * k), leftLeg=leg(-100 - 4 * k, -7, 108 + 6 * k), body={"yaw": -50, "bend": 27 + 2 * k, "pitch": -36 + 3 * k, "roll": 2.4 * k}))
-    struck("quake_smite", 30, [
-        (0, "constant", p(aloft, body={"yaw": 54, "bend": -11, "pitch": -4})), (1, "outsine", arched), (2, "linear", p(arched, body={"yaw": 70, "bend": -27})), (4, "outexpo", smitten),
-        jolt(5, 1), jolt(7, -0.9), (9, "outexpo", p(smitten, rightArm=arm(66, 0, 58, -20), body={"yaw": -56, "bend": 32, "pitch": -40})), jolt(11, 0.7), jolt(13, -0.5), (22, "outsine", smitten), (30, "linear", smitten),
-    ], "World's End: the fist through the sky.", FLYING, False)
+    def drift(t, q, k=1.0):
+        a = math.sin(t * 0.19) * k
+        return p(q, rightLeg={"pitch": q["rightLeg"]["pitch"] + 5 * a}, leftLeg={"pitch": q["leftLeg"]["pitch"] - 5 * a}, body={"roll": 2.5 * a})
+
+    def shakes(t, q, s, more):
+        left = q["leftArm"]
+        return p(drift(t, q, 0.6), leftArm={"pitch": left["pitch"] + 1.8 * s * more, "roll": left["roll"] + 2.0 * s * more}, body={"roll": 1.2 * s * more})
+    beats = [(0, "linear", p(REST, LEVEL)), (5, "outsine", low), (9, "inoutsine", deep), (11, "linear", p(deep, body={"bend": 36})),
+             (13, "outexpo", shot), (20, "linear", p(shot, body={"yaw": 22, "bend": -8}, leftLeg=leg(-62, -4, 104))), (34, "inoutsine", opened)]
+    beats += [(41, "linear", drift(41, p(opened, body={"pitch": 4, "bend": -10}))), (50, "linear", drift(50, over)), (58, "linear", drift(58, prone)), (66, "linear", shakes(66, p(prone, body={"pitch": -91}), 1, 0.4)),
+              (72, "linear", shakes(72, still, -1, 0.5)), (84, "inoutsine", dive)]
+    for n, t in enumerate(range(87, 109, 3)): # the quake in the fist, harder and harder to hold
+        beats.append((t, "inoutsine", shakes(t, p(dive, body={"yaw": 30 + 1.2 * n, "bend": -4 - 0.8 * n}), 1 if n % 2 else -1, 0.6 + 0.12 * n)))
+    beats += [(111, "insine", wound), (112.5, "linear", p(wound, body={"yaw": 54, "bend": -17})), (114, "outexpo", smite)]
+    for n, t in enumerate(range(116, 128, 2)):
+        s = 1 if n % 2 else -1
+        beats.append((t, "linear", p(smite, leftArm={"roll": 0.9 * s}, body={"roll": 0.5 * s, "yaw": -44 - 0.5 * n})))
+    # through it, over once more, and down on one knee with the fist in the ground
+    through = p(smite, rightArm=arm(66, 0, 58, -20), body={"yaw": -58, "bend": 22, "pitch": -150}, head={"pitch": -16, "yaw": -34, "roll": 0})
+    tucked = p(rightLeg=leg(-112, 10, 120), leftLeg=leg(-86, -10, 116), rightArm=arm(30, 0, 50, -40), leftArm=arm(-120, 0, -10, -10), body={"yaw": -30, "bend": 30, "pitch": -70}, head={"pitch": 6, "yaw": 0, "roll": 0})
+    knee = rest(p(rightLeg=leg(-92, 12, 96), leftLeg=leg(-8, -10, 100), rightArm=arm(38, 0, 44, -22), leftArm=arm(-58, 0, -6, 0), body={"yaw": -24, "bend": 44, "pitch": -14}, head={"pitch": 16, "yaw": -14, "roll": 0}), SOLE)
+    looks = p(knee, rightArm=arm(20, 0, 30, -26), body={"bend": 36, "yaw": -18}, head={"pitch": -26, "yaw": -12, "roll": 0})
+    half = rest(p(rightLeg=leg(-52, 9, 74), leftLeg=leg(-10, -9, 62), rightArm=arm(4, 0, 18, -28), leftArm=arm(-20, 0, -16, -16), body={"yaw": -8, "bend": 18, "pitch": -5}, head={"pitch": -8, "yaw": -6, "roll": 0}), SOLE)
+    tall = rest(p(feet(12, 12, 9), rightArm=arm(8, 0, 16, -18), leftArm=arm(8, 0, -18, -24), body={"yaw": 0, "bend": -5}, head={"pitch": -4, "yaw": 0, "roll": 0}), SOLE)
+    beats += [(128, "linear", smite), (130, "outexpo", through), (132, "linear", tucked), (134, "outexpo", knee), (136, "linear", p(knee, body={"bend": 50})), (139, "outsine", knee), (150, "inoutsine", p(knee, body={"bend": 41})),
+              (159, "inoutsine", looks), (166, "inoutsine", half), (174, "inoutsine", tall), (184, "inoutsine", p(tall, body={"bend": -7})), (194, "inoutsine", p(REST, LEVEL))]
+    struck("quake_end", 194, beats, "World's End.", FLYING, False)
+    smitten = p(rightLeg=leg(46, 7, 26), leftLeg=leg(-100, -7, 108), rightArm=arm(58, 0, 46, -30), leftArm=arm(-102, -4, 0, 0), body={"yaw": -46, "bend": 24, "pitch": -34}, head={"pitch": -6, "yaw": 30, "roll": 0})
     # back upright, the arms out from his sides, one knee a little up: he comes down as if he weighed nothing
     borne = p(rightLeg=leg(-36, 6, 62), leftLeg=leg(10, -6, 24), rightArm=arm(-8, 0, 44, -26), leftArm=arm(-4, 0, -50, -22), body={"yaw": 0, "bend": -5, "pitch": 4}, head={"pitch": 26, "yaw": 0, "roll": 0})
     beats = [(0, "constant", smitten), (7, "inoutsine", p(borne, rightLeg=leg(-10, 6, 40), leftLeg=leg(-20, -6, 50), body={"yaw": -16, "bend": 6, "pitch": -12})), (16, "inoutsine", borne)]
     for n, t in enumerate(range(28, 109, 10)):
         s = 1 if n % 2 else -1
         beats.append((t, "inoutsine", p(borne, rightLeg=leg(-36 + 5 * s, 6, 62 - 6 * s), leftLeg=leg(10 - 4 * s, -6, 24 + 5 * s), rightArm={"roll": 44 + 5 * s}, leftArm={"roll": -50 - 5 * s}, body={"roll": 2.0 * s, "pitch": 4 - s})))
-    struck("quake_borne", 112, beats, "World's End: borne down.", FLYING, False)
+    struck("quake_borne", 112, beats, "The stolen tremor: borne down out of the air.", FLYING, False)
     down = p(rightLeg=leg(-74, 8, 104), leftLeg=leg(-22, -12, 88), rightArm=arm(-22, 0, 28, -18), leftArm=arm(-46, 0, -14, -10), body={"bend": 26, "pitch": -10, "yaw": -14})
     struck("quake_land", 20, [(0, "constant", p(squat(0.06, 6), rightArm=borne["rightArm"], leftArm=borne["leftArm"])), (3, "outexpo", down), (7, "outsine", p(down, body={"bend": 22})), (20, "inoutsine", REST)],
-           "World's End: the ground under him again.")
+           "The stolen tremor: the ground under him again.")
 
 
 SHOWN = p(rightArm=arm(-42, 30, 36, -48), leftArm=mirror(arm(-42, 30, 36, -48)), body={"bend": -4})

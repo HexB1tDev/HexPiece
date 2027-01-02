@@ -36,12 +36,13 @@ public final class TremorClock {
     public static final int WIND_OFF = 1147;
     /** The ground broken from x, y, z on along a ({@link TremorBend}): size how far, b how wide to either side (radians), how deep, and how fast its front is; id its seed. */
     public static final int REND = 1148;
-    /** World's End: the user goes up from x, y, z, size how high, ticks it hangs there at most; strikes, for ticks until it lands on a; it has landed at x, y, z, a the fist from there, size the radius; and over. */
-    public static final int RISE = 1149;
-    public static final int SMITE = 1150;
+    /**
+     * World's End: the scene of it, the user at x, y, z, a the place it falls on from there, b the way ahead, size how high they go, id its seed,
+     * ticks 1 where they come down on it (0: where they set out from); and it has landed at x, y, z, a the fist from there, size the radius.
+     */
+    public static final int SKY = 1149;
     public static final int END = 1151;
-    public static final int RISE_OFF = 1152;
-    /** The scene of the full charge: the user at x, y, z, a its way, id its seed; who else is in it: id the body; and over. */
+    /** The scene of the full charge: the user at x, y, z, a its way, id its seed; who else is in it or in World's End: id the body; and either is over. */
     public static final int RUIN = 1153;
     public static final int RUIN_IN = 1154;
     public static final int RUIN_OFF = 1155;
@@ -164,34 +165,12 @@ public final class TremorClock {
 
     // ------------------------------------------------------------------------------------------------------ B: World's End
 
-    /** How long it goes up and how high; how long it hangs there at the least and at the most; on which tick of its clip the fist meets the air, and how long it is from there to the ground. */
-    public static final int LEAPS = 14;
-    public static final double HIGH = 21.0;
-    public static final int HANG_LEAST = 12;
-    public static final int HANG_MOST = 50;
-    public static final int SMITES = 4;
-    public static final int FLIES = 5;
-    /** How long whoever struck it stays up there, and how long they are borne down after it. */
-    public static final int STAYS = 22;
+    /** How long whoever struck a blow up in the air is borne down after it. */
     public static final int BORNE = 110;
-    /** How far from under it the place it lands on may be, how wide the end of everything is, and the air that breaks up there. */
-    public static final double FALLS_ON = 34.0;
+    /** How wide the end of everything is. */
     public static final double END_SIZE = 20.0;
-    public static final double END_AIR = 7.5;
-    /** How far under it nobody keeps their feet as it hangs there. */
+    /** How far round the place nobody keeps their feet meanwhile. */
     public static final double SHAKES = 28.0;
-
-    /** How high the user is {@code t} ticks into going up, of {@code high}. */
-    public static double leap(double t, double high) {
-        double k = Math.max(0.0, Math.min(1.0, t / LEAPS));
-        return high * (1.0 - (1.0 - k) * (1.0 - k) * (1.0 - k));
-    }
-
-    /** How much of the quake there is on the fist {@code t} ticks after the leap began. */
-    public static double sphere(double t) {
-        double k = Math.max(0.0, Math.min(1.0, t / (LEAPS + 26.0)));
-        return ROUND - 0.03 * (1.0 - k * k * (3.0 - 2.0 * k));
-    }
 
     // ------------------------------------------------------------------------------------------------------ with nothing to do
 
@@ -228,6 +207,11 @@ public final class TremorClock {
     /** The ground round the feet of whoever holds the quake nearly full: it only jumps. */
     public static TremorBend.Blow shaken(double charge, int seed) {
         return new TremorBend.Blow(0.0, 1.0, 4.5 + 3.5 * charge, Math.PI, 0.3 + 0.7 * charge, 2.5, seed);
+    }
+
+    /** The ground left behind: what gives under the feet of whoever leaps off it into the sky. */
+    public static TremorBend.Blow leapt(int seed) {
+        return new TremorBend.Blow(0.0, 1.0, 8.0, Math.PI, 2.2, 2.5, seed);
     }
 
     public static TremorBend.Blow ended(double grown, int seed) {

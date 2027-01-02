@@ -81,7 +81,7 @@ Awakens make way for it:
 | `X` **Earthrender** | A fist thrown down past the hip: the ground ahead breaks and bends under everyone on it | Farther, deeper, harder |
 | `C` **Void Breaker** | The right hand drags in whoever is aimed at and takes them by the throat; the left goes through them | The quake grows in the left first, and the blow sends them through whatever is behind them |
 | `V` **Black Hole** | The darkness's own, as above | The darkness's own, as above |
-| `B` **World's End** | With a full Hoard: up into the sky, and the fist breaks it over the place aimed at | Stay up there, the quake growing, while nobody beneath keeps their feet |
+| `B` **World's End** | With a full Hoard and the open sky above, a scene of its own: up over everything, slowly over in the air, down head first, and the fist breaks the whole sky over the place aimed at. Nobody there keeps their feet | The same |
 
 - **In the air** it is done another way: the eater hangs there, wound up behind the fist and sinking slowly, and the whole body goes into the blow; aimed steeply down,
   it goes down. The full seven seconds and Earthrender work up there as well.

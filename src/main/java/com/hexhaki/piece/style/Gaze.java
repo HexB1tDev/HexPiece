@@ -18,7 +18,7 @@ package com.hexhaki.piece.style;
 public final class Gaze {
     private static final String TREMOR = "yami_quake_";
     /** Of the tremor's clips those that have the head as well: the scenes, the fall out of the sky, and the idle. */
-    private static final java.util.Set<String> OWN = java.util.Set.of("rise", "smite", "borne", "ruin", "sky_ruin", "idle");
+    private static final java.util.Set<String> OWN = java.util.Set.of("end", "borne", "ruin", "sky_ruin", "idle");
 
     private Gaze() {
     }

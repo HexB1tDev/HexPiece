@@ -90,14 +90,7 @@ public final class TremorArms {
         Map.entry("yami_quake_rend", new Track(
             keys(down(0), down(22), rest(34)),
             keys(at(0, "linear", WOUND), again(WOUND, 1, "insine", 0.03, 0.03, 0.04, 0.0), RENT, again(RENT, 5, "linear", 0.0, -0.03, -0.02, 0.0), again(RENT, 6, "linear", 0.0, 0.02, 0.0, 0.0),
-                again(RENT, 7, "linear", 0.0, -0.012, 0.0, 0.0), again(RENT, 20, "outsine", 0.0, 0.01, 0.01, 0.0), down(34)))),
-        // World's End: the fist high over the shoulder; and through the sky
-        Map.entry("yami_quake_rise", new Track(keys(rest(0), down(5)),
-            trembling(keys(down(0), at(2, "outsine", COILED), ALOFT), ALOFT, 18, 74, 3, 1.2))),
-        Map.entry("yami_quake_smite", new Track(
-            keys(down(0), down(28), rest(40)),
-            keys(at(0, "linear", ALOFT), again(ALOFT, 1, "insine", 0.05, 0.0, 0.07, 0.0), at(4, "outcubic", THROUGH), again(THROUGH, 5, "linear", 0.0, 0.016, 0.01, 0.0),
-                again(THROUGH, 6, "linear", 0.0, -0.016, -0.01, 0.0), again(THROUGH, 7, "linear", 0.0, 0.010, 0.0, 0.0), again(THROUGH, 18, "outsine", 0.02, 0.02, -0.03, 0.0), down(40))))
+                again(RENT, 7, "linear", 0.0, -0.012, 0.0, 0.0), again(RENT, 20, "outsine", 0.0, 0.01, 0.01, 0.0), down(34))))
     );
 
     /** The arms of {@code clip}, or null where the game's own hand is enough. */

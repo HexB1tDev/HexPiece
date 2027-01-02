@@ -36,8 +36,8 @@ public final class TremorTests {
     /** Each clip that carries the bubble, and from which tick to which. */
     private static final Object[][] CARRIED = {
         {"quake_charge", TremorClock.CLENCHED, 150.0}, {"quake_jab", 0.0, TremorClock.HITS + 0.0}, {"quake_blow", 0.0, TremorClock.HITS + 0.0},
-        {"quake_haul", 0.5, 63.0}, {"quake_wind", 0.5, 70.0}, {"quake_rend", 0.0, TremorClock.RENDS + 0.0}, {"quake_rise", 0.5, 74.0},
-        {"quake_smite", 0.0, TremorClock.SMITES + 0.0}, {"quake_idle", 1.0, 180.0}, {"quake_shown", 4.0, 40.0}, {"quake_ruin", 0.0, TremorScenes.PUNCH + 0.0},
+        {"quake_haul", 0.5, 63.0}, {"quake_wind", 0.5, 70.0}, {"quake_rend", 0.0, TremorClock.RENDS + 0.0}, {"quake_end", TremorScenes.END_TAKES + 1.0, TremorScenes.END_STRIKES + 0.0},
+        {"quake_idle", 1.0, 180.0}, {"quake_shown", 4.0, 40.0}, {"quake_ruin", 0.0, TremorScenes.PUNCH + 0.0},
         {"theft", TremorScenes.OFF + 1.0, 188.0}, {"quake_brace", 0.0, 150.0}, {"quake_sky_charge", 0.0, 150.0}, {"quake_sky_jab", 0.0, TremorClock.HITS + 0.0},
         {"quake_sky_blow", 0.0, TremorClock.HITS + 0.0}, {"quake_sky_down", 0.0, TremorClock.HITS + 0.0}, {"quake_sky_wind", 0.5, 70.0},
         {"quake_sky_rend", 0.0, TremorClock.RENDS + 0.0}, {"quake_sky_ruin", 0.0, TremorScenes.PUNCH + 0.0},
@@ -54,6 +54,7 @@ public final class TremorTests {
         gaze();
         aloft();
         scenes();
+        fallen();
         ground();
         eyes();
         drawn();
@@ -94,7 +95,7 @@ public final class TremorTests {
         }
         Check.that(wrong.length() == 0, "the bubble is on the fist alone:" + wrong);
         for (double k = 0.0; k <= 1.0; k += 0.1) {
-            Check.that(TremorClock.bubble(k) <= TremorClock.ROUND && TremorClock.waits(k) <= TremorClock.ROUND && TremorClock.sphere(60.0 * k) <= TremorClock.ROUND
+            Check.that(TremorClock.bubble(k) <= TremorClock.ROUND && TremorClock.waits(k) <= TremorClock.ROUND && TremorScenes.taken(194.0 * k) <= TremorClock.ROUND
                 && TremorScenes.pressed(42.0 * k) <= TremorClock.ROUND + 0.005, "the bubble never grows past the fist");
         }
         Check.that(TremorClock.OWNED <= TremorClock.ROUND && TremorClock.IDLE <= TremorClock.ROUND && TremorClock.ROUND <= 0.23, "nor anywhere else");
@@ -103,15 +104,17 @@ public final class TremorTests {
     /** How big it is there (client/yami/TremorFx.held). */
     private static double big(String name, double t) {
         name = TremorClock.grounded(name);
+        if (name.equals("quake_end")) {
+            return TremorScenes.taken(t);
+        }
         int lands = switch (name) {
             case "quake_jab", "quake_blow" -> TremorClock.HITS;
             case "quake_rend" -> TremorClock.RENDS;
-            case "quake_smite" -> TremorClock.SMITES;
             default -> 1000;
         };
         double into = switch (name) {
             case "quake_charge" -> t - TremorClock.CLENCHED;
-            case "quake_haul", "quake_wind", "quake_rise" -> t;
+            case "quake_haul", "quake_wind" -> t;
             case "quake_idle" -> 3.0 * t / TremorClock.IDLE_UP;
             default -> 3.0;
         };
@@ -198,9 +201,7 @@ public final class TremorTests {
         for (int i = 0; i < 10; i++) {
             double k = i / 10.0;
             Check.that(TremorClock.rend(k + 0.1) > TremorClock.rend(k) && TremorClock.tall(k + 0.1) > TremorClock.tall(k) && TremorClock.reach(k + 0.1) > TremorClock.reach(k), "held longer it goes farther");
-            Check.that(TremorClock.leap(TremorClock.LEAPS * (k + 0.1), 21.0) > TremorClock.leap(TremorClock.LEAPS * k, 21.0), "the leap only goes up");
         }
-        Check.near(TremorClock.leap(TremorClock.LEAPS, 21.0), 21.0, 1.0E-9, "and gets there");
     }
 
     /** Who strikes stands on the ground with the whole body in the blow; in the sky and in the scenes the clip has the head as well. */
@@ -215,14 +216,9 @@ public final class TremorTests {
             }
             Check.that(!Files.readString(CLIPS.resolve(clip + ".json")).contains("\"head\""), clip + ": the head left to look where it looks");
         }
-        for (String clip : new String[] {"yami_quake_rise", "yami_quake_smite", "yami_quake_borne", "yami_quake_ruin", "yami_robbed"}) {
+        for (String clip : new String[] {"yami_quake_end", "yami_quake_borne", "yami_quake_ruin", "yami_robbed"}) {
             Check.that(WalkLegs.keeps(clip) && !WalkLegs.yields(clip), clip + ": the legs are its own");
             Check.that(Files.readString(CLIPS.resolve(clip + ".json")).contains("\"head\""), clip + " has the head as well");
-        }
-        // nobody hangs in the sky like a post: bent, turned and leaning, one knee up
-        for (float t = 18.0F; t < 74.0F; t += 1.0F) {
-            float[][] pose = StylePoser.sample("yami_quake_rise", t);
-            Check.that(Math.abs(pose[StyleRig.BODY][4]) > 35.0F && pose[StyleRig.RIGHT_LEG][3] < -50.0F && pose[StyleRig.LEFT_LEG][3] > 10.0F, "aloft he is wound up at " + t);
         }
         // the idle goes round by itself, and what is in the hands with it
         String idle = Files.readString(CLIPS.resolve("yami_quake_idle.json")).replace(" ", "");
@@ -236,8 +232,6 @@ public final class TremorTests {
             Check.near(TremorClock.idle(t), at, 1.0E-9, "the idle's clock is its clip's at " + t);
             at = at + 1 > TremorClock.IDLES ? TremorClock.IDLE_UP : at + 1;
         }
-        float[][] struck = StylePoser.sample("yami_quake_smite", TremorClock.SMITES);
-        Check.that(Math.abs(struck[StyleRig.BODY][3]) > 25.0F && struck[StyleRig.LEFT_ARM][3] < -80.0F, "and the whole of him is thrown in behind the fist");
         float[][] rent = StylePoser.sample("yami_quake_rend", TremorClock.RENDS);
         double[] fist = StyleRig.limb(rent, StyleRig.LEFT_ARM, 0.0, TremorClock.FIST, 0.0);
         Check.that(fist[1] < 1.2 && fist[2] > 0.3, "the fist is down and ahead as the ground goes up: " + fist[1] + ", " + fist[2]);
@@ -290,6 +284,60 @@ public final class TremorTests {
             }
         }
         return least;
+    }
+
+    /** World's End: up, over, down and through, one way all along, never faster than a server lets somebody go, never hanging there as if they flew. */
+    static void fallen() throws Exception {
+        Check.that(TremorScenes.END_LEAPS < TremorScenes.END_TOP && TremorScenes.END_TOP < TremorScenes.END_TAKES && TremorScenes.END_TAKES < TremorScenes.END_CRACKS
+            && TremorScenes.END_CRACKS < TremorScenes.END_DROPS && TremorScenes.END_DROPS < TremorScenes.END_STRIKES && TremorScenes.END_STRIKES < TremorScenes.END_BREAKS
+            && TremorScenes.END_BREAKS + TremorScenes.END_FLIES < TremorScenes.END_LANDS && TremorScenes.END_LANDS < TremorScenes.END_STANDS
+            && TremorScenes.END_STANDS < TremorScenes.END_OVER, "off, up, the quake, the cracks, down, in, still, all of it, the ground, on their feet, over");
+        Check.near(StylePoser.length("yami_quake_end"), TremorScenes.END_OVER, 1.0, "the clip is as long as the scene");
+        double[][] ways = {{0.0, 64.0, 0.0}, {TremorScenes.END_FAR, 64.0, TremorScenes.END_DEEP}, {TremorScenes.END_FAR, 64.0, -TremorScenes.END_DEEP}, {0.0, TremorScenes.END_LEAST, 0.0}};
+        for (double[] w : ways) {
+            for (boolean lands : new boolean[] {true, false}) {
+                double[] at = new double[3];
+                double[] was = new double[3];
+                TremorScenes.fallen(0.0, w[0], w[1], w[2], lands, was);
+                Check.that(was[0] == 0.0 && was[1] == 0.0 && was[2] == 0.0, "from where they stand");
+                int floats = 0;
+                int most = 0;
+                for (int t = 1; t <= TremorScenes.END_LANDS; t++) {
+                    TremorScenes.fallen(t, w[0], w[1], w[2], lands, at);
+                    double step = Math.sqrt((at[0] - was[0]) * (at[0] - was[0]) + (at[1] - was[1]) * (at[1] - was[1]) + (at[2] - was[2]) * (at[2] - was[2]));
+                    Check.that(step < 9.0, "no step a server takes back at " + t + ": " + step);
+                    Check.that(t <= TremorScenes.END_TOP ? at[1] >= was[1] - 0.06 : at[1] <= was[1] + 0.06, "up, and then only down at " + t);
+                    floats = t > TremorScenes.END_LEAPS && at[1] - was[1] >= -0.03125 ? floats + 1 : 0;
+                    most = Math.max(most, floats);
+                    System.arraycopy(at, 0, was, 0, 3);
+                }
+                Check.that(most < 50, "never so long in one place that it is taken for flight: " + most);
+                Check.near(at[2], w[0], 1.0E-9, "over the place");
+                Check.near(at[1], lands ? w[2] : w[2] + TremorScenes.meets(w[1] - w[2]), 1.0E-9, "on it, or over it where there is nothing to stand on");
+            }
+        }
+        double cracked = 0.0;
+        for (double t = 0.0; t <= TremorScenes.END_OVER; t += 0.5) {
+            Check.that(TremorScenes.cracked(t) >= cracked && TremorScenes.endShake(t) >= 0.0 && TremorScenes.endShake(t) < 4.0, "the sky only cracks further at " + t);
+            cracked = TremorScenes.cracked(t);
+            double[] at = new double[3];
+            TremorScenes.fallen(t, 14.0, 64.0, 0.0, true, at);
+            double[] shot = new double[7];
+            TremorScenes.end(t, at, 14.0, 0.0, shot);
+            double off = Math.sqrt(Math.pow(shot[0] - at[0], 2) + Math.pow(shot[1] - at[1] - 0.9, 2) + Math.pow(shot[2] - at[2], 2));
+            Check.that(off > 1.1 && shot[6] > 40.0 && shot[6] < 80.0 && shot[1] > (t < TremorScenes.END_TOP || t > TremorScenes.END_DROPS ? 0.2 : 20.0), "the camera is off them, and over the ground at " + t + ": " + off);
+        }
+        Check.near(cracked, 1.0, 1.0E-9, "all of it");
+        // over in the air, head first as they fall and as the fist goes in; on one knee on the ground, and on their feet
+        Check.that(Math.abs(StylePoser.sample("yami_quake_end", 48.0F)[StyleRig.BODY][3]) < 60.0F && StylePoser.sample("yami_quake_end", 90.0F)[StyleRig.BODY][3] < -140.0F
+            && StylePoser.sample("yami_quake_end", TremorScenes.END_STRIKES)[StyleRig.BODY][3] < -140.0F, "slowly over, and head first");
+        for (float t = TremorScenes.END_LANDS + 6; t <= TremorScenes.END_OVER; t += 2.0F) {
+            float[][] pose = StylePoser.sample("yami_quake_end", t);
+            double low = Math.min(low(pose, StyleRig.RIGHT_LEG), low(pose, StyleRig.LEFT_LEG));
+            Check.that(low > -0.10 && low < 0.12, "on the ground at " + t + ": " + low);
+        }
+        String film = Files.readString(SRC.resolve("client/yami/TremorFilm.java"));
+        Check.that(film.contains("TremorScenes.fallen(t, run.far, run.high, run.deep, run.lands, at);"), "the film has them where the scene does");
     }
 
     static void scenes() throws Exception {
