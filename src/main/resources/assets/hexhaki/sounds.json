@@ -8352,11 +8352,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.call",
     "sounds": [
       {
-        "name": "minecraft:block.sculk_catalyst.bloom",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/call",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8364,11 +8361,16 @@
     "subtitle": "subtitles.hexhaki.piece.yami.breath",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.heartbeat",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/breath1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/breath2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/breath3",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8376,11 +8378,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.reach",
     "sounds": [
       {
-        "name": "minecraft:entity.phantom.swoop",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.55,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/reach",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8388,11 +8387,12 @@
     "subtitle": "subtitles.hexhaki.piece.yami.catch",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.attack_impact",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.1,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/catch1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/catch2",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8400,11 +8400,12 @@
     "subtitle": "subtitles.hexhaki.piece.yami.crush",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.attack_impact",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.65,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/crush1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/crush2",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8412,18 +8413,12 @@
     "subtitle": "subtitles.hexhaki.piece.yami.kick",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.sonic_boom",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.35,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/kick1",
+        "attenuation_distance": 24
       },
       {
-        "name": "minecraft:entity.warden.sonic_boom",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.25,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/kick2",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8431,11 +8426,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.vortex",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.sonic_charge",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/vortex",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8443,18 +8435,16 @@
     "subtitle": "subtitles.hexhaki.piece.yami.draw",
     "sounds": [
       {
-        "name": "minecraft:entity.phantom.swoop",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.4,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/draw1",
+        "attenuation_distance": 24
       },
       {
-        "name": "minecraft:entity.phantom.swoop",
-        "type": "event",
-        "volume": 0.8,
-        "pitch": 0.45,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/draw2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/draw3",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8462,11 +8452,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.shut",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.deactivate",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.55,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/shut",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8474,18 +8461,12 @@
     "subtitle": "subtitles.hexhaki.piece.yami.eat",
     "sounds": [
       {
-        "name": "minecraft:block.sculk.spread",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/eat1",
+        "attenuation_distance": 24
       },
       {
-        "name": "minecraft:block.sculk.charge",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/eat2",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8493,11 +8474,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.pit",
     "sounds": [
       {
-        "name": "minecraft:block.sculk_shrieker.shriek",
-        "type": "event",
-        "volume": 0.9,
-        "pitch": 0.5,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/pit",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8505,11 +8483,12 @@
     "subtitle": "subtitles.hexhaki.piece.yami.spread",
     "sounds": [
       {
-        "name": "minecraft:block.sculk.spread",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.45,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/spread1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/spread2",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8517,11 +8496,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.torrent",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.sonic_boom",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.75,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/torrent",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8529,18 +8505,12 @@
     "subtitle": "subtitles.hexhaki.piece.yami.mass",
     "sounds": [
       {
-        "name": "minecraft:entity.generic.explode",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/mass1",
+        "attenuation_distance": 24
       },
       {
-        "name": "minecraft:entity.generic.explode",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/mass2",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8548,11 +8518,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.sink",
     "sounds": [
       {
-        "name": "minecraft:block.respawn_anchor.deplete",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/sink",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8560,11 +8527,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.rise",
     "sounds": [
       {
-        "name": "minecraft:entity.wither.shoot",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/rise",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8572,18 +8536,12 @@
     "subtitle": "subtitles.hexhaki.piece.yami.gulp",
     "sounds": [
       {
-        "name": "minecraft:entity.generic.drink",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.45,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/gulp1",
+        "attenuation_distance": 24
       },
       {
-        "name": "minecraft:entity.generic.eat",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.45,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/gulp2",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8591,18 +8549,12 @@
     "subtitle": "subtitles.hexhaki.piece.yami.burst",
     "sounds": [
       {
-        "name": "minecraft:entity.generic.explode",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.75,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/burst1",
+        "attenuation_distance": 24
       },
       {
-        "name": "minecraft:entity.generic.explode",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.85,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/burst2",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8610,11 +8562,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.press",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.sonic_charge",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 1.1,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/press",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8622,11 +8571,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.throw",
     "sounds": [
       {
-        "name": "minecraft:entity.wither.shoot",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/throw",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8634,11 +8580,12 @@
     "subtitle": "subtitles.hexhaki.piece.yami.hang",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/hang1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/hang2",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8646,11 +8593,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.silence",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.deactivate",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/silence",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8658,18 +8602,12 @@
     "subtitle": "subtitles.hexhaki.piece.yami.nova",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.sonic_boom",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/nova1",
+        "attenuation_distance": 24
       },
       {
-        "name": "minecraft:entity.warden.sonic_boom",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.55,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/nova2",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8677,11 +8615,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.awaken",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.roar",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/awaken",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8689,11 +8624,8 @@
     "subtitle": "subtitles.hexhaki.piece.yami.eclipse",
     "sounds": [
       {
-        "name": "minecraft:entity.wither.spawn",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/eclipse",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8701,11 +8633,16 @@
     "subtitle": "subtitles.hexhaki.piece.yami.world",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.heartbeat",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/world1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/world2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/world3",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -8713,11 +8650,25 @@
     "subtitle": "subtitles.hexhaki.piece.yami.fist",
     "sounds": [
       {
-        "name": "minecraft:entity.lightning_bolt.thunder",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.5,
-        "attenuation_distance": 32
+        "name": "hexhaki:piece/yami/fist",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.pull": {
+    "subtitle": "subtitles.hexhaki.piece.yami.pull",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/pull1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/pull2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/pull3",
+        "attenuation_distance": 24
       }
     ]
   }

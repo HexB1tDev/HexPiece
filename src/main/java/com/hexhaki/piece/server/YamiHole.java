@@ -92,7 +92,7 @@ final class YamiHole {
     static void pit(ServerPlayer player, Vec3 at) {
         Pit pit = new Pit(player, at);
         YamiMoves.fx(player, YamiClock.PIT, YamiMoves.seed(), at, Vec3.f_82478_, pit.r, YamiClock.PIT_LIFE);
-        YamiMoves.sound(player, at, YamiSounds.PIT, 1.6F, 0.8F);
+        YamiMoves.sound(player, at, YamiSounds.PIT, 1.6F, 1.0F);
         ConquerorAura.exploded(player, pit.level, at.m_82520_(0.0, 0.4, 0.0), pit.r);
         UoMoves.live(pit);
     }
@@ -164,13 +164,13 @@ final class YamiHole {
             if (over) {
                 this.mire.end(now);
                 YamiMoves.feed(this.player, Math.min(8.0, this.torn * 0.12));
-                YamiMoves.sound(this.player, this.at, YamiSounds.SHUT, 1.2F, 0.9F);
+                YamiMoves.sound(this.player, this.at, YamiSounds.SHUT, 1.2F, 1.0F);
                 ConquerorAura.mixed(this.player, this.at.m_82520_(0.0, 0.6, 0.0), this.r * 0.7, 4, 0.8);
                 return true;
             }
             this.mire.tick(this.r, now);
-            if (age % 40 == 20) {
-                YamiMoves.sound(this.player, this.at, YamiSounds.SPREAD, 1.0F, 0.8F);
+            if (age % YamiSounds.CREEPS == YamiSounds.CREEPS / 2) {
+                YamiMoves.sound(this.player, this.at, YamiSounds.SPREAD, 1.0F, 1.0F);
             }
             return false;
         }
@@ -199,7 +199,7 @@ final class YamiHole {
         s.spread = new Spread(player, s, ground != null ? ground : player.m_20182_());
         YamiMoves.animate(player, "yami_spread");
         YamiMoves.fx(player, YamiClock.SPREAD, s.spread.seed, s.spread.at, Vec3.f_82478_, s.spread.widest, YamiClock.SPREAD_GROWS);
-        YamiMoves.sound(player, s.spread.at, YamiSounds.PIT, 2.2F, 0.6F);
+        YamiMoves.sound(player, s.spread.at, YamiSounds.PIT, 2.2F, 0.88F);
         UoMoves.live(s.spread);
     }
 
@@ -285,15 +285,15 @@ final class YamiHole {
                 this.shuts = now;
                 this.mire.end(now);
                 YamiMoves.fx(this.player, YamiClock.SPREAD_OFF, this.seed, this.at, Vec3.f_82478_, r, YamiClock.SPREAD_SHUTS);
-                YamiMoves.sound(this.player, this.at, YamiSounds.SHUT, 2.0F, 0.6F);
+                YamiMoves.sound(this.player, this.at, YamiSounds.SHUT, 2.0F, 0.85F);
                 ConquerorAura.mixed(this.player, this.at.m_82520_(0.0, 1.0, 0.0), Math.min(6.0, r * 0.6), 6, 0.8);
             }
             if (this.shuts >= 0) {
                 return now - this.shuts >= YamiClock.SPREAD_SHUTS;
             }
             this.mire.tick(r, now);
-            if (age % (this.lies < 0 ? 14 : 40) == 0) {
-                YamiMoves.sound(this.player, this.at, YamiSounds.SPREAD, this.lies < 0 ? 1.8F : 1.2F, 0.8F);
+            if (age % YamiSounds.CREEPS == YamiSounds.CREEPS / 2) {
+                YamiMoves.sound(this.player, this.at, YamiSounds.SPREAD, this.lies < 0 ? 1.8F : 1.2F, 1.0F);
             }
             if (age % (this.lies < 0 ? 20 : 40) == 10) {
                 ConquerorAura.mixed(this.player, this.at.m_82520_(0.0, 0.8, 0.0), r * 0.8, 6, 0.8);

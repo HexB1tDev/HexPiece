@@ -234,7 +234,7 @@ public final class YamiMoves {
         }
         if (seen) {
             fx(player, YamiClock.BURST, seed(), at, way, radius, 0);
-            sound(player, at, YamiSounds.BURST, (float) Math.min(3.0, 0.8 + radius * 0.25), (float) Math.max(0.5, 1.2 - radius * 0.07));
+            sound(player, at, YamiSounds.BURST, (float) Math.min(3.0, 0.8 + radius * 0.25), (float) Math.max(0.8, 1.15 - radius * 0.04));
         }
     }
 
@@ -290,7 +290,7 @@ public final class YamiMoves {
             if (move == YamiKit.VORTEX) {
                 s.had.clear();
                 animate(player, "yami_reach");
-                sound(player, palm(player), YamiSounds.CALL, 0.9F, 1.0F);
+                sound(player, palm(player), YamiSounds.CALL, 0.9F, 1.08F);
             } else if (move == YamiKit.SINK) {
                 sink(player, s, now);
             }
@@ -403,7 +403,7 @@ public final class YamiMoves {
         s.caughtSince = -1;
         animate(player, "yami_vortex");
         fx(player, YamiClock.VORTEX, YamiClock.OPEN);
-        sound(player, mouth(player), YamiSounds.VORTEX, 1.6F, 0.9F);
+        sound(player, mouth(player), YamiSounds.VORTEX, 1.6F, 1.0F);
         ConquerorAura.mixed(player, mouth(player), 2.4, 6, -1.0);
     }
 
@@ -429,7 +429,7 @@ public final class YamiMoves {
         Vec3 mouth = mouth(player);
         double heap = YamiClock.heap(radius, damage);
         fx(player, YamiClock.GULP, 0, from, mouth, heap, 0);
-        sound(player, mouth, YamiSounds.GULP, (float) (1.0 + 0.4 * heap), (float) (1.25 - 0.2 * heap));
+        sound(player, mouth, YamiSounds.GULP, (float) (1.0 + 0.4 * heap), (float) (1.2 - 0.12 * heap));
         ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), mouth, 1.5 + heap);
         if (by instanceof LivingEntity body && body.m_9236_() == player.m_9236_() && FruitUtil.foe(player, body)
             && middle(body).m_82554_(mouth) <= wide(player, YamiClock.DRAWS)) {
@@ -474,8 +474,8 @@ public final class YamiMoves {
                 body.f_19789_ = 0.0F;
             }
         }
-        if (age % 12 == 6) {
-            sound(player, mouth, YamiSounds.DRAW, 1.2F, 0.8F + 0.1F * (age / 12 % 3));
+        if (age % YamiSounds.DRAWS == YamiSounds.DRAWS / 2) {
+            sound(player, mouth, YamiSounds.DRAW, 1.2F, 0.97F + 0.03F * (age / YamiSounds.DRAWS % 3));
             ShipStrikes.ahead(player, 8.0, YamiClock.WIDE, might(player, 6.0));
         }
         long caught = s.caughtSince < 0 ? -1 : now - s.caughtSince;
@@ -504,7 +504,7 @@ public final class YamiMoves {
             in = new ArrayList<>(in.subList(0, YamiClock.MOST_HELD));
         }
         fx(player, YamiClock.VORTEX_OFF, 0, mouth, player.m_20154_(), in.isEmpty() ? 0.0 : 1.0, 0);
-        sound(player, mouth, YamiSounds.SHUT, 1.5F, 0.9F);
+        sound(player, mouth, YamiSounds.SHUT, 1.5F, 1.0F);
         ConquerorAura.exploded(player, (ServerLevel) player.m_9236_(), mouth, 2.2);
         cool(player, YamiKit.VORTEX);
         if (in.isEmpty()) {
@@ -565,7 +565,7 @@ public final class YamiMoves {
             this.caught = now;
             this.until = now + (this.s.key != NONE ? YamiClock.GRIP_HELD : YamiClock.GRIP);
             animate(this.player, "yami_grip");
-            sound(this.player, palm(this.player), YamiSounds.CATCH, 1.3F, 0.9F);
+            sound(this.player, palm(this.player), YamiSounds.CATCH, 1.3F, 1.0F);
             ConquerorAura.mixed(this.player, palm(this.player), 1.8, 5, -1.0, true);
             for (int i = 0; i < this.bodies.size(); i++) {
                 LivingEntity body = this.bodies.get(i);
@@ -609,7 +609,7 @@ public final class YamiMoves {
             if (this.near && this.kicking < 0 && (now >= this.until || this.going && now - this.caught >= YamiClock.GRIP_LEAST)) {
                 this.kicking = now;
                 animate(this.player, "yami_kick");
-                sound(this.player, palm(this.player), YamiSounds.REACH, 0.8F, 1.4F);
+                sound(this.player, palm(this.player), YamiSounds.REACH, 0.8F, 1.2F);
             }
             if (this.kicking >= 0 && now - this.kicking >= YamiClock.KICKS) {
                 this.kick();
@@ -719,7 +719,7 @@ public final class YamiMoves {
             this.s.busyUntil = now(this.player) + 7;
             animate(this.player, "yami_punch");
             burst(this.player, at, look, 3.3, PUNCH_DAMAGE, 2.5, true);
-            sound(this.player, at, YamiSounds.CRUSH, 1.5F, 0.8F);
+            sound(this.player, at, YamiSounds.CRUSH, 1.5F, 1.0F);
             Impact.quake(this.level, at, 18.0, 0.7F, 9);
         }
 
@@ -756,7 +756,7 @@ public final class YamiMoves {
             Vec3 chest = middle(first);
             this.let();
             this.s.busyUntil = now(this.player) + 8;
-            sound(this.player, chest, YamiSounds.KICK, 1.7F, 0.9F);
+            sound(this.player, chest, YamiSounds.KICK, 1.7F, 1.0F);
             Impact.quake(this.level, chest, 20.0, 0.9F, 10);
             ConquerorAura.exploded(this.player, this.level, chest, 2.4);
             strike(this.player, first, KICK_DAMAGE, null, true);
@@ -861,7 +861,7 @@ public final class YamiMoves {
         cool(player, YamiKit.SINK);
         s.busyUntil = now(player) + 5;
         animate(player, "yami_rise");
-        sound(player, player.m_20182_(), YamiSounds.RISE, 1.3F, 0.9F);
+        sound(player, player.m_20182_(), YamiSounds.RISE, 1.3F, 1.0F);
         burst(player, player.m_20182_().m_82520_(0.0, 0.6, 0.0), new Vec3(0.0, 1.0, 0.0), wide(player, YamiClock.RISE_SIZE), RISE_DAMAGE, 1.3, false);
     }
 
@@ -882,7 +882,7 @@ public final class YamiMoves {
         s.hoard.spend(true);
         animate(player, "yami_awaken");
         fx(player, YamiClock.AWAKE, YamiClock.AWAKE_FOR);
-        sound(player, player.m_20182_(), YamiSounds.AWAKEN, 3.0F, 0.8F);
+        sound(player, player.m_20182_(), YamiSounds.AWAKEN, 3.0F, 1.0F);
         MoveRests.start(player, YamiKit.AWAKEN, ASKED);
         MoveRests.brief(player, YamiKit.AWAKEN, 60);
         FruitServer.sync(player);

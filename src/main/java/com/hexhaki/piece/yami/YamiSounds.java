@@ -11,10 +11,17 @@
 package com.hexhaki.piece.yami;
 
 /**
- * The Yami Yami no Mi's sound events ({@code hexhaki:piece.yami.*}): Minecraft's own sounds of the deep dark, of portals and of the void,
- * each at a pitch and a loudness of its own (tools/vanilla_sounds.py, YAMI). Pure: names only (PieceSounds registers them).
+ * The Yami Yami no Mi's sound events ({@code hexhaki:piece.yami.*}): a storm of tar and wind, pulled inward, HexPiece's own (tools/fruit_sounds.py
+ * mixes them out of input/sounds/yami). Those called a loop are cut to run into themselves when they are played again every {@link #DRAWS},
+ * {@link #CREEPS}, {@link #HANGS}, {@link #WORLDS} and {@link #BREATHES} ticks. Pure: names only (PieceSounds registers them).
  */
 public final class YamiSounds {
+    public static final int DRAWS = 12;
+    public static final int CREEPS = 40;
+    public static final int HANGS = 16;
+    public static final int WORLDS = 22;
+    public static final int BREATHES = 14;
+
     private YamiSounds() {
     }
 
@@ -36,6 +43,8 @@ public final class YamiSounds {
     /** The ground opened; spreading (a loop). */
     public static final String PIT = "piece.yami.pit";
     public static final String SPREAD = "piece.yami.spread";
+    /** Somebody in it pulling at it. */
+    public static final String PULL = "piece.yami.pull";
     /** The Hoard let go; a mass of it landing. */
     public static final String TORRENT = "piece.yami.torrent";
     public static final String MASS = "piece.yami.mass";
@@ -58,9 +67,13 @@ public final class YamiSounds {
     public static final String WORLD = "piece.yami.world";
     public static final String FIST = "piece.yami.fist";
 
-    /** Every event, and the clips of its own that it plays (none: every one is Minecraft's). */
+    /** Every event and its clips (assets/hexhaki/sounds/piece/yami/{clip}.ogg). */
     public static final String[][] EVENTS = {
-        {CALL}, {BREATH}, {REACH}, {CATCH}, {CRUSH}, {KICK}, {VORTEX}, {DRAW}, {SHUT}, {EAT}, {PIT}, {SPREAD}, {TORRENT}, {MASS}, {SINK}, {RISE}, {GULP},
-        {BURST}, {PRESS}, {THROW}, {HANG}, {SILENCE}, {NOVA}, {AWAKEN}, {ECLIPSE}, {WORLD}, {FIST},
+        {CALL, "call"}, {BREATH, "breath1", "breath2", "breath3"}, {REACH, "reach"}, {CATCH, "catch1", "catch2"}, {CRUSH, "crush1", "crush2"},
+        {KICK, "kick1", "kick2"}, {VORTEX, "vortex"}, {DRAW, "draw1", "draw2", "draw3"}, {SHUT, "shut"}, {EAT, "eat1", "eat2"},
+        {GULP, "gulp1", "gulp2"}, {PIT, "pit"}, {SPREAD, "spread1", "spread2"}, {PULL, "pull1", "pull2", "pull3"}, {TORRENT, "torrent"},
+        {MASS, "mass1", "mass2"}, {SINK, "sink"}, {RISE, "rise"}, {BURST, "burst1", "burst2"}, {PRESS, "press"}, {THROW, "throw"},
+        {HANG, "hang1", "hang2"}, {SILENCE, "silence"}, {NOVA, "nova1", "nova2"}, {AWAKEN, "awaken"}, {ECLIPSE, "eclipse"},
+        {WORLD, "world1", "world2", "world3"}, {FIST, "fist"},
     };
 }

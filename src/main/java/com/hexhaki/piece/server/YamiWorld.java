@@ -37,7 +37,7 @@ final class YamiWorld {
         s.world = new World(player, s, ground != null ? ground : player.m_20182_());
         YamiMoves.animate(player, "yami_world");
         YamiMoves.fx(player, YamiClock.WORLD, s.world.seed, s.world.at, Vec3.f_82478_, YamiClock.WORLD_SIZE, YamiClock.WORLD_LIFT);
-        YamiMoves.sound(player, s.world.at, YamiSounds.ECLIPSE, 4.0F, 0.7F);
+        YamiMoves.sound(player, s.world.at, YamiSounds.ECLIPSE, 4.0F, 1.0F);
         ConquerorAura.exploded(player, level, player.m_20182_().m_82520_(0.0, 1.0, 0.0), 5.0);
         Impact.quake(level, s.world.at, 40.0, 0.6F, 18);
         UoMoves.live(s.world);
@@ -102,12 +102,12 @@ final class YamiWorld {
                 this.fist = now;
                 YamiMoves.animate(this.player, "yami_fist");
                 YamiMoves.fx(this.player, YamiClock.FIST, this.seed, this.at, Vec3.f_82478_, 0.0, YamiClock.WORLD_FIST);
-                YamiMoves.sound(this.player, this.at, YamiSounds.SILENCE, 3.0F, 0.5F);
+                YamiMoves.sound(this.player, this.at, YamiSounds.SILENCE, 3.0F, 1.0F);
             }
             this.lift(now, age);
             YamiMoves.feed(this.player, YamiSeal.swallow(this.player, this.sun, YamiClock.SUN_SIZE + 1.5, YamiClock.WORLD_SIZE));
-            if (this.fist < 0 && age % 22 == 4) {
-                YamiMoves.sound(this.player, this.at, YamiSounds.WORLD, 3.0F, 0.6F);
+            if (this.fist < 0 && age % YamiSounds.WORLDS == 4) {
+                YamiMoves.sound(this.player, this.at, YamiSounds.WORLD, 3.0F, 1.0F);
                 ConquerorAura.mixed(this.player, this.sun, YamiClock.SUN_SIZE * 1.3, 7, -1.0);
             }
             if (this.fist >= 0 && now - this.fist >= YamiClock.WORLD_FIST) {
@@ -154,8 +154,8 @@ final class YamiWorld {
             }
             YamiMoves.burst(this.player, this.sun, new Vec3(0.0, -1.0, 0.0), 12.0, BLAST_DAMAGE, 1.6, false);
             YamiMoves.fx(this.player, YamiClock.NOVA, this.seed, this.sun, Vec3.f_82478_, 13.0, 1);
-            YamiMoves.sound(this.player, this.sun, YamiSounds.FIST, 5.0F, 0.6F);
-            YamiMoves.sound(this.player, this.sun, YamiSounds.NOVA, 4.0F, 0.6F);
+            YamiMoves.sound(this.player, this.sun, YamiSounds.FIST, 5.0F, 1.0F);
+            YamiMoves.sound(this.player, this.sun, YamiSounds.NOVA, 4.0F, 0.88F);
             if (YamiHole.terrain(this.level)) {
                 Craters.open(this.level, this.player, this.at, 8.0);
             }

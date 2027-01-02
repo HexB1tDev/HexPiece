@@ -809,6 +809,93 @@ FRUITS = {
     }, {
         "piece.conqueror.gust": ({"gust1": 1.0, "gust2": 1.0, "gust3": 1.0}, 0.9, 40),
     }),
+    # the Yami Yami no Mi: a storm of tar and wind, pulled inward; its lowest end eased everywhere, so that it is heard and not only felt.
+    # Every event fades over 24 blocks times its loudness: to nearly nothing where the game stops sending it (16 times)
+    "yami": ({
+        # the dark called into the hand, and beating there (cut to run into itself every 0.7 s)
+        "call": (MOVE, 0, 0.5, [layer("call_b_1", 0.1, 1.7), layer("call_1", 0.5, 1.9, -5.0, low=-8.0)]),
+        "breath1": (SMALL, 0, 0.35, [layer("breath_b_1", 0.2, 1.3, fin=0.3), layer("breath_1", 0.2, 1.3, -4.0, fin=0.3, low=-9.0)]),
+        "breath2": (SMALL, 0, 0.35, [layer("breath_b_1", 1.5, 2.6, fin=0.3), layer("breath_1", 1.6, 2.7, -4.0, fin=0.3, low=-9.0)]),
+        "breath3": (SMALL, 0, 0.35, [layer("breath_b_1", 2.7, 3.8, fin=0.3), layer("breath_1", 2.6, 3.7, -4.0, fin=0.3, low=-9.0)]),
+        # an arm of it shot out; closed on a neck; somebody crushed; the kick that sends them off
+        "reach": (MOVE, 0, 0.25, [layer("reach_1", 0.0, 0.7, low=-4.0), layer("rise_1", 0.18, 0.62, -7.0, speed=1.2, below=7000.0)]),
+        "catch1": (MOVE, 0, 0.2, [layer("catch_2", 0.04, 0.5), layer("crush_2", 0.0, 0.5, -5.0, low=-6.0)]),
+        "catch2": (MOVE, 0, 0.2, [layer("catch_1", 0.02, 0.45), layer("crush_1", 0.05, 0.55, -5.0, low=-8.0, speed=1.1)]),
+        "crush1": (BLAST, 0, 0.3, [layer("crush_1", 0.05, 0.75, low=-9.0), layer("catch_2", 0.12, 0.45, -2.0)]),
+        "crush2": (BLAST, 0, 0.3, [layer("kick_2", 0.2, 0.8, low=-12.0, speed=0.9), layer("crush_2", 0.0, 0.6, -2.0, low=-15.0), layer("catch_1", 0.02, 0.4, -6.0)]),
+        "kick1": (BLAST, 0, 0.5, [layer("kick_2", 0.18, 1.1, low=-11.0), layer("crush_2", 0.0, 0.5, -5.0, low=-12.0), layer("fist_b_1", 0.86, 1.6, -4.0, below=9000.0)]),
+        "kick2": (BLAST, 0, 0.5, [layer("kick_1", 0.5, 1.2, low=-5.0), layer("catch_1", 0.1, 0.4, -3.0), layer("burst_1", 0.15, 1.3, -5.0, low=-8.0)]),
+        # the vortex opened; drawing (cut to run into itself every 0.6 s); shut; something small swallowed, and something great
+        "vortex": (BLAST, 0, 0.9, [layer("vortex_1", 0.05, 2.0, low=-6.0), layer("draw_1", 0.0, 2.0, -7.0, fin=0.3, low=-5.0)]),
+        "draw1": (MOVE, 0, 0.35, [layer("draw_1", 0.1, 1.1, fin=0.3, low=-7.0), layer("vortex_1", 0.55, 1.5, -5.0, fin=0.3, low=-9.0)]),
+        "draw2": (MOVE, 0, 0.35, [layer("draw_1", 1.4, 2.4, fin=0.3, low=-7.0), layer("vortex_1", 0.65, 1.6, -6.0, fin=0.3, low=-9.0)]),
+        "draw3": (MOVE, 0, 0.35, [layer("draw_1", 2.8, 3.8, fin=0.3, low=-7.0), layer("vortex_1", 0.5, 1.45, -6.0, fin=0.3, low=-9.0, speed=0.95)]),
+        "shut": (BLAST, 0, 0.3, [layer("shut_b_1", 0.1, 0.75, below=8000.0), layer("crush_2", 0.0, 0.6, -2.0, 0.27, low=-7.0)]),
+        "eat1": (SMALL, 0, 0.1, [layer("eat_b_1", 0.0, 0.45), layer("reach_1", 0.05, 0.5, -9.0, low=-6.0)]),
+        "eat2": (SMALL, 0, 0.1, [layer("eat_b_2", 0.0, 0.4, low=-3.0), layer("reach_1", 0.05, 0.5, -9.0, low=-6.0, speed=1.1)]),
+        "gulp1": (BLAST, 0, 0.5, [layer("gulp_1", 0.0, 1.5, low=-7.0), layer("eat_b_1", 0.0, 0.5, -2.0, 0.55, speed=0.7)]),
+        "gulp2": (BLAST, 0, 0.5, [layer("gulp_2", 0.0, 1.5, low=-7.0), layer("eat_b_2", 0.0, 0.42, -1.0, 0.6, speed=0.75)]),
+        # the ground gone to tar; creeping (cut to run into itself every 2 s); somebody pulling at it
+        "pit": (MOVE, 0, 0.7, [layer("pit_1", 0.3, 2.2, low=-13.0), layer("vortex_1", 0.03, 1.2, -3.0, low=-10.0, below=5000.0), layer("spread_1", 0.1, 2.0, -5.0, low=-5.0)]),
+        "spread1": (SMALL, 0, 0.6, [layer("spread_1", 0.0, 2.6, fin=0.5, low=-15.0), layer("pit_1", 0.3, 2.2, -5.0, fin=0.5, fout=0.5, low=-15.0)]),
+        "spread2": (SMALL, 0, 0.6, [layer("spread_1", 0.3, 2.6, fin=0.5, low=-15.0, speed=0.88), layer("pit_1", 0.2, 2.2, -5.0, fin=0.5, fout=0.5, low=-15.0, speed=0.9)]),
+        "pull1": (SMALL, 0, 0.1, [layer("pull_1", 0.0, 0.4, speed=0.8), layer("eat_b_2", 0.05, 0.35, -6.0)]),
+        "pull2": (SMALL, 0, 0.1, [layer("pull_1", 0.0, 0.4, speed=0.95), layer("sink_b_1", 0.05, 0.3, -8.0, low=-6.0, speed=1.2)]),
+        "pull3": (SMALL, 0, 0.1, [layer("pull_1", 0.0, 0.4, speed=0.7), layer("eat_b_1", 0.15, 0.4, -7.0, speed=1.15)]),
+        # the Hoard let go; a mass of it landing
+        "torrent": (BLAST, 0, 0.7, [layer("torrent_b_1", 0.03, 2.1, low=-9.0), layer("vortex_1", 0.08, 1.3, -3.0, low=-9.0), layer("nova_1", 0.0, 1.4, -6.0, low=-6.0)]),
+        "mass1": (BLAST, 0, 0.7, [layer("nova_2", 0.0, 1.3, low=-6.0), layer("mass_1", 0.05, 1.9, -4.0, low=-14.0)]),
+        "mass2": (BLAST, 0, 0.7, [layer("burst_1", 0.15, 1.5, low=-9.0), layer("mass_2", 0.15, 2.0, -4.0, low=-15.0)]),
+        # down into it, and up again; a dark blow
+        "sink": (MOVE, 0, 0.3, [layer("sink_b_1", 0.0, 0.8, low=-6.0), layer("sink_1", 0.0, 0.9, -6.0, low=-5.0)]),
+        "rise": (MOVE, 0, 0.3, [layer("rise_1", 0.16, 1.0), layer("sink_b_1", 0.04, 0.4, -7.0, 0.12, low=-6.0, speed=1.4)]),
+        "burst1": (BLAST, 0, 0.6, [layer("burst_1", 0.1, 1.5, low=-7.0), layer("gulp_2", 0.0, 0.6, -5.0, low=-8.0)]),
+        "burst2": (BLAST, 0, 0.6, [layer("burst_2", 0.0, 1.3, low=-14.0), layer("nova_2", 0.05, 0.9, -2.0, low=-8.0, speed=1.15)]),
+        # the ball pressed; thrown; hanging (cut to run into itself every 0.8 s); all sound gone; blown
+        "press": (MOVE, 0, 0.06, [layer("press_1", 0.98, 1.74, fin=0.25, low=-9.0), layer("call_b_1", 0.05, 0.8, -3.0)]),
+        "throw": (MOVE, 0, 0.3, [layer("throw_1", 0.08, 0.9, low=-8.0), layer("reach_1", 0.03, 0.6, -2.0, low=-5.0, speed=0.9)]),
+        "hang1": (MOVE, 0, 0.4, [layer("hang_1", 0.2, 1.45, fin=0.35), layer("draw_1", 0.2, 1.45, -6.0, fin=0.35, low=-8.0)]),
+        "hang2": (MOVE, 0, 0.4, [layer("hang_1", 2.3, 3.55, fin=0.35), layer("draw_1", 2.3, 3.55, -6.0, fin=0.35, low=-8.0)]),
+        "silence": (MOVE, 0, 0.05, [layer("silence_1", 0.05, 0.65, fin=0.3, below=9000.0)]),  # all sound drawn in, and cut off as the blast comes
+        "nova1": (BLAST, 0, 1.4, [layer("nova_1", 0.0, 3.4, low=-6.0), layer("fist_b_1", 0.86, 2.6, -4.0), layer("fist_1", 0.0, 2.6, -6.0, low=-10.0)]),
+        "nova2": (BLAST, 0, 1.4, [layer("nova_2", 0.0, 3.4, low=-6.0), layer("mass_2", 0.15, 2.1, -3.0, low=-10.0), layer("gulp_2", 0.0, 1.2, -6.0, low=-8.0)]),
+        # the dark awake; the sun gone out; the Black World (cut to run into itself every 1.1 s); the fist closed on it
+        "awaken": (BLAST, 0, 0.8, [layer("awaken_b_1", 0.05, 2.9), layer("awaken_1", 0.5, 3.2, -6.0, low=-8.0)]),
+        "eclipse": (BLAST, 0, 1.6, [layer("eclipse_1", 0.02, 5.0, low=-4.0), layer("world_b_1", 0.0, 4.9, -6.0, fin=0.5, fout=1.6)]),
+        "world1": (MOVE, 0, 0.5, [layer("world_b_1", 0.1, 1.75, fin=0.5), layer("breath_1", 0.1, 1.75, -7.0, fin=0.5, low=-10.0)]),
+        "world2": (MOVE, 0, 0.5, [layer("world_b_1", 1.7, 3.35, fin=0.5), layer("breath_1", 1.2, 2.85, -7.0, fin=0.5, low=-10.0)]),
+        "world3": (MOVE, 0, 0.5, [layer("world_b_1", 3.2, 4.85, fin=0.5), layer("breath_1", 2.2, 3.85, -7.0, fin=0.5, low=-10.0)]),
+        "fist": (BLAST, 0, 1.3, [layer("fist_b_1", 0.86, 3.0), layer("fist_1", 0.0, 2.8, -4.0, low=-10.0), layer("nova_1", 0.0, 1.6, -5.0, low=-7.0)]),
+    }, {
+        "piece.yami.call": ({"call": 1.0}, 1.0, 24),
+        "piece.yami.breath": ({"breath1": 1.0, "breath2": 1.0, "breath3": 1.0}, 1.0, 24),
+        "piece.yami.reach": ({"reach": 1.0}, 1.0, 24),
+        "piece.yami.catch": ({"catch1": 1.0, "catch2": 1.0}, 1.0, 24),
+        "piece.yami.crush": ({"crush1": 1.0, "crush2": 1.0}, 1.0, 24),
+        "piece.yami.kick": ({"kick1": 1.0, "kick2": 1.0}, 1.0, 24),
+        "piece.yami.vortex": ({"vortex": 1.0}, 1.0, 24),
+        "piece.yami.draw": ({"draw1": 1.0, "draw2": 1.0, "draw3": 1.0}, 1.0, 24),
+        "piece.yami.shut": ({"shut": 1.0}, 1.0, 24),
+        "piece.yami.eat": ({"eat1": 1.0, "eat2": 1.0}, 1.0, 24),
+        "piece.yami.gulp": ({"gulp1": 1.0, "gulp2": 1.0}, 1.0, 24),
+        "piece.yami.pit": ({"pit": 1.0}, 1.0, 24),
+        "piece.yami.spread": ({"spread1": 1.0, "spread2": 1.0}, 1.0, 24),
+        "piece.yami.pull": ({"pull1": 1.0, "pull2": 1.0, "pull3": 1.0}, 1.0, 24),
+        "piece.yami.torrent": ({"torrent": 1.0}, 1.0, 24),
+        "piece.yami.mass": ({"mass1": 1.0, "mass2": 1.0}, 1.0, 24),
+        "piece.yami.sink": ({"sink": 1.0}, 1.0, 24),
+        "piece.yami.rise": ({"rise": 1.0}, 1.0, 24),
+        "piece.yami.burst": ({"burst1": 1.0, "burst2": 1.0}, 1.0, 24),
+        "piece.yami.press": ({"press": 1.0}, 1.0, 24),
+        "piece.yami.throw": ({"throw": 1.0}, 1.0, 24),
+        "piece.yami.hang": ({"hang1": 1.0, "hang2": 1.0}, 1.0, 24),
+        "piece.yami.silence": ({"silence": 1.0}, 1.0, 24),
+        "piece.yami.nova": ({"nova1": 1.0, "nova2": 1.0}, 1.0, 24),
+        "piece.yami.awaken": ({"awaken": 1.0}, 1.0, 24),
+        "piece.yami.eclipse": ({"eclipse": 1.0}, 1.0, 24),
+        "piece.yami.world": ({"world1": 1.0, "world2": 1.0, "world3": 1.0}, 1.0, 24),
+        "piece.yami.fist": ({"fist": 1.0}, 1.0, 24),
+    }),
 }
 
 

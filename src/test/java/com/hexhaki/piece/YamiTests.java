@@ -194,10 +194,39 @@ public final class YamiTests {
         for (String[] event : YamiSounds.EVENTS) {
             int at = json.indexOf("\"" + event[0] + "\": {");
             Check.that(at >= 0, event[0] + " in sounds.json");
-            Check.that(json.substring(at, json.indexOf("\n  }", at)).contains("\"minecraft:"), event[0] + " is a sound of the game's own");
+            String entry = json.substring(at, json.indexOf("\n  }", at));
+            Check.that(event.length > 1 && !entry.contains("\"minecraft:") && entry.contains("\"attenuation_distance\": 24"), event[0] + " plays clips of its own, and fades");
             Check.that(lang.contains("\"subtitles.hexhaki." + event[0] + "\""), event[0] + "'s subtitle");
         }
         Check.that(Files.readString(SRC.resolve("PieceSounds.java")).contains("com.hexhaki.piece.yami.YamiSounds.EVENTS"), "its sounds registered");
+        StringBuilder played = new StringBuilder();
+        for (String server : new String[] {"YamiMoves", "YamiHole", "YamiBall", "YamiFall", "YamiWorld", "YamiMire", "YamiSeal"}) {
+            played.append(Files.readString(SRC.resolve("server/" + server + ".java")));
+        }
+        for (String[] event : YamiSounds.EVENTS) {
+            Check.that(played.indexOf("YamiSounds." + event[0].substring("piece.yami.".length()).toUpperCase(java.util.Locale.ROOT) + ",") >= 0, event[0] + " is played");
+        }
+        // the clips that run into themselves: each longer than the ticks between two of them, with its ends faded
+        Object[][] runs = {{"draw", YamiSounds.DRAWS}, {"spread", YamiSounds.CREEPS}, {"hang", YamiSounds.HANGS}, {"world", YamiSounds.WORLDS}, {"breath", YamiSounds.BREATHES}};
+        for (Object[] run : runs) {
+            for (int i = 1; Files.exists(RES.resolve("sounds/piece/yami/" + run[0] + i + ".ogg")); i++) {
+                double length = seconds(RES.resolve("sounds/piece/yami/" + run[0] + i + ".ogg"));
+                Check.that(length > (int) run[1] / 20.0 + 0.25 && length < (int) run[1] / 20.0 + 0.9, "" + run[0] + i + " runs into the next: " + length + " s");
+            }
+        }
+        Check.that(seconds(RES.resolve("sounds/piece/yami/silence.ogg")) < (YamiClock.SILENT + 2) / 20.0, "the silence is over when the blast comes");
+        Check.that(seconds(RES.resolve("sounds/piece/yami/press.ogg")) < (YamiClock.CRUSH + 2) / 20.0, "the ball's strain ends as it is thrown");
+    }
+
+    /** How long an Ogg Vorbis file plays at 44.1 kHz: the samples its last page ends at. */
+    static double seconds(Path ogg) throws Exception {
+        byte[] data = Files.readAllBytes(ogg);
+        for (int at = data.length - 14; at >= 0; at--) {
+            if (data[at] == 'O' && data[at + 1] == 'g' && data[at + 2] == 'g' && data[at + 3] == 'S') {
+                return java.nio.ByteBuffer.wrap(data, at + 6, 8).order(java.nio.ByteOrder.LITTLE_ENDIAN).getLong() / 44100.0;
+            }
+        }
+        return 0.0;
     }
 
     /** The one picture: the size the drawing counts on, and not a colour in it: black, and the grey that shows its shape. */

@@ -44,7 +44,7 @@ final class YamiBall {
         YamiMoves.cool(player, YamiKit.SINGULARITY);
         YamiMoves.animate(player, "yami_ball");
         YamiMoves.fx(player, YamiClock.BALL, YamiClock.CRUSH);
-        YamiMoves.sound(player, YamiMoves.palm(player), YamiSounds.PRESS, 1.5F, 0.8F);
+        YamiMoves.sound(player, YamiMoves.palm(player), YamiSounds.PRESS, 1.5F, 1.0F);
         s.ball = new Ball(player, s, inside);
         UoMoves.live(s.ball);
     }
@@ -137,7 +137,7 @@ final class YamiBall {
                     this.phase = SILENT;
                     this.since = now;
                     YamiMoves.fx(this.player, YamiClock.SILENCE, this.seed, this.at, Vec3.f_82478_, 0.0, YamiClock.SILENT);
-                    YamiMoves.sound(this.player, this.at, YamiSounds.SILENCE, 2.0F, 0.6F);
+                    YamiMoves.sound(this.player, this.at, YamiSounds.SILENCE, 2.0F, 1.0F);
                 }
             } else {
                 for (LivingEntity body : PikaMoves.foes(this.player, this.at, 7.0)) {
@@ -172,7 +172,7 @@ final class YamiBall {
             Vec3 look = this.player.m_20154_();
             this.step = look.m_82490_(YamiClock.SPHERE_SPEED);
             YamiMoves.fx(this.player, YamiClock.SPHERE, this.seed, this.at, this.step, YamiClock.SPHERE_SIZE, (int) Math.ceil(YamiClock.SPHERE_RANGE / YamiClock.SPHERE_SPEED));
-            YamiMoves.sound(this.player, this.at, YamiSounds.THROW, 1.5F, 0.8F);
+            YamiMoves.sound(this.player, this.at, YamiSounds.THROW, 1.5F, 1.0F);
             ConquerorAura.mixed(this.player, this.at, 1.8, 6, -1.0, true);
         }
 
@@ -199,7 +199,7 @@ final class YamiBall {
                 this.since = now;
                 this.supports = YamiHole.terrain(this.level) ? YamiHole.hangings(this.level, this.at, 9.0) : null;
                 YamiMoves.fx(this.player, YamiClock.HANG, this.seed, this.at, Vec3.f_82478_, YamiMoves.wide(this.player, YamiClock.HANG_PULLS), YamiClock.HANGS);
-                YamiMoves.sound(this.player, this.at, YamiSounds.HANG, 2.2F, 0.7F);
+                YamiMoves.sound(this.player, this.at, YamiSounds.HANG, 2.2F, 0.95F);
                 ConquerorAura.exploded(this.player, this.level, this.at, 3.0);
             }
         }
@@ -231,8 +231,8 @@ final class YamiBall {
                 body.f_19789_ = 0.0F;
             }
             YamiMoves.feed(this.player, YamiSeal.swallow(this.player, this.at, 3.0, 10.0));
-            if (age % 16 == 8) {
-                YamiMoves.sound(this.player, this.at, YamiSounds.HANG, 2.0F, 0.7F + 0.004F * age);
+            if (age % YamiSounds.HANGS == 0 && age + YamiSounds.HANGS <= YamiClock.HANGS) { // none of it left when all sound goes
+                YamiMoves.sound(this.player, this.at, YamiSounds.HANG, 2.0F, 0.95F + 0.004F * age);
                 ConquerorAura.mixed(this.player, this.at, 3.0, 5, -1.0);
             }
             if (this.supports != null && age > 6) {
@@ -272,7 +272,7 @@ final class YamiBall {
             this.s.ball = null;
             double r = YamiMoves.wide(this.player, YamiClock.NOVA_SIZE);
             YamiMoves.fx(this.player, YamiClock.NOVA, this.seed, this.at, Vec3.f_82478_, r, 0);
-            YamiMoves.sound(this.player, this.at, YamiSounds.NOVA, 4.0F, 0.7F);
+            YamiMoves.sound(this.player, this.at, YamiSounds.NOVA, 4.0F, 1.0F);
             for (LivingEntity body : this.inside) {
                 Pins.unpin(body);
                 YamiMoves.strike(this.player, body, INSIDE_DAMAGE, null, true);

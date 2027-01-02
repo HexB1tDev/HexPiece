@@ -68,7 +68,7 @@ final class YamiFall {
         double damage = (TORRENT_DAMAGE + TORRENT_MORE * power) * (held ? 1.25 : 1.0);
         YamiMoves.fx(player, YamiClock.TORRENT, seed, from, step, r, flight);
         debris(player, s.hoard.throwOut(3 + (int) Math.round(11.0 * power)), from.m_82549_(look), step, r * 0.45, flight);
-        YamiMoves.sound(player, from, YamiSounds.TORRENT, (float) (1.4 + 1.4 * power), (float) (1.1 - 0.35 * power));
+        YamiMoves.sound(player, from, YamiSounds.TORRENT, (float) (1.4 + 1.4 * power), (float) (1.1 - 0.18 * power));
         ConquerorAura.mixed(player, from.m_82549_(look.m_82490_(1.0)), 1.6 + r * 0.4, 7, -1.0);
         Impact.quake(level, from, 14.0 + 12.0 * power, (float) (0.35 + 0.4 * power), 9);
         UoMoves.live(new UoMoves.Live() {
@@ -131,14 +131,14 @@ final class YamiFall {
         s.callSince = now;
         YamiMoves.animate(player, "yami_call");
         YamiMoves.fx(player, YamiClock.CALL, 0, player.m_20182_(), Vec3.f_82478_, s.hoard.held(), YamiClock.CALL_MOST);
-        YamiMoves.sound(player, player.m_146892_(), YamiSounds.CALL, 1.6F, 0.7F);
+        YamiMoves.sound(player, player.m_146892_(), YamiSounds.CALL, 1.6F, 0.92F);
     }
 
     static void calling(ServerPlayer player, YamiMoves.State s, long now) {
         long age = now - s.callSince;
-        if (age % 14 == 7) {
+        if (age % YamiSounds.BREATHES == YamiSounds.BREATHES / 2) {
             ConquerorAura.mixed(player, player.m_146892_().m_82520_(0.0, 2.6, 0.0), 2.0, 5, -1.0);
-            YamiMoves.sound(player, player.m_146892_(), YamiSounds.BREATH, 1.2F, 0.8F);
+            YamiMoves.sound(player, player.m_146892_(), YamiSounds.BREATH, 1.2F, 1.0F);
         }
         if (age >= YamiClock.CALL_MOST) {
             s.key = YamiMoves.NONE;
@@ -191,7 +191,7 @@ final class YamiFall {
                 return;
             }
             YamiMoves.burst(player, lands.m_82520_(0.0, 0.5, 0.0), new Vec3(0.0, 1.0, 0.0), r, MASS_DAMAGE + MASS_MORE * power, 1.2, false);
-            YamiMoves.sound(player, lands, YamiSounds.MASS, (float) (1.3 + 0.8 * power), 0.8F + 0.06F * (number % 5));
+            YamiMoves.sound(player, lands, YamiSounds.MASS, (float) (1.3 + 0.8 * power), 0.9F + 0.05F * (number % 5));
             if (number % 2 == 0) {
                 Impact.quake(level, lands, 18.0, (float) (0.3 + 0.35 * power), 6);
             }

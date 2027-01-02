@@ -1623,6 +1623,7 @@ public final class SwordTests {
         fruitSounds("magu", com.hexhaki.piece.magu.MaguSounds.EVENTS, 7);
         // the Mera Mera no Mi's own (tools/fruit_sounds.py; what it shares with others is Minecraft's)
         fruitSounds("mera", com.hexhaki.piece.mera.MeraSounds.EVENTS, 15);
+        fruitSounds("yami", com.hexhaki.piece.yami.YamiSounds.EVENTS, 46);
         fruitSounds("noro", com.hexhaki.piece.noro.NoroSounds.EVENTS, 18);
         // the vaults' own (tools/fruit_sounds.py; those shared with others of the mod: VaultTests)
         fruitSounds("vault", java.util.Arrays.stream(com.hexhaki.piece.vault.VaultSounds.EVENTS).filter(e -> !e[1].contains("/")).toArray(String[][]::new), 21);

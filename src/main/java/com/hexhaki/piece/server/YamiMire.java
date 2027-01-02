@@ -59,6 +59,7 @@ public final class YamiMire {
         long under = -1;
         long free = -1;
         long seen;
+        long heard;
 
         /** Whether a hole may take it anew: its rest is up, or the hole that had it is no more (its eater gone from the world). */
         boolean over(long now) {
@@ -135,6 +136,10 @@ public final class YamiMire {
         s.breath -= pulls;
         s.pulls = 0;
         s.fought |= pulls > 0;
+        if (pulls > 0 && now - s.heard >= 4) {
+            s.heard = now;
+            YamiMoves.sound(this.player, body.m_20182_(), YamiSounds.PULL, 0.9F, (float) (1.15 - 0.3 * s.depth));
+        }
         double was = s.depth;
         s.depth = Mire.step(was, s.pace, pulls);
         if (s.depth <= 0.0 && was > 0.0 && s.fought) {
@@ -165,7 +170,7 @@ public final class YamiMire {
         JikiMoves.push(body, away.m_82490_(0.42).m_82520_(0.0, 0.42, 0.0));
         body.m_21195_(MobEffects.f_19597_);
         YamiMoves.fx(this.player, YamiClock.BURST, YamiMoves.seed(), body.m_20182_().m_82520_(0.0, 0.3, 0.0), new Vec3(0.0, 1.0, 0.0), 1.0, 0);
-        YamiMoves.sound(this.player, body.m_20182_(), YamiSounds.RISE, 1.0F, 1.3F);
+        YamiMoves.sound(this.player, body.m_20182_(), YamiSounds.RISE, 1.0F, 1.1F);
     }
 
     /** All the way under: it has them. */
@@ -176,7 +181,7 @@ public final class YamiMire {
         if (body instanceof ServerPlayer sunk) {
             PieceNetwork.sendTo(sunk, new S2CLock(Mire.UNDER));
         }
-        YamiMoves.sound(this.player, body.m_20182_(), YamiSounds.GULP, 1.6F, 0.6F);
+        YamiMoves.sound(this.player, body.m_20182_(), YamiSounds.GULP, 1.6F, 0.85F);
     }
 
     /** Those who are under, and those who have left. */
@@ -210,7 +215,7 @@ public final class YamiMire {
         Vec3 from = body.m_20182_().m_82520_(0.0, 0.4, 0.0);
         YamiMoves.feed(this.player, Hoard.BODY);
         YamiMoves.fx(this.player, YamiClock.BURST, YamiMoves.seed(), from, new Vec3(0.0, 1.0, 0.0), 2.2, 0);
-        YamiMoves.sound(this.player, from, YamiSounds.BURST, 1.5F, 0.8F);
+        YamiMoves.sound(this.player, from, YamiSounds.BURST, 1.5F, 1.0F);
         ConquerorAura.exploded(this.player, this.level, from, 2.2);
         Impact.quake(this.level, from, 14.0, 0.5F, 8);
         YamiMoves.strike(this.player, body, SUNK_DAMAGE, null, true);
