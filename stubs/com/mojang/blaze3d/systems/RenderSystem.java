@@ -23,5 +23,7 @@ public final class RenderSystem {
     public static void setShader(java.util.function.Supplier<net.minecraft.client.renderer.ShaderInstance> shader) { throw new UnsupportedOperationException(); }
     public static com.mojang.blaze3d.vertex.PoseStack getModelViewStack() { throw new UnsupportedOperationException(); }
     public static void applyModelViewMatrix() { throw new UnsupportedOperationException(); }
+    /** 2.5.9 */ public static float getShaderFogStart() { throw new UnsupportedOperationException(); }
+    /** 2.5.9 */ public static void setShaderFogStart(float start) { throw new UnsupportedOperationException(); }
     public static void disableScissor() { throw new UnsupportedOperationException(); }
 }

@@ -57,6 +57,7 @@ public final class BossGuard {
     public static boolean immovable(Entity body) {
         return com.hexhaki.piece.server.NikaAwakening.on(body) // the Nika fruit's eater as it awakens
             || com.hexhaki.piece.server.Rage.grieving(body) // a player held by the death of one of their own
+            || com.hexhaki.piece.server.TremorGuard.on(body) // whoever is in a scene of the stolen tremor
             || body instanceof com.hexhaki.piece.npc.LegendBoss || body instanceof com.hexhaki.piece.npc.Warlord || body instanceof com.hexhaki.piece.npc.Guardian
             || body instanceof com.hexhaki.piece.npc.SeaBeast
             || body instanceof com.hexhaki.piece.npc.SeaBeastPart

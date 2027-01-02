@@ -23,15 +23,15 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tremor_anims  # noqa: E402
 from gura_anims import ARMS, REST, tremble  # noqa: E402
 from gura_anims import write_parts as write_arms  # noqa: E402
 from pika_anims import write_parts  # noqa: E402
 from style_anims import WRITTEN, arm, java_poses, leg, mirror, p  # noqa: E402
+from tremor_anims import HELD  # noqa: E402
 
 # the palm thrust out at them, the other arm low behind for balance
 PALM = p(rightArm=arm(-90, 2, 3, 0), leftArm=arm(20, 0, -18, -30), body={"yaw": 24, "bend": 1})
-# somebody held up off the ground by the neck, at the arm's length
-HELD = p(rightArm=arm(-121, 4, 0, 0), leftArm=arm(10, 0, -9, -14), body={"yaw": 16, "bend": -2})
 LIMBS = ARMS + ("rightLeg", "leftLeg")
 # the tick the kick lands on (yami/YamiClock.KICKS)
 KICKS = 6
@@ -213,6 +213,7 @@ def main():
     sink()
     ball()
     awaken()
+    tremor_anims.main(write)
     names = sorted(n for n in WRITTEN if n.startswith("yami_"))
     java_poses(names, "YamiPoses", "tools/yami_anims.py", "the Yami fruit's animations' keyframes, for the darkness in the hands")
     print(f"wrote {len(names)} Yami animations and their poses")

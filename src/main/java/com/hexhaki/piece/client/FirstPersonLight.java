@@ -277,6 +277,13 @@ public final class FirstPersonLight {
         return new Vec3(out[0], out[1], out[2]);
     }
 
+    /** A point of an arm of {@code player}, {@code dx} px across it and {@code along} it, off {@code cam}, as {@code pose} (client/npc/StylePoser) has it. */
+    public static double[] point(Player player, float[][] pose, int part, double dx, double along, Vec3 cam, float partial) {
+        double[] out = new double[3];
+        place(player, false, partial, cam, StyleRig.limb(pose, part, dx, along, 0.0), out);
+        return out;
+    }
+
     // ------------------------------------------------------------------------------------------------------ first person
 
     @SubscribeEvent

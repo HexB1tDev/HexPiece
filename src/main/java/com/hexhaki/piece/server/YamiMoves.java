@@ -93,6 +93,10 @@ public final class YamiMoves {
         YamiBall.Ball ball;
         long awakeUntil = -1;
         YamiWorld.World world;
+        /** A move of the darkness and the stolen tremor together under way. */
+        TremorMoves.Act act;
+        /** The way down after World's End. */
+        TremorMoves.Borne borne;
         /** A blow of this fruit's own being dealt: it is not mistaken for one of the eater's hands. */
         int striking;
     }
@@ -177,7 +181,7 @@ public final class YamiMoves {
 
     static boolean busy(State s, long now) {
         return s.key != NONE || s.grip != null || s.vortexSince >= 0 || s.spread != null || s.callSince >= 0 || s.underSince >= 0
-            || s.ball != null && s.ball.inHands() || s.world != null || now < s.busyUntil;
+            || s.ball != null && s.ball.inHands() || s.world != null || s.act != null || now < s.busyUntil;
     }
 
     // ------------------------------------------------------------------------------------------------------ where things are
@@ -259,6 +263,14 @@ public final class YamiMoves {
         }
         State s = state(player);
         long now = now(player);
+        FruitMove both = TremorMoves.instead(move);
+        if (both != null && Tremor.has(player)) {
+            TremorMoves.press(player, s, both, ability, now);
+            return;
+        }
+        if (s.act != null) {
+            return;
+        }
         if (s.grip != null && (s.key == NONE || YamiKit.pressed(s.key) == YamiKit.VORTEX && move != YamiKit.VORTEX) && s.grip.follow(move, now)) {
             return;
         }
@@ -299,6 +311,9 @@ public final class YamiMoves {
 
     static void release(ServerPlayer player, int ability) {
         State s = STATES.get(player.m_20148_());
+        if (s != null) {
+            TremorMoves.release(s, ability);
+        }
         if (s == null || s.key != ability || ability == NONE) {
             return;
         }
@@ -337,6 +352,18 @@ public final class YamiMoves {
                     warp(player, s);
                 }
             }
+        }
+    }
+
+    /** The use button, which is the stolen tremor's: down ({@code down}) or up. */
+    static void use(ServerPlayer player, boolean down) {
+        if (!down) {
+            State s = STATES.get(player.m_20148_());
+            if (s != null) {
+                TremorMoves.release(s, TremorMoves.USE);
+            }
+        } else if (Tremor.has(player) && !player.m_20159_() && !com.hexhaki.piece.FruitSea.taken(player)) {
+            TremorMoves.press(player, state(player), YamiKit.BLACK_QUAKE, TremorMoves.USE, now(player));
         }
     }
 
@@ -520,6 +547,14 @@ public final class YamiMoves {
         take(player, s, in, true);
     }
 
+    /** Where the feet of {@code body} are as it hangs by the neck from {@code player}'s right hand, {@code high} over the ground they stand on. */
+    static Vec3 hangs(ServerPlayer player, LivingEntity body, double high) {
+        Vec3 ahead = flat(player);
+        Vec3 at = player.m_20182_().m_82549_(ahead.m_82490_(YamiClock.ARM + Math.max(0.0, body.m_20205_() - 0.6) * 0.5))
+            .m_82549_(MeraMoves.side(ahead).m_82490_(YamiClock.SIDE)); // before the shoulder of the arm that holds them
+        return new Vec3(at.f_82479_, player.m_20186_() + Math.max(0.0, high - YamiClock.NECK * body.m_20206_()), at.f_82481_);
+    }
+
     /**
      * Whoever the darkness has in its grip: on their way in, then the first of them lifted off the ground by the neck and hanging from the
      * hand, the rest close round, all of them out of their senses. Let go of (the key let go, pressed again, or the time up), they are
@@ -640,19 +675,14 @@ public final class YamiMoves {
         /** Where the feet of the {@code i}th are: the first hangs by the neck from the hand, the rest close round and behind. */
         private Vec3 place(int i, long now) {
             LivingEntity body = this.bodies.get(i);
-            Vec3 ahead = flat(this.player);
-            double high = this.kicking >= 0 ? YamiClock.lowered(now - this.kicking) : YamiClock.neck(this.near ? now - this.caught : 0.0);
-            double feet = this.player.m_20186_() + Math.max(0.0, high - YamiClock.NECK * body.m_20206_());
-            double out = YamiClock.ARM + Math.max(0.0, body.m_20205_() - 0.6) * 0.5;
-            Vec3 at = this.player.m_20182_().m_82549_(ahead.m_82490_(out));
             if (i == 0) {
-                at = at.m_82549_(MeraMoves.side(ahead).m_82490_(YamiClock.SIDE)); // before the shoulder of the arm that holds them
-            } else {
-                int pair = (i + 1) / 2;
-                at = at.m_82549_(MeraMoves.side(ahead).m_82490_((i % 2 == 0 ? -1.05 : 1.05) * pair)).m_82549_(ahead.m_82490_(0.7 * pair));
-                feet = this.player.m_20186_() + 0.35;
+                return hangs(this.player, body, this.kicking >= 0 ? YamiClock.lowered(now - this.kicking) : YamiClock.neck(this.near ? now - this.caught : 0.0));
             }
-            return new Vec3(at.f_82479_, feet, at.f_82481_);
+            Vec3 ahead = flat(this.player);
+            int pair = (i + 1) / 2;
+            double out = YamiClock.ARM + Math.max(0.0, body.m_20205_() - 0.6) * 0.5;
+            Vec3 at = this.player.m_20182_().m_82549_(ahead.m_82490_(out)).m_82549_(MeraMoves.side(ahead).m_82490_((i % 2 == 0 ? -1.05 : 1.05) * pair)).m_82549_(ahead.m_82490_(0.7 * pair));
+            return new Vec3(at.f_82479_, this.player.m_20186_() + 0.35, at.f_82481_);
         }
 
         /** The next key, with them in the grip; true when it meant something to it. */
@@ -921,6 +951,7 @@ public final class YamiMoves {
         if (s.vortexSince >= 0) {
             draw(player, s, now);
         }
+        TremorMoves.tick(s, now);
         if (s.callSince >= 0) {
             YamiFall.calling(player, s, now);
         }
@@ -934,9 +965,16 @@ public final class YamiMoves {
             }
         }
         if (Math.abs(s.hoard.held() - s.told) >= 2.5 || now % 40 == Math.floorMod(player.m_19879_(), 40)) {
-            s.told = s.hoard.held();
-            fx(player, YamiClock.MOOD, 0, player.m_20182_(), Vec3.f_82478_, s.told, s.awakeUntil < 0 ? 0 : (int) Math.max(0, s.awakeUntil - now));
+            mood(player);
         }
+    }
+
+    /** What everybody near is told of {@code player} now and then: what the Hoard holds, whether the dark is awake, whether the tremor is theirs. */
+    static void mood(ServerPlayer player) {
+        State s = state(player);
+        long now = now(player);
+        s.told = s.hoard.held();
+        fx(player, YamiClock.MOOD, Tremor.has(player) ? 1 : 0, player.m_20182_(), Vec3.f_82478_, s.told, s.awakeUntil < 0 ? 0 : (int) Math.max(0, s.awakeUntil - now));
     }
 
     /** Whatever is under way ends where it is (the sea, powers off, a stun, another's darkness); the Hoard and the awakening stay. */
@@ -947,6 +985,11 @@ public final class YamiMoves {
         }
         s.key = NONE;
         s.holding = false;
+        if (s.act != null) {
+            TremorMoves.Act act = s.act;
+            s.act = null;
+            act.drop();
+        }
         if (s.grip != null) {
             s.grip.loose();
         }

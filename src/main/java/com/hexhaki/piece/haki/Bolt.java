@@ -66,7 +66,14 @@ public final class Bolt {
         this(points, widths, color, kind, delay, duration, crawl, seed, dance, 1.0);
     }
 
+    /** The least it is ever drawn, as a share of a storm's least (1): a spark on something as small as a fist is as fine as that. */
+    public final double least;
+
     public Bolt(double[] points, float[] widths, int color, int kind, float delay, int duration, float crawl, long seed, double dance, double halo) {
+        this(points, widths, color, kind, delay, duration, crawl, seed, dance, halo, 1.0);
+    }
+
+    public Bolt(double[] points, float[] widths, int color, int kind, float delay, int duration, float crawl, long seed, double dance, double halo, double least) {
         if (points.length < 6 || points.length % 3 != 0 || widths.length != points.length / 3) {
             throw new IllegalArgumentException("a bolt needs two points or more and a width for each");
         }
@@ -80,6 +87,7 @@ public final class Bolt {
         this.seed = seed;
         this.dance = dance;
         this.halo = halo;
+        this.least = least;
     }
 
     public int count() {
@@ -94,7 +102,7 @@ public final class Bolt {
     /** The same stroke at {@code pace} times its time: it strikes later, races out slower and burns longer. */
     public Bolt paced(double pace) {
         return new Bolt(this.points, this.widths, this.color, this.kind, (float) (this.delay * pace), (int) Math.round(this.duration * pace),
-            (float) (this.crawl * pace), this.seed, this.dance, this.halo);
+            (float) (this.crawl * pace), this.seed, this.dance, this.halo, this.least);
     }
 
     /** The kind the original meant by a colour: faint is an aura, near-black is the body, pale is a hot heart, the rest is a core. */
@@ -126,7 +134,7 @@ public final class Bolt {
             default -> alpha | (rgb & 0xFFFFFF);
         };
         return tinted == this.color ? this
-            : new Bolt(this.points, this.widths, tinted, this.kind, this.delay, this.duration, this.crawl, this.seed, this.dance, this.halo);
+            : new Bolt(this.points, this.widths, tinted, this.kind, this.delay, this.duration, this.crawl, this.seed, this.dance, this.halo, this.least);
     }
 
     /**
@@ -209,7 +217,7 @@ public final class Bolt {
     /** This stroke as another kind (2.2.5: the storm's {@link #EDGE} strokes). */
     public Bolt withKind(int kind) {
         return kind == this.kind ? this : new Bolt(this.points, this.widths, this.color, kind, this.delay, this.duration, this.crawl, this.seed,
-            this.dance, this.halo);
+            this.dance, this.halo, this.least);
     }
 
     /**
@@ -228,7 +236,7 @@ public final class Bolt {
             }
         }
         narrowed[n - 1] = 0.0F;
-        return new Bolt(this.points, narrowed, this.color, this.kind, this.delay, this.duration, this.crawl, this.seed, this.dance, this.halo);
+        return new Bolt(this.points, narrowed, this.color, this.kind, this.delay, this.duration, this.crawl, this.seed, this.dance, this.halo, this.least);
     }
 
     /**

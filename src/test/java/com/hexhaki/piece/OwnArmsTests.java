@@ -31,14 +31,17 @@ public final class OwnArmsTests {
     private static final Path CLIPS = Path.of("src/main/resources/assets/hexhaki/player_animation");
     /** Taken up from another clip, or held until another is played: not from rest, or not to it. */
     private static final TreeSet<String> TAKEN = new TreeSet<>(List.of("magu_release", "magu_release_l", "magu_meigo", "magu_sky_end", "magu_rise", "supa_release", "supa_drill_end",
-        "supa_break_end", "supa_daisy_cut", "supa_daisy_back"));
+        "supa_break_end", "supa_daisy_cut", "supa_daisy_back", "yami_quake_jab", "yami_quake_blow", "yami_quake_rend", "yami_quake_smite",
+        "yami_quake_brace", "yami_quake_sky_jab", "yami_quake_sky_blow", "yami_quake_sky_down", "yami_quake_sky_rend"));
+    /** Seen from outside alone: one's own hand stays the game's. */
+    private static final List<String> OUTSIDE = List.of("yami_quake_ruin", "yami_quake_shown", "yami_quake_idle", "yami_quake_borne", "yami_quake_land", "yami_quake_sky_ruin");
 
     public static void main(String[] args) throws Exception {
         List<String> clips = new ArrayList<>();
         try (var files = Files.list(CLIPS)) {
-            files.map(f -> f.getFileName().toString().replace(".json", "")).filter(n -> n.startsWith("supa_") || n.startsWith("magu_")).sorted().forEach(clips::add);
+            files.map(f -> f.getFileName().toString().replace(".json", "")).filter(n -> n.startsWith("supa_") || n.startsWith("magu_") || n.startsWith("yami_quake_") && !OUTSIDE.contains(n)).sorted().forEach(clips::add);
         }
-        Check.that(clips.size() >= 35, "the clips of both fruits (" + clips.size() + ")");
+        Check.that(clips.size() >= 35, "the clips of the fruits (" + clips.size() + ")");
         for (String clip : clips) {
             Check.that(OwnArms.track(clip) != null, clip + ": both arms move with it in the first person");
             whole(clip, length(clip));
@@ -46,6 +49,13 @@ public final class OwnArmsTests {
         blows();
         cuts();
         drawn();
+        for (String clip : OUTSIDE) {
+            Check.that(OwnArms.track(clip) == null, clip + ": the game's own hand in the first person");
+        }
+        for (String clip : new String[] {"yami_quake_charge", "yami_quake_wind", "yami_quake_rise", "yami_quake_brace", "yami_quake_sky_charge", "yami_quake_sky_wind"}) { // one hand in the view: the one with the quake
+            OwnArms.Seen seen = OwnArms.at(clip, 20.0, null);
+            Check.that(seen.right().p()[1] < -0.9 && seen.leftSeen(), clip + " shows the left fist alone");
+        }
         Check.that(OwnArms.track("pika_laser") == null && OwnArms.track(null) == null, "no other clip takes the hand");
         Check.done("OwnArmsTests");
     }
@@ -110,7 +120,8 @@ public final class OwnArmsTests {
 
     /** Every fist lands on the crosshair as its clip strikes. */
     private static void blows() {
-        Object[][] blows = {{"magu_punch", 3.0, true}, {"magu_punch_l", 3.0, false}, {"magu_release", 3.0, true}, {"magu_release_l", 3.0, false}, {"magu_meigo", 1.5, true}};
+        Object[][] blows = {{"magu_punch", 3.0, true}, {"magu_punch_l", 3.0, false}, {"magu_release", 3.0, true}, {"magu_release_l", 3.0, false}, {"magu_meigo", 1.5, true}, {"yami_quake_jab", 3.0, false},
+            {"yami_quake_blow", 3.0, false}, {"yami_quake_smite", 4.0, false}, {"yami_quake_sky_jab", 3.0, false}, {"yami_quake_sky_blow", 3.0, false}, {"yami_quake_sky_down", 3.0, false}};
         for (Object[] blow : blows) {
             OwnArms.Seen seen = OwnArms.at((String) blow[0], (double) blow[1], null);
             double[] p = ((boolean) blow[2] ? seen.right() : seen.left()).p();

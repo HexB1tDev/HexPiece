@@ -149,8 +149,7 @@ public final class VoidShots extends MoveScene {
         };
         double[] wrist = LightArt.firstPersonFingertip(-0.05);
         double[] elbow = LightArt.firstPersonFingertip(-0.4);
-        com.hexhaki.piece.yami.DarkArt.glove(hand, elbow[0], elbow[1], elbow[2], wrist[0], wrist[1], wrist[2], turn[0], turn[4], turn[8], 0.142, up,
-            !clip.equals("yami_grip") && (!clip.equals("yami_kick") || tick >= YamiClock.KICKS), tick, SEED + 77);
+        com.hexhaki.piece.yami.DarkArt.glove(hand, elbow[0], elbow[1], elbow[2], wrist[0], wrist[1], wrist[2], turn[0], turn[4], turn[8], 0.142, up, false, tick, SEED + 77);
         ink.done();
     }
 

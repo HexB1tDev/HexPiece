@@ -128,6 +128,7 @@ public final class ClipLayers {
             case "haki_knockdown_twitch" -> Keeper.DOWN;
             case "wifi_haki" -> Keeper.REACH;
             case "soru_ride" -> Keeper.CLOUD;
+            case "yami_quake_idle" -> Keeper.ASKED; // (client/yami/TremorIdle, every tick)
             default -> null;
         };
     }

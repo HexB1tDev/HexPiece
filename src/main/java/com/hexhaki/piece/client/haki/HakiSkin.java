@@ -309,7 +309,7 @@ public final class HakiSkin {
      * readback that is not a real skin: {@link SkinCheck#real}: at world start, or through the owner's OpenGL ES layer, it can come back
      * empty, and an empty copy drew the player invisible).
      */
-    static NativeImage read(AbstractTexture source) {
+    public static NativeImage read(AbstractTexture source) {
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         try {
             GlStateManager._bindTexture(source.m_117963_());

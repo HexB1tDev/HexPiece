@@ -20,7 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
  * The Yami Yami no Mi, a Mythical Logia (PiecePatch.uoFruit adds it to the original's fruits as YAMI): the Dark-Dark Fruit, the darkness that
  * draws everything in, keeps it ({@link com.hexhaki.piece.yami.Hoard}) and throws it back, and puts out every other Devil Fruit it holds
  * ({@link YamiSeal}). Every key tapped is one thing and held another; whoever Z catches changes what the next key does. The attack and use
- * buttons stay the game's own. The moves are {@link YamiMoves}, {@link YamiHole}, {@link YamiFall}, {@link YamiBall} and {@link YamiWorld}.
+ * buttons stay the game's own, until the tremor is stolen ({@link Tremor}, {@link TremorMoves}). The moves are {@link YamiMoves}, {@link YamiHole}, {@link YamiFall}, {@link YamiBall} and {@link YamiWorld}.
  */
 public final class YamiKit extends FruitKit {
     public static final FruitMove VORTEX = new FruitMove("Black Vortex", "[Z] hold", 0, "yami_vortex",
@@ -45,6 +45,21 @@ public final class YamiKit extends FruitKit {
             "Everything swallowed is kept: bodies, blows, shots and houses. Liberation spends it; a full one wakes the dark."),
         new FruitMove("Body of Darkness", "passive", 0, null,
             "A Logia nothing passes through: the darkness draws blows in too, and every one of them lands and hurts a fifth more."));
+    /** What the darkness does with the tremor in it ({@link Tremor}): the use button, and in place of Liberation, Singularity and The Dark Awakens. */
+    public static final FruitMove BLACK_QUAKE = new FruitMove("Black Quake", "[RMB] hold", 0, "yami_quake",
+        "Tap: a left that cracks the air. Hold: the quake grows in the fist; let go, the air bursts ahead. Held for seven seconds, the whole"
+            + " air breaks.");
+    public static final FruitMove VOID_BREAKER = new FruitMove("Void Breaker", "[C] hold", 0, "yami_breaker",
+        "The right hand drags in whoever is aimed at and takes them by the throat. Hold: the quake grows in the left. Let go: it goes through"
+            + " them, and they fly through whatever is behind them. Whoever Z holds is taken straight into it.");
+    public static final FruitMove EARTHRENDER = new FruitMove("Earthrender", "[N] hold", 0, "yami_rend",
+        "The left drawn back behind the head and thrown down past the hip: the air cracks from the fist, and the ground ahead goes up in"
+            + " splinters under everyone on it. Hold: farther, higher, harder.");
+    public static final FruitMove WORLDS_END = new FruitMove("World's End", "[M] hold", 0, "yami_end",
+        "With a full Hoard: up into the sky, the quake growing on the fist, while nobody beneath keeps their feet. Let go: the fist breaks the"
+            + " sky, and it lands on the place aimed at.");
+    /** The eater's moves with the tremor. */
+    public static final List<FruitMove> BOTH = List.of(BLACK_QUAKE, VORTEX, HOLE, VOID_BREAKER, SINK, EARTHRENDER, WORLDS_END, MOVES.get(6), MOVES.get(7));
     /** How much harder every blow lands on the eater. */
     public static final float DRAWN_IN = 1.2F;
 
@@ -74,13 +89,15 @@ public final class YamiKit extends FruitKit {
         return MOVES;
     }
 
-    /** {@code kind}: 0 a key down, 1 up; the buttons are the game's own. */
+    /** {@code kind}: 0 a key down, 1 up; 3 the use button down, 4 up (the stolen tremor's, else the game's own). */
     @Override
     public void action(ServerPlayer player, int kind, int ability, int flags) {
         if (kind == 0) {
             YamiMoves.press(player, ability);
         } else if (kind == 1) {
             YamiMoves.release(player, ability);
+        } else if (kind == 3 || kind == 4) {
+            YamiMoves.use(player, kind == 3);
         }
     }
 

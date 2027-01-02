@@ -66,6 +66,28 @@ hotbar. The fuller the Hoard, the harder it comes back out.
   them.
 - **Its weakness:** the darkness draws blows in as well. Nothing passes through its eater, and every blow hurts a fifth more.
 
+### The stolen tremor
+
+Whoever eats the Yami Yami no Mi and **kills a player who ate the Gura Gura no Mi** takes the tremor as well. The dead player does not fall: the thief throws a black
+cloth over them and goes under it, it shakes, and when it comes off the thief stands with the darkness in one hand and the quake in the other. Then the robbed one dies,
+without their fruit. Both of them see the scene, and so does everyone near by; nobody can touch either of them until it is over.
+
+From then on the eater controls both. `Z`, `X` and `V` stay the darkness's; the quake takes the right mouse button, `C`, `N` and `M`:
+
+| Key | Tap | Hold |
+| --- | --- | --- |
+| Right click **Black Quake** | A left that cracks the air | The quake grows in the fist; let go, and the air bursts ahead. Held for seven seconds, the whole air breaks |
+| `C` **Void Breaker** | The right hand drags in whoever is aimed at and takes them by the throat; the left goes through them | The quake grows in the left first, and the blow sends them through whatever is behind them |
+| `N` **Earthrender** | A fist thrown down past the hip: the ground ahead goes up in splinters under everyone on it | Farther, higher, harder |
+| `M` **World's End** | With a full Hoard: up into the sky, and the fist breaks it over the place aimed at | Stay up there, the quake growing, while nobody beneath keeps their feet |
+
+- **In the air** it is done another way: the eater hangs there, wound up behind the fist and sinking slowly, and the whole body goes into the blow; aimed steeply down,
+  it goes down. The full seven seconds and Earthrender work up there as well. Rocks only ever come out of ground the eater stands on.
+- **The eyes burn red** while the quake is in the hand, and its lightning is the eater's own Conqueror's Haki, in its own colour.
+- **Standing still with empty hands**, the eater holds both powers up, looks at one and the other, and laughs. That is seen from outside; in the first person the hand stays
+  Minecraft's own, and so does the left click.
+- **It is kept through death** and lives in the darkness: whoever gives up the Yami Yami no Mi loses the tremor too, and the Gura Gura no Mi can be found in the world again.
+
 ## Gear 5
 
 **Gear 5** comes with a death: instead of dying, the eater of the Nika fruit falls, stirs and stands up again in Gear 5, to a song of its

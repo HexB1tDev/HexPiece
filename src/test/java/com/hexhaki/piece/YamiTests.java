@@ -200,14 +200,16 @@ public final class YamiTests {
         }
         Check.that(Files.readString(SRC.resolve("PieceSounds.java")).contains("com.hexhaki.piece.yami.YamiSounds.EVENTS"), "its sounds registered");
         StringBuilder played = new StringBuilder();
-        for (String server : new String[] {"YamiMoves", "YamiHole", "YamiBall", "YamiFall", "YamiWorld", "YamiMire", "YamiSeal"}) {
+        for (String server : new String[] {"YamiMoves", "YamiHole", "YamiBall", "YamiFall", "YamiWorld", "YamiMire", "YamiSeal", "TremorMoves", "TremorTheft"}) {
             played.append(Files.readString(SRC.resolve("server/" + server + ".java")));
         }
+        played.append(Files.readString(SRC.resolve("client/yami/TremorIdle.java")));
         for (String[] event : YamiSounds.EVENTS) {
-            Check.that(played.indexOf("YamiSounds." + event[0].substring("piece.yami.".length()).toUpperCase(java.util.Locale.ROOT) + ",") >= 0, event[0] + " is played");
+            String name = "YamiSounds." + event[0].substring("piece.yami.".length()).toUpperCase(java.util.Locale.ROOT);
+            Check.that(played.indexOf(name + ",") >= 0 || played.indexOf(name + ")") >= 0, event[0] + " is played");
         }
         // the clips that run into themselves: each longer than the ticks between two of them, with its ends faded
-        Object[][] runs = {{"draw", YamiSounds.DRAWS}, {"spread", YamiSounds.CREEPS}, {"hang", YamiSounds.HANGS}, {"world", YamiSounds.WORLDS}, {"breath", YamiSounds.BREATHES}};
+        Object[][] runs = {{"draw", YamiSounds.DRAWS}, {"spread", YamiSounds.CREEPS}, {"hang", YamiSounds.HANGS}, {"world", YamiSounds.WORLDS}, {"breath", YamiSounds.BREATHES}, {"quake_gather", YamiSounds.GATHERS}};
         for (Object[] run : runs) {
             for (int i = 1; Files.exists(RES.resolve("sounds/piece/yami/" + run[0] + i + ".ogg")); i++) {
                 double length = seconds(RES.resolve("sounds/piece/yami/" + run[0] + i + ".ogg"));
@@ -332,7 +334,9 @@ public final class YamiTests {
         String pass = Files.readString(SRC.resolve("client/yami/DarkPass.java"));
         String ink = pass.substring(pass.indexOf("RenderType INK"), pass.indexOf("RenderType SHADE"));
         Check.that(ink.contains("f_110114_") && ink.contains("f_110126_"), "the ink writes its depth, into the particles' own picture");
-        Check.that(pass.contains("Dusk.DIMS, RenderStateShard.f_110125_"), "its shade dims the water's picture");
+        Check.that(pass.contains("TremorPass.DIMS, RenderStateShard.f_110125_"), "its shade dims the water's picture");
+        Check.that(Files.readString(SRC.resolve("client/yami/TremorPass.java")).contains("RenderStateShard.f_173071_") && pass.contains("TremorPass.made(\"hexpiece_ink_shade\""),
+            "and has no hard rim: its shader leaves nothing out however faint it is");
         Check.that(Files.readString(SRC.resolve("client/yami/YamiFx.java")).contains("RenderType type = DarkPass.INK;"), "the world's ink is drawn with it");
         String dusk = Files.readString(SRC.resolve("client/fx/Dusk.java"));
         Check.that(dusk.contains("cube(matrix, rgb, alpha, Types.WATER, false)"), "a day gone dark is dark on the water as well");

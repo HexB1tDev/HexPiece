@@ -83,6 +83,11 @@ public final class DragonCamera {
             if (waking != null) {
                 return waking;
             }
+            // the theft of the tremor, and its full charge (client/yami/TremorFilm)
+            Vec3 tremor = com.hexhaki.piece.client.yami.TremorFilm.camera(entity, partial);
+            if (tremor != null) {
+                return tremor;
+            }
             // one's own full Conqueror's release, filmed (client/haki/ReleaseCamera)
             Vec3 release = com.hexhaki.piece.client.haki.ReleaseCamera.position(entity, partial);
             if (release != null) {

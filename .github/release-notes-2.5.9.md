@@ -1,17 +1,24 @@
-# HexPiece 2.5.9
+# HexPiece Chapter 1
 
-An urgent fix for the server crash you sent. Everything from 2.5.8 (first person with an empty hand, your arm with Haki on) is in
-here too. Nothing here has been tested in game yet; the build's checks pass.
+Version 2.5.9 Experimental. The Yami Yami no Mi can steal the tremor.
 
-## The crash with the Water Bullet: fixed
-- **What it was:** when a Water Bullet stopped before all its drops were fired (you or the fighter using it got hit, died, or the
-  move was cut short), HexPiece dropped the leftover drops. But it did that in a way that broke its own list of Water Bullets
-  in progress, and the whole world crashed.
-- **Now:** the leftover drops fall as intended, and nothing that happens during that step can break the list. Any error in the
-  water's own handling now just removes that one drop or bullet; the game keeps running.
+## The stolen tremor
+- **Kill a player who ate the Gura Gura no Mi** as the eater of the Yami Yami no Mi, and the fruit is taken from them. A black cloth goes over the two of them, shakes, and comes off: the thief stands with the darkness in one hand and the quake in the other, and the robbed one dies without their fruit. Both see the scene, and so does everyone around them.
+- **Both powers at once.** `Z`, `X` and `V` stay the darkness's. The quake has four moves of its own:
+  - **Black Quake (right click).** A left that cracks the air. Held, the quake grows in the fist and the air bursts ahead; held for seven seconds, the whole air breaks, in a scene of its own.
+  - **Void Breaker (`C`).** The right hand drags somebody in by the throat and the left goes through them. They fly through whatever stands behind them.
+  - **Earthrender (`N`).** The fist is thrown down past the hip, and the ground ahead goes up in splinters under everyone on it.
+  - **World's End (`M`, with a full Hoard).** Up into the sky while nobody beneath keeps their feet; then the fist breaks the sky over the place aimed at.
+- **The quake is a small, clear bubble on the fist**, wound about with the eater's own Conqueror's Haki in its own colour. What it strikes cracks like glass.
+- **In the air the quake is fought another way.** With nothing underfoot the eater hangs there, wound up behind the fist, and throws the whole body into the blow, down at whoever is beneath when aimed that way. Rocks only come out of ground that is there.
+- **The eyes burn red** while the quake is in the hand.
+- **Standing still with empty hands**, the eater holds both powers up, looks from one to the other, and laughs. In the first person the hand stays Minecraft's own until a move is used.
+- **The tremor is kept through death.** Whoever gives up the darkness loses it, and the Gura Gura no Mi can be found in the world again.
+- Nineteen new sounds for the cloth, the quake and the laugh.
+- For operators: `/hp fruit awaken` plays the theft with a random townsperson, who comes for the scene and is gone after it, and gives the eater of the Yami Yami no Mi the tremor. `/hp fruit rest` takes it away.
 
-## Please test
-- Use the Water Bullet and get hit (or stop it) halfway, and fight a sea fighter who uses it: no crash.
-- From 2.5.8: first person with an empty hand, and your arm with Haki on.
-- Still waiting on your answer: which swords showed no draw (Gryphon and Yoru draw on entering combat mode, the katanas on your
-  first cut).
+## Fixed
+- The soft shadows round the darkness had a hard, faint edge.
+- The black hand in the first person no longer has wisps of black rising before the view.
+
+HexPiece Chapter 1 is needed on the server and on every player's side. Worlds of earlier versions are read as they are.

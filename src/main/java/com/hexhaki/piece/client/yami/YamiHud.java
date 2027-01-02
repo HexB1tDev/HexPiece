@@ -52,7 +52,7 @@ public final class YamiHud {
 
     /** How dark it is for somebody looking from {@code eye} (0: not at all). */
     private static double dark(Vec3 eye, double partial) {
-        double dark = 0.0;
+        double dark = TremorFilm.dark(eye, partial);
         for (YamiFx.Spot s : YamiFx.spots()) {
             if (s.kind == YamiClock.WORLD) {
                 double t = YamiFx.clock() - s.born + partial;

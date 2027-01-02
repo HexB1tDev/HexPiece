@@ -8671,5 +8671,208 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "piece.yami.quake_tap": {
+    "subtitle": "subtitles.hexhaki.piece.yami.quake_tap",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/quake_tap1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/quake_tap2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.quake_gather": {
+    "subtitle": "subtitles.hexhaki.piece.yami.quake_gather",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/quake_gather1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/quake_gather2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.quake_press": {
+    "subtitle": "subtitles.hexhaki.piece.yami.quake_press",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/quake_press",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.quake_strain": {
+    "subtitle": "subtitles.hexhaki.piece.yami.quake_strain",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/quake_strain1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/quake_strain2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.quake_crack": {
+    "subtitle": "subtitles.hexhaki.piece.yami.quake_crack",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/quake_crack1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/quake_crack2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.quake_blow": {
+    "subtitle": "subtitles.hexhaki.piece.yami.quake_blow",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/quake_blow1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/quake_blow2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.quake_ruin": {
+    "subtitle": "subtitles.hexhaki.piece.yami.quake_ruin",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/quake_ruin",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.end_rise": {
+    "subtitle": "subtitles.hexhaki.piece.yami.end_rise",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/end_rise",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.end_dive": {
+    "subtitle": "subtitles.hexhaki.piece.yami.end_dive",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/end_dive",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.end_fall": {
+    "subtitle": "subtitles.hexhaki.piece.yami.end_fall",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/end_fall",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.cloth": {
+    "subtitle": "subtitles.hexhaki.piece.yami.cloth",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/cloth",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.cloth_hit": {
+    "subtitle": "subtitles.hexhaki.piece.yami.cloth_hit",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/cloth_hit1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/cloth_hit2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.cloth_off": {
+    "subtitle": "subtitles.hexhaki.piece.yami.cloth_off",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/cloth_off",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.both": {
+    "subtitle": "subtitles.hexhaki.piece.yami.both",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/both",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.laugh": {
+    "subtitle": "subtitles.hexhaki.piece.yami.laugh",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/laugh",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.chuckle": {
+    "subtitle": "subtitles.hexhaki.piece.yami.chuckle",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/chuckle1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/chuckle2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.quake_break": {
+    "subtitle": "subtitles.hexhaki.piece.yami.quake_break",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/quake_break1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "hexhaki:piece/yami/quake_break2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.rend_wind": {
+    "subtitle": "subtitles.hexhaki.piece.yami.rend_wind",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/rend_wind",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "piece.yami.rend": {
+    "subtitle": "subtitles.hexhaki.piece.yami.rend",
+    "sounds": [
+      {
+        "name": "hexhaki:piece/yami/rend",
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

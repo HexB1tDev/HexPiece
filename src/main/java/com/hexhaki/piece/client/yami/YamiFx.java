@@ -13,10 +13,12 @@ package com.hexhaki.piece.client.yami;
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.client.ClientKits;
 import com.hexhaki.piece.Guard;
+import com.hexhaki.piece.client.ArmsPass;
 import com.hexhaki.piece.client.FirstPersonLight;
 import com.hexhaki.piece.client.npc.StylePoser;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.pika.LightArt;
+import com.hexhaki.piece.style.OwnArms;
 import com.hexhaki.piece.style.StyleRig;
 import com.hexhaki.piece.yami.DarkArt;
 import com.hexhaki.piece.yami.DarkMoves;
@@ -30,6 +32,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -68,10 +71,10 @@ import org.joml.Matrix4f;
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class YamiFx {
     private static final ResourceLocation PICTURE = new ResourceLocation("hexhaki", Ink.PICTURE);
-    private static final String CLIPS = "yami_";
+    static final String CLIPS = "yami_";
     /** What those in the darkness play, whose own hands are clean. */
     private static final String CHOKED = "yami_choked";
-    private static final String FREED = "yami_freed";
+    private static final Set<String> CLEAN = Set.of(CHOKED, "yami_freed", "yami_robbed");
     /** How thick the black lies on a hand, and how thin it has gone as a move ends. */
     private static final double GLOVE = 0.142;
     private static final double BARE = 0.118;
@@ -139,6 +142,8 @@ public final class YamiFx {
         DarkGround ground;
         double stands;
         double stood;
+        /** Whether the tremor is theirs as well (server/Tremor). */
+        boolean tremor;
 
         boolean awake() {
             return this.awake >= 0 && this.slept < 0;
@@ -166,18 +171,22 @@ public final class YamiFx {
         return SPOTS;
     }
 
-    private static Entity entity(int id) {
+    static ClientLevel level() {
+        return Minecraft.m_91087_().f_91073_;
+    }
+
+    static Entity entity(int id) {
         ClientLevel level = Minecraft.m_91087_().f_91073_;
         return level == null ? null : level.m_6815_(id);
     }
 
-    private static boolean firstPerson(int id) {
+    static boolean firstPerson(int id) {
         Minecraft minecraft = Minecraft.m_91087_();
         return minecraft.f_91074_ != null && minecraft.f_91074_.m_19879_() == id && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
     }
 
     /** The height of the ground under {@code at}, no further than {@code most} down. */
-    private static double floor(Vec3 at, double most) {
+    static double floor(Vec3 at, double most) {
         ClientLevel level = Minecraft.m_91087_().f_91073_;
         BlockHitResult hit = level == null ? null : level.m_45547_(new ClipContext(at.m_82520_(0.0, 0.3, 0.0), at.m_82520_(0.0, -most, 0.0),
             ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, null));
@@ -221,6 +230,7 @@ public final class YamiFx {
         switch (m.kind()) {
             case YamiClock.MOOD -> {
                 e.held = m.size();
+                e.tremor = m.id() == 1;
                 e.awakeUntil = m.ticks() > 0 ? clock + m.ticks() : -1;
                 if (m.ticks() > 0 && !e.awake()) {
                     e.awake = clock - 40; // come upon awake already
@@ -315,6 +325,11 @@ public final class YamiFx {
         }
     }
 
+    /** The stolen tremor's ({@link TremorFx}). */
+    public static void tremor(S2CUoFx m) {
+        TremorFx.accept(m);
+    }
+
     private static void end(Spot spot, Vec3 at) {
         if (spot != null) {
             spot.ended = clock;
@@ -355,6 +370,10 @@ public final class YamiFx {
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
+            LocalPlayer self = Minecraft.m_91087_().f_91074_;
+            if (self != null && !Minecraft.m_91087_().m_91104_()) {
+                TremorFx.carry(self);
+            }
             return;
         }
         if (!kitAdded) {
@@ -368,6 +387,7 @@ public final class YamiFx {
         clock++;
         SPOTS.removeIf(s -> clock - s.born > life(s) + 1.0 || s.ended >= 0 && ends(s) >= 0.0 && clock - s.ended > ends(s));
         DarkBlocks.tick(clock);
+        TremorFx.tick();
         HELD.entrySet().removeIf(h -> clock > h.getValue().until || entity(h.getKey()) == null || entity(h.getValue().user) == null);
         EATERS.entrySet().removeIf(e -> clock - e.getValue().told > FORGOTTEN);
         for (Map.Entry<Integer, Eater> e : EATERS.entrySet()) {
@@ -500,10 +520,18 @@ public final class YamiFx {
 
     // ------------------------------------------------------------------------------------------------------ the black hand
 
+    /** The stolen tremor's clips the darkness has a part in: the arm that hauls somebody in, and both hands shown. */
+    private static final Set<String> BOTH = Set.of("yami_quake_haul", "yami_quake_idle", "yami_quake_shown");
+
+    /** Whether {@code clip} is a blow of the tremor, or the making of one: nothing of the darkness is seen in it. */
+    private static boolean quakes(String clip) {
+        return clip.startsWith("yami_quake_") && !BOTH.contains(clip);
+    }
+
     /** How thick the black lies on {@code player}'s hand now (0: none): through each of the fruit's clips, thinning away as it ends. */
     private static double black(Player player, float partial) {
         String clip = FirstPersonLight.playing(player);
-        if (clip == null || !clip.startsWith(CLIPS) || clip.equals(CHOKED) || clip.equals(FREED) || sunk(player.m_19879_(), partial)) {
+        if (clip == null || !clip.startsWith(CLIPS) || CLEAN.contains(clip) || quakes(clip) || sunk(player.m_19879_(), partial) || TremorFilm.hidden(player.m_19879_(), partial)) {
             return 0.0;
         }
         double left = StylePoser.length(clip) - FirstPersonLight.into(player, partial);
@@ -520,13 +548,17 @@ public final class YamiFx {
         if (thick <= 0.0 || firstPerson(player.m_19879_())) {
             return;
         }
-        for (int part = StyleRig.RIGHT_ARM; part <= (e.awake() ? StyleRig.LEFT_ARM : StyleRig.RIGHT_ARM); part++) {
+        for (int part = StyleRig.RIGHT_ARM; part <= (e.awake() && !e.tremor ? StyleRig.LEFT_ARM : StyleRig.RIGHT_ARM); part++) {
             Vec3 elbow = FirstPersonLight.arm(player, part, 0.5, CLIPS, partial);
             Vec3 fist = FirstPersonLight.arm(player, part, 0.96, CLIPS, partial);
             Vec3 over = FirstPersonLight.arm(player, part, 4.0, 0.96, CLIPS, partial);
             if (elbow == null || fist == null || over == null) {
                 return;
             }
+            Vec3 off = TremorFilm.off(player.m_19879_(), partial); // (in a scene a body is drawn where the scene has it)
+            elbow = elbow.m_82549_(off);
+            fist = fist.m_82549_(off);
+            over = over.m_82549_(off);
             DarkArt.glove(SINK, elbow.f_82479_ - cam.f_82479_, elbow.f_82480_ - cam.f_82480_, elbow.f_82481_ - cam.f_82481_, fist.f_82479_ - cam.f_82479_,
                 fist.f_82480_ - cam.f_82480_, fist.f_82481_ - cam.f_82481_, over.f_82479_ - fist.f_82479_, over.f_82480_ - fist.f_82480_,
                 over.f_82481_ - fist.f_82481_, thick, climbs(e), time, player.m_19879_() * 7 + part);
@@ -535,7 +567,8 @@ public final class YamiFx {
 
     /** client/HandPass: whether the local player's own hand is black. */
     public static boolean handWanted(int id) {
-        return !EATERS.isEmpty() && EATERS.containsKey(id) && entity(id) instanceof Player player && black(player, 0.0F) > 0.0;
+        return !EATERS.isEmpty() && EATERS.containsKey(id) && entity(id) instanceof Player player
+            && (black(player, 0.0F) > 0.0 || TremorFx.held(id, 0.0F) != null);
     }
 
     /** The side of the game's own first-person hand, in the view (LightArt.FIRST_PERSON_GRIP's turns up to the fist). */
@@ -560,14 +593,22 @@ public final class YamiFx {
         SINK.buffer = buffers.m_6299_(type);
         try {
             double time = clock + partial;
-            double[] fist = LightArt.firstPersonFingertip(-0.05);
-            double[] elbow = LightArt.firstPersonFingertip(-0.4);
-            double thick = black(player, partial);
-            DarkArt.glove(SINK, elbow[0], elbow[1], elbow[2], fist[0], fist[1], fist[2], ACROSS[0], ACROSS[1], ACROSS[2], Math.max(BARE, thick), climbs(e), !holds(id), time,
-                id * 7 + 2);
+            double black = black(player, partial);
+            double thick = Math.max(BARE, black);
+            OwnArms.Seen arms = ArmsPass.shown();
+            if (arms != null) { // both arms are drawn: the black on the one, the quake on the other
+                TremorFx.own(SINK, arms, id, black > 0.0 ? thick : 0.0, climbs(e), partial, time);
+            } else if (black > 0.0) {
+                double[] fist = LightArt.firstPersonFingertip(-0.05);
+                double[] elbow = LightArt.firstPersonFingertip(-0.4);
+                DarkArt.glove(SINK, elbow[0], elbow[1], elbow[2], fist[0], fist[1], fist[2], ACROSS[0], ACROSS[1], ACROSS[2], thick, climbs(e), false, time, id * 7 + 2);
+            }
         } finally {
             SINK.buffer = null;
             buffers.m_109912_(type);
+            TremorFx.haki(null, matrix, buffers, partial);
+            DarkPass.shades(matrix, buffers, false);
+            TremorPass.SINK.lay(matrix, buffers, false);
         }
     }
 
@@ -598,7 +639,7 @@ public final class YamiFx {
     private static final Writer SINK = new Writer();
 
     private static boolean idle() {
-        return SPOTS.isEmpty() && EATERS.isEmpty() && HELD.isEmpty() && DarkBlocks.empty();
+        return SPOTS.isEmpty() && EATERS.isEmpty() && HELD.isEmpty() && DarkBlocks.empty() && TremorFx.idle();
     }
 
     @SubscribeEvent
@@ -623,6 +664,12 @@ public final class YamiFx {
             }
             buffers.m_109911_();
         }
+        try {
+            TremorFilm.cloth(event.getPoseStack().m_85850_().m_252922_(), buffers, cam, partial);
+        } catch (RuntimeException failure) {
+            Guard.failed(failure, "YamiFx.cloth");
+            TremorFilm.clear();
+        }
         RenderType type = DarkPass.INK;
         SINK.matrix = event.getPoseStack().m_85850_().m_252922_();
         SINK.buffer = buffers.m_6299_(type);
@@ -635,7 +682,9 @@ public final class YamiFx {
         }
         SINK.buffer = null;
         buffers.m_109912_(type);
-        DarkPass.shades(SINK.matrix, buffers);
+        TremorFx.haki(event.getPoseStack(), SINK.matrix, buffers, partial);
+        DarkPass.shades(SINK.matrix, buffers, true);
+        TremorPass.SINK.lay(SINK.matrix, buffers, true);
     }
 
     private static void draw(ClientLevel level, Vec3 cam, float partial) {
@@ -653,6 +702,7 @@ public final class YamiFx {
                 eater(player, e.getValue(), cam, partial, time);
             }
         }
+        TremorFx.draw(level, SINK, SINK.matrix, cam, partial, time);
     }
 
     private static void spot(ClientLevel level, Spot s, Vec3 cam, float partial, double time) {
@@ -727,7 +777,7 @@ public final class YamiFx {
     }
 
     /** Where {@code player}'s right hand is: on the clip's own pose, before the eye in their own first person. */
-    private static Vec3 hand(Player player, float partial) {
+    static Vec3 hand(Player player, float partial) {
         if (firstPerson(player.m_19879_())) {
             return before(player, partial, OwnView.HAND);
         }
@@ -736,7 +786,7 @@ public final class YamiFx {
     }
 
     /** A place before {@code player}'s eye: so far ahead, to its right and up. */
-    private static Vec3 before(Player player, float partial, double[] place) {
+    static Vec3 before(Player player, float partial, double[] place) {
         Vec3 look = player.m_20252_(partial);
         Vec3 side = look.m_82537_(new Vec3(0.0, 1.0, 0.0));
         side = side.m_82556_() < 1.0E-6 ? new Vec3(-1.0, 0.0, 0.0) : side.m_82541_();
@@ -781,16 +831,6 @@ public final class YamiFx {
             DarkMoves.necked(SINK, elbow.f_82479_ - cam.f_82479_, elbow.f_82480_ - cam.f_82480_, elbow.f_82481_ - cam.f_82481_, fist.f_82479_ - cam.f_82479_,
                 fist.f_82480_ - cam.f_82480_, fist.f_82481_ - cam.f_82481_, Math.min(1.0, (age + 1.0) / 5.0), time, seed);
         }
-    }
-
-    /** Whether {@code user} has somebody by the neck. */
-    private static boolean holds(int user) {
-        for (Held h : HELD.values()) {
-            if (h.user == user && h.neck && h.first) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static void eater(Player player, Eater e, Vec3 cam, float partial, double time) {
@@ -844,6 +884,7 @@ public final class YamiFx {
         EATERS.clear();
         HELD.clear();
         DarkBlocks.clear();
+        TremorFx.clear();
         MireFx.clear();
         Mouths.clear(true);
     }

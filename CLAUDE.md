@@ -76,7 +76,8 @@ debris, never black rays or ink lines round it (IronArt.impactLines was removed 
 No ground tracers (the owner, 5.9.7: "I don't want any ground tracers. Anything that like goes along the floor like a trail ... the
 moves are usually sometimes going to be fired in midair"): no move draws a trail, seam or row of effects along the floor. A beam or a
 blow lives in the air on its own line, and what it hits reacts where it is hit (Galaxy Divide is a beam punched forward that splits
-what it hits, not a wave along the ground). Moves are filmed in the third person: no cutscene switches to the first person.
+what it hits, not a wave along the ground). Rocks and splinters only ever come out of ground that is there: a move done in the air throws none
+(HexB1tDev, 2.5.9: "rocks should only appear like on the floor. Remember that"). Moves are filmed in the third person: no cutscene switches to the first person.
 
 RULE: fire is Black Leg's fire, and only what burns burns (HexB1tDev, 1.7.2). Every flame of every fruit is drawn with FireMesh.puff in its
 bands (or LegFire.flames): the Mera Mera no Mi's chunky torn puffs are the look. Never ribbons, strings, tubes or licks drawn along a path.

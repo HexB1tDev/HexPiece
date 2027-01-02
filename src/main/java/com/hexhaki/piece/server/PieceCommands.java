@@ -330,12 +330,19 @@ public final class PieceCommands {
         return 1;
     }
 
-    /** The Nika fruit's awakening played now for its eater (server/NikaAwakening), awake already or not. */
+    /** The Nika fruit's awakening played now for its eater (server/NikaAwakening), awake already or not; the Yami fruit's: the theft of the tremor, on a stranger. */
     static int awaken(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = who(context);
+        if (YamiMoves.eater(player) && player.m_6084_()) {
+            if (!TremorTheft.show(player)) {
+                say(context, player, "The Tremor is taken on solid ground, with room for somebody to stand before you.");
+                return 0;
+            }
+            return 1;
+        }
         if (!com.hexhaki.devilfruit.data.GearData.hasFruit(player) || NikaAwakening.on(player)
             || com.hexhaki.devilfruit.data.GearData.flag(player, "gear5") || !player.m_6084_()) {
-            say(context, player, "Only the Nika fruit's eater awakens, out of Gear 5.");
+            say(context, player, "Only the Nika fruit's eater awakens, out of Gear 5, and the Yami fruit's.");
             return 0;
         }
         NikaAwakening.begin(player);
@@ -352,9 +359,13 @@ public final class PieceCommands {
         return 1;
     }
 
-    /** The Nika fruit's rest over: its eater's next death awakens it. */
+    /** The Nika fruit's rest over: its eater's next death awakens it; the stolen tremor gone from the Yami fruit's. */
     static int rest(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = who(context);
+        if (Tremor.leave(player)) {
+            say(context, player, "The Tremor has left the darkness.");
+            return 1;
+        }
         if (!com.hexhaki.devilfruit.data.GearData.hasFruit(player) || NikaAwakening.on(player)) {
             say(context, player, "Only the Nika fruit sleeps, in whoever has eaten it.");
             return 0;

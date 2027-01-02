@@ -10,7 +10,7 @@
  */
 package com.hexhaki.piece.client.yami;
 
-import com.hexhaki.piece.client.fx.Dusk;
+import com.hexhaki.piece.client.fx.Shaders;
 import com.hexhaki.piece.yami.Ink;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -27,8 +27,9 @@ import org.joml.Matrix4f;
  * How the darkness is laid into the world. Its ink writes the depth it stands at: under Fabulous graphics the game lays water, glass,
  * particles and clouds over one another by their depth, pixel by pixel, and ink without one counted as lying behind all of them, so the sea
  * was painted over darkness that stood before it. The soft shade round it ({@link Ink#soft}) comes after the ink, with no cut-off at its
- * faint rim (the entities' shader drops what is fainter than a tenth, which drew a hard circle round every shade). It writes no depth, or the
- * clouds and the lights behind it would be cut out; under Fabulous graphics the water, a picture of its own, is dimmed with it ({@link Dusk#DIMS}).
+ * faint rim ({@link TremorPass} has the game's one shader that drops nothing; most leave out what is fainter than a tenth, which draws a hard
+ * circle round every shade). It writes no depth, or the clouds and the lights behind it would be cut out; under Fabulous graphics the water, a
+ * picture of its own, is dimmed with it.
  */
 final class DarkPass extends RenderType {
     private static final ResourceLocation PICTURE = ResourceLocation.m_214293_("hexhaki", Ink.PICTURE);
@@ -44,8 +45,11 @@ final class DarkPass extends RenderType {
             .m_110675_(RenderStateShard.f_110126_)
             .m_110687_(RenderStateShard.f_110114_)
             .m_110691_(false));
-    private static final RenderType SHADE = shade("hexpiece_ink_shade", RenderStateShard.f_110139_, RenderStateShard.f_110126_);
-    private static final RenderType SHADE_WATER = shade("hexpiece_ink_shade_water", Dusk.DIMS, RenderStateShard.f_110125_);
+    private static final RenderType SHADE = TremorPass.made("hexpiece_ink_shade", true, TremorPass.SOFT, RenderStateShard.f_110126_, PAINTED, true);
+    private static final RenderType SHADE_PACK = TremorPass.made("hexpiece_ink_shade_pack", false, TremorPass.SOFT, RenderStateShard.f_110126_, PAINTED, true);
+    private static final RenderType SHADE_WATER = TremorPass.made("hexpiece_ink_shade_water", true, TremorPass.DIMS, RenderStateShard.f_110125_, PAINTED, true);
+    private static final RenderType SHADE_HAND = TremorPass.made("hexpiece_ink_shade_hand", true, TremorPass.SOFT, null, PAINTED, true);
+    private static final RenderType SHADE_HAND_PACK = TremorPass.made("hexpiece_ink_shade_hand_pack", false, TremorPass.SOFT, null, PAINTED, true);
 
     /** The frame's shades: four corners (x, y, z, u, v each) and how much of it is there. */
     private static final int STRIDE = 21;
@@ -54,17 +58,6 @@ final class DarkPass extends RenderType {
 
     private DarkPass() {
         super("hexpiece_ink", DefaultVertexFormat.f_85812_, VertexFormat.Mode.QUADS, 256, false, true, null, null);
-    }
-
-    private static RenderType shade(String name, RenderStateShard.TransparencyStateShard blend, RenderStateShard.OutputStateShard target) {
-        return RenderType.m_173215_(name, DefaultVertexFormat.f_85819_, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.m_110628_()
-            .m_173292_(new RenderStateShard.ShaderStateShard(net.minecraft.client.renderer.GameRenderer::m_172820_))
-            .m_173290_(PAINTED)
-            .m_110685_(blend)
-            .m_110661_(RenderStateShard.f_110110_)
-            .m_110675_(target)
-            .m_110687_(RenderStateShard.f_110115_)
-            .m_110691_(false));
     }
 
     /** A shade kept until the ink of the frame is drawn. */
@@ -87,15 +80,16 @@ final class DarkPass extends RenderType {
         count++;
     }
 
-    /** The frame's shades, over its ink. */
-    static void shades(Matrix4f matrix, MultiBufferSource.BufferSource buffers) {
+    /** The frame's shades, over its ink: in the world, or in the hand's own pass. */
+    static void shades(Matrix4f matrix, MultiBufferSource.BufferSource buffers, boolean world) {
         if (count == 0) {
             return;
         }
-        if (Minecraft.m_91085_()) {
-            lay(matrix, buffers, SHADE_WATER);
+        boolean faint = !Shaders.inUse();
+        if (world && faint && Minecraft.m_91085_()) {
+            lay(matrix, buffers, SHADE_WATER, true);
         }
-        lay(matrix, buffers, SHADE);
+        lay(matrix, buffers, world ? faint ? SHADE : SHADE_PACK : faint ? SHADE_HAND : SHADE_HAND_PACK, faint);
         count = 0;
     }
 
@@ -103,14 +97,14 @@ final class DarkPass extends RenderType {
         count = 0;
     }
 
-    private static void lay(Matrix4f matrix, MultiBufferSource.BufferSource buffers, RenderType type) {
+    private static void lay(Matrix4f matrix, MultiBufferSource.BufferSource buffers, RenderType type, boolean faint) {
         VertexConsumer out = buffers.m_6299_(type);
         for (int i = 0; i < count; i++) {
             int at = i * STRIDE;
             for (int k = 0; k < 4; k++) {
                 int c = at + k * 5;
-                out.m_252986_(matrix, (float) shades[c], (float) shades[c + 1], (float) shades[c + 2]).m_7421_((float) shades[c + 3], (float) shades[c + 4])
-                    .m_85950_(1.0F, 1.0F, 1.0F, (float) shades[at + 20]).m_5752_();
+                TremorPass.corner(out, matrix, faint, (float) shades[c], (float) shades[c + 1], (float) shades[c + 2], (float) shades[c + 3], (float) shades[c + 4], 1.0F, 1.0F, 1.0F,
+                    (float) shades[at + 20]);
             }
         }
         buffers.m_109912_(type);

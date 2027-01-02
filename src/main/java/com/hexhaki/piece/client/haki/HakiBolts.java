@@ -639,11 +639,16 @@ public final class HakiBolts {
      * ({@code pose} as RenderLevelStageEvent hands it: turned to the view, not moved): the flying Haki slash's crackle.
      */
     public static void drawInView(PoseStack pose, List<Bolt> bolts, double[] ages, ClientLevel level, float partial) {
+        drawInHand(pose.m_85850_().m_252922_(), Minecraft.m_91087_().m_91269_().m_110104_(), bolts, ages, level, partial);
+    }
+
+    /** As {@link #drawInView}, through {@code matrix} alone: bolts round one's own hands, placed round the eye as the hands are. */
+    public static void drawInHand(Matrix4f matrix, MultiBufferSource.BufferSource buffers, List<Bolt> bolts, double[] ages, ClientLevel level, float partial) {
         if (bolts.isEmpty()) {
             return;
         }
         double shine = shine(level, partial);
-        light(pose.m_85850_().m_252922_());
+        light(matrix);
         SOLID.clear();
         GLOW.clear();
         BoltMesh.Sink sink = (glow, xyz, argb) -> (glow ? GLOW : SOLID).add(xyz, argb);
@@ -651,7 +656,7 @@ public final class HakiBolts {
         for (int i = 0; i < bolts.size(); i++) {
             BoltMesh.build(bolts.get(i), frame, ages[i], PIXEL, shine, sink);
         }
-        write(Minecraft.m_91087_().m_91269_().m_110104_(), pose.m_85850_().m_252922_(), pose.m_85850_().m_252943_(), 0, 0, 0, true);
+        write(buffers, matrix, null, 0, 0, 0, true);
     }
 
     /** The gathered quads, moved by (ox, oy, oz) and through {@code matrix}: the ink batch, then the glow batch. */

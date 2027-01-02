@@ -54,14 +54,7 @@ public final class ArmsPass {
         double now = FirstPersonLight.now() + partial;
         OwnArms.Seen was = System.nanoTime() - lastAt < FRESH ? last : null;
         if (name != null && name.equals(com.hexhaki.fruit.client.FruitAnimations.clip(player)) && OwnArms.track(name) != null) {
-            long start = FirstPersonLight.started(player.m_19879_());
-            if (!name.equals(clip) || start != began) {
-                clip = name;
-                began = start;
-                from = was;
-            }
-            left = Double.NaN;
-            return OwnArms.at(name, now - start - ClipPace.lag(player, partial), from);
+            return playing(name, FirstPersonLight.started(player.m_19879_()), now - FirstPersonLight.started(player.m_19879_()) - ClipPace.lag(player, partial), was);
         }
         clip = null;
         if (was == null) {
@@ -73,6 +66,16 @@ public final class ArmsPass {
         }
         double since = now - left;
         return since < 0.0 || since >= OwnArms.LEAVES ? null : OwnArms.leaving(leaving, since);
+    }
+
+    private static OwnArms.Seen playing(String name, long start, double ticks, OwnArms.Seen was) {
+        if (!name.equals(clip) || start != began) {
+            clip = name;
+            began = start;
+            from = was;
+        }
+        left = Double.NaN;
+        return OwnArms.at(name, ticks, from);
     }
 
     /** The main hand's turn to be drawn: true, and the game's own hand put away, when the arms are drawn here. */

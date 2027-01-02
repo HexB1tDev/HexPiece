@@ -19,8 +19,9 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * The Yami Yami no Mi on the client (client/yami/YamiFx puts it in the original's ClientKits): its moves for the panel and the log. No
- * stance: between moves the body is the game's own.
+ * The Yami Yami no Mi on the client (client/yami/YamiFx puts it in the original's ClientKits): its moves for the panel and the log, with the
+ * stolen tremor's in the places of three of them once it has that. No stance of the original's kind: between moves the body is the game's own
+ * ({@link TremorIdle} has what two powers at rest look like).
  */
 final class YamiClient implements ClientKit {
     @Override
@@ -30,7 +31,9 @@ final class YamiClient implements ClientKit {
 
     @Override
     public List<FruitMove> moves() {
-        return YamiKit.MOVES;
+        net.minecraft.client.player.LocalPlayer self = net.minecraft.client.Minecraft.m_91087_().f_91074_;
+        YamiFx.Eater own = self == null ? null : YamiFx.EATERS.get(self.m_19879_());
+        return own != null && own.tremor ? YamiKit.BOTH : YamiKit.MOVES;
     }
 
     @Override

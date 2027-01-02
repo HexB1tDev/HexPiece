@@ -12,6 +12,7 @@ public abstract class RenderStateShard {
 
     /** TRANSLUCENT_TARGET (2.5.7): with Fabulous graphics the picture the water and glass are kept in until the frame is put together; else nothing changes */ protected static final OutputStateShard f_110125_ = null;
     /** RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER (2.5.7): entities, unlit, with the fog; nothing fainter than a tenth */ protected static final ShaderStateShard f_234323_ = null;
+    /** RENDERTYPE_ENTITY_SHADOW_SHADER (2.5.9): a texture by its tint and the world's fog, nothing left out however faint (RenderType.entityShadow's) */ protected static final ShaderStateShard f_173071_ = null;
     /** OVERLAY (2.5.7): the hurt and flash colours an entity's shader reads */ protected static final OverlayStateShard f_110154_ = null;
 
     public RenderStateShard(String name, Runnable setup, Runnable clear) {

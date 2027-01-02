@@ -70,6 +70,7 @@ abstract class MoveScene {
         private final People.Canvas to;
         private final double[] eye;
         private final List<Object[]> held = new ArrayList<>();
+        private final List<Object[]> shades = new ArrayList<>();
         int quads;
 
         Inked(People.Canvas to, double[] eye) {
@@ -96,7 +97,74 @@ abstract class MoveScene {
             this.held.add(new Object[] {xyz.clone(), uv.clone(), alpha, Math.pow(xyz[0] + xyz[6], 2) + Math.pow(xyz[1] + xyz[7], 2) + Math.pow(xyz[2] + xyz[8], 2)});
         }
 
+        /** The soft shades come after the ink and hide nothing (client/yami/DarkPass). */
+        @Override
+        public void soft(double[] xyz, float[] uv, double alpha) {
+            this.quads++;
+            this.shades.add(new Object[] {xyz.clone(), uv.clone(), alpha});
+        }
+
         /** All of it onto the picture, the farthest first: as the game sorts it. */
+        void done() {
+            load();
+            this.held.sort((a, b) -> Double.compare((double) b[3], (double) a[3]));
+            this.to.stands = true;
+            this.lay(this.held);
+            this.to.stands = false;
+            this.lay(this.shades);
+        }
+
+        private void lay(List<Object[]> all) {
+            for (Object[] one : all) {
+                double[] xyz = (double[]) one[0];
+                double[][] p = new double[4][3];
+                for (int k = 0; k < 12; k++) {
+                    p[k / 3][k % 3] = xyz[k] + this.eye[k % 3];
+                }
+                this.to.painted(p, (float[]) one[1], (double) one[2], picture, wide, high);
+            }
+        }
+    }
+
+    /** The glass of the stolen tremor (yami/Glass), laid over the ink. */
+    static final class Glazed implements com.hexhaki.piece.yami.Glass {
+        private static int[] picture;
+        private final People.Canvas to;
+        private final double[] eye;
+        private final List<Object[]> held = new ArrayList<>();
+        int quads;
+
+        Glazed(People.Canvas to, double[] eye) {
+            this.to = to;
+            this.eye = eye;
+        }
+
+        private static synchronized void load() {
+            if (picture == null) {
+                try { // (read by hand: the picture's colours are multiplied already, which the image classes would undo)
+                    java.awt.image.Raster image = javax.imageio.ImageIO.read(new java.io.File("src/main/resources/assets/hexhaki/" + PICTURE)).getRaster();
+                    int w = image.getWidth();
+                    int[] row = new int[w * 4];
+                    int[] whole = new int[w * image.getHeight()];
+                    for (int y = 0; y < image.getHeight(); y++) {
+                        image.getPixels(0, y, w, 1, row);
+                        for (int x = 0; x < w; x++) {
+                            whole[y * w + x] = row[x * 4 + 3] << 24 | row[x * 4] << 16 | row[x * 4 + 1] << 8 | row[x * 4 + 2];
+                        }
+                    }
+                    picture = whole;
+                } catch (java.io.IOException failure) {
+                    throw new IllegalStateException(failure);
+                }
+            }
+        }
+
+        @Override
+        public void quad(double[] xyz, float[] uv, int rgb, double alpha) {
+            this.quads++;
+            this.held.add(new Object[] {xyz.clone(), uv.clone(), alpha, Math.pow(xyz[0] + xyz[6], 2) + Math.pow(xyz[1] + xyz[7], 2) + Math.pow(xyz[2] + xyz[8], 2), rgb});
+        }
+
         void done() {
             load();
             this.held.sort((a, b) -> Double.compare((double) b[3], (double) a[3]));
@@ -106,7 +174,7 @@ abstract class MoveScene {
                 for (int k = 0; k < 12; k++) {
                     p[k / 3][k % 3] = xyz[k] + this.eye[k % 3];
                 }
-                this.to.painted(p, (float[]) one[1], (double) one[2], picture, wide, high);
+                this.to.glazed(p, (float[]) one[1], (int) one[4], (double) one[2], picture, (int) WIDE, (int) HIGH);
             }
         }
     }

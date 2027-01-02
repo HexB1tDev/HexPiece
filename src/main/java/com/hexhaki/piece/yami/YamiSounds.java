@@ -67,6 +67,33 @@ public final class YamiSounds {
     public static final String WORLD = "piece.yami.world";
     public static final String FIST = "piece.yami.fist";
 
+    /** The stolen tremor: a tap's crack; the quake gathering in the fist (a loop of {@link #GATHERS}); pressed small; straining. */
+    public static final int GATHERS = 20;
+    public static final String QUAKE_TAP = "piece.yami.quake_tap";
+    public static final String QUAKE_GATHER = "piece.yami.quake_gather";
+    public static final String QUAKE_PRESS = "piece.yami.quake_press";
+    public static final String QUAKE_STRAIN = "piece.yami.quake_strain";
+    /** The air cracked; the blow through it; the whole of it broken. */
+    public static final String QUAKE_CRACK = "piece.yami.quake_crack";
+    public static final String QUAKE_BLOW = "piece.yami.quake_blow";
+    public static final String QUAKE_RUIN = "piece.yami.quake_ruin";
+    /** The quake driven into somebody held for it. */
+    public static final String QUAKE_BREAK = "piece.yami.quake_break";
+    /** The fist drawn back behind the head; the ground torn up by it. */
+    public static final String REND_WIND = "piece.yami.rend_wind";
+    public static final String REND = "piece.yami.rend";
+    /** World's End: up; down; and the end. */
+    public static final String END_RISE = "piece.yami.end_rise";
+    public static final String END_DIVE = "piece.yami.end_dive";
+    public static final String END_FALL = "piece.yami.end_fall";
+    /** The theft: the cloth thrown; struck from beneath; thrown off; both powers out; the laugh. */
+    public static final String CLOTH = "piece.yami.cloth";
+    public static final String CLOTH_HIT = "piece.yami.cloth_hit";
+    public static final String CLOTH_OFF = "piece.yami.cloth_off";
+    public static final String BOTH = "piece.yami.both";
+    public static final String LAUGH = "piece.yami.laugh";
+    public static final String CHUCKLE = "piece.yami.chuckle";
+
     /** Every event and its clips (assets/hexhaki/sounds/piece/yami/{clip}.ogg). */
     public static final String[][] EVENTS = {
         {CALL, "call"}, {BREATH, "breath1", "breath2", "breath3"}, {REACH, "reach"}, {CATCH, "catch1", "catch2"}, {CRUSH, "crush1", "crush2"},
@@ -75,5 +102,10 @@ public final class YamiSounds {
         {MASS, "mass1", "mass2"}, {SINK, "sink"}, {RISE, "rise"}, {BURST, "burst1", "burst2"}, {PRESS, "press"}, {THROW, "throw"},
         {HANG, "hang1", "hang2"}, {SILENCE, "silence"}, {NOVA, "nova1", "nova2"}, {AWAKEN, "awaken"}, {ECLIPSE, "eclipse"},
         {WORLD, "world1", "world2", "world3"}, {FIST, "fist"},
+        {QUAKE_TAP, "quake_tap1", "quake_tap2"}, {QUAKE_GATHER, "quake_gather1", "quake_gather2"}, {QUAKE_PRESS, "quake_press"},
+        {QUAKE_STRAIN, "quake_strain1", "quake_strain2"}, {QUAKE_CRACK, "quake_crack1", "quake_crack2"}, {QUAKE_BLOW, "quake_blow1", "quake_blow2"},
+        {QUAKE_RUIN, "quake_ruin"}, {QUAKE_BREAK, "quake_break1", "quake_break2"}, {REND_WIND, "rend_wind"},
+        {REND, "rend"}, {END_RISE, "end_rise"}, {END_DIVE, "end_dive"}, {END_FALL, "end_fall"}, {CLOTH, "cloth"},
+        {CLOTH_HIT, "cloth_hit1", "cloth_hit2"}, {CLOTH_OFF, "cloth_off"}, {BOTH, "both"}, {LAUGH, "laugh"}, {CHUCKLE, "chuckle1", "chuckle2"},
     };
 }

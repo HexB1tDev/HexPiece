@@ -338,7 +338,7 @@ public final class DarkArt {
         glove(ink, bx, by, bz, fx, fy, fz, sx, sy, sz, r, up, true, time, seed);
     }
 
-    /** {@code smokes}: whether ink smokes off it; not where that would lie over a face held close to the eater's own eyes. */
+    /** {@code smokes}: whether ink smokes off it; not before the eater's own eyes, where a wisp of it is a blot on the view. */
     public static void glove(Ink ink, double bx, double by, double bz, double fx, double fy, double fz, double sx, double sy, double sz, double r, double up,
                              boolean smokes, double time, int seed) {
         double dx = fx - bx;

@@ -171,6 +171,9 @@ public final class TreasureServer {
         if (FruitLedger.NIKA.equals(key)) {
             return GearData.hasFruit(player);
         }
+        if (Tremor.FRUIT.equals(key) && Tremor.has(player)) {
+            return true; // taken out of its eater: it lives in the darkness now
+        }
         Fruit fruit = FruitData.fruit(player);
         return fruit != null && fruit != Fruit.NONE && fruit.name().equals(key);
     }
@@ -388,6 +391,9 @@ public final class TreasureServer {
             String mine = held(player);
             if (mine != null) {
                 ledger.claim(mine, id);
+            }
+            if (Tremor.has(player)) {
+                ledger.claim(Tremor.FRUIT, id);
             }
         }
     }

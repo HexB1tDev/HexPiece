@@ -336,6 +336,7 @@ public final class BoltMesh {
         if (heavy) {
             n = coarse(bolt, frame, pixel, keep);
         }
+        pixel *= bolt.least;
         double[] all = S.d(n * 3);
         float[] widths = S.f(n);
         double[] local = S.d(3);

@@ -190,6 +190,9 @@ public final class Tumbles {
     /** How the limbs of {@code body}, one of the sea's people, lie while it is down ({@link StunFall#limp}); null: it is on its feet. */
     public static float[][] limp(LivingEntity body, float partial) {
         float[][] held = com.hexhaki.piece.client.yami.YamiFx.hanging(body, partial);
+        if (held == null) {
+            held = com.hexhaki.piece.client.yami.TremorFilm.robbed(body, partial);
+        }
         if (held != null) {
             return held;
         }

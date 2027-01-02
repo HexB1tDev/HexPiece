@@ -220,6 +220,9 @@ final class People {
             }
         }
 
+        /** Whether what {@link #painted} lays down hides what comes after it behind it (the ink of the darkness does). */
+        boolean stands;
+
         /** A see-through quad (world corners, where each is on {@code picture}, 0 to 1 and round again), {@code there} of it: it hides nothing. */
         void painted(double[][] p, float[] uv, double there, int[] picture, int pw, int ph) {
             for (int half = 0; half < 2; half++) {
@@ -283,6 +286,86 @@ final class People {
                     }
                     for (int i = 0; i < 3; i++) {
                         this.rgb[at * 3 + i] = this.rgb[at * 3 + i] * (1.0 - alpha) + (rgba >> 16 - 8 * i & 255) * alpha;
+                    }
+                    if (this.stands && alpha > 0.1) {
+                        this.depth[at] = z;
+                    }
+                }
+            }
+        }
+
+        /**
+         * The same of a picture whose colours are multiplied by their own alpha (yami/Glass): it covers and shines at once. Read smoothly, as the
+         * game reads it; {@code keeps}: a picture of the other kind, whose ink hides what is drawn behind it afterwards.
+         */
+        void glazed(double[][] p, float[] uv, int tint, double there, int[] picture, int pw, int ph) {
+            for (int half = 0; half < 2; half++) {
+                int[] of = half == 0 ? new int[] {0, 1, 2} : new int[] {0, 2, 3};
+                java.util.List<double[]> cut = new java.util.ArrayList<>();
+                for (int i = 0; i < 3; i++) {
+                    double[] a = this.seen(p[of[i]]);
+                    double[] b = this.seen(p[of[(i + 1) % 3]]);
+                    double[] s = {uv[of[i] * 2], uv[of[i] * 2 + 1]};
+                    double[] e = {uv[of[(i + 1) % 3] * 2], uv[of[(i + 1) % 3] * 2 + 1]};
+                    if (a[2] >= NEAR) {
+                        cut.add(new double[] {a[0], a[1], a[2], s[0], s[1]});
+                    }
+                    if (a[2] >= NEAR != b[2] >= NEAR) {
+                        double k = (NEAR - a[2]) / (b[2] - a[2]);
+                        cut.add(new double[] {a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, NEAR, s[0] + (e[0] - s[0]) * k, s[1] + (e[1] - s[1]) * k});
+                    }
+                }
+                for (int i = 1; i + 1 < cut.size(); i++) {
+                    this.glaze(cut.get(0), cut.get(i), cut.get(i + 1), tint, there, picture, pw, ph);
+                }
+            }
+        }
+
+        private void glaze(double[] a, double[] b, double[] c, int tint, double there, int[] picture, int pw, int ph) {
+            double ax = this.w * 0.5 + a[0] / a[2] * this.focal;
+            double ay = this.h * 0.5 - a[1] / a[2] * this.focal;
+            double bx = this.w * 0.5 + b[0] / b[2] * this.focal;
+            double by = this.h * 0.5 - b[1] / b[2] * this.focal;
+            double cx = this.w * 0.5 + c[0] / c[2] * this.focal;
+            double cy = this.h * 0.5 - c[1] / c[2] * this.focal;
+            double area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+            if (Math.abs(area) < 1e-9) {
+                return;
+            }
+            int x0 = (int) Math.max(0, Math.floor(Math.min(ax, Math.min(bx, cx))));
+            int x1 = (int) Math.min(this.w - 1, Math.ceil(Math.max(ax, Math.max(bx, cx))));
+            int y0 = (int) Math.max(0, Math.floor(Math.min(ay, Math.min(by, cy))));
+            int y1 = (int) Math.min(this.h - 1, Math.ceil(Math.max(ay, Math.max(by, cy))));
+            double[] t = new double[4];
+            for (int y = y0; y <= y1; y++) {
+                for (int x = x0; x <= x1; x++) {
+                    double px = x + 0.5;
+                    double py = y + 0.5;
+                    double k1 = ((px - ax) * (cy - ay) - (cx - ax) * (py - ay)) / area;
+                    double k2 = ((bx - ax) * (py - ay) - (px - ax) * (by - ay)) / area;
+                    double k0 = 1.0 - k1 - k2;
+                    if (k0 < 0 || k1 < 0 || k2 < 0) {
+                        continue;
+                    }
+                    double z = 1.0 / (k0 / a[2] + k1 / b[2] + k2 / c[2]);
+                    int at = y * this.w + x;
+                    if (z > this.depth[at] + 1e-7) {
+                        continue;
+                    }
+                    double u = (k0 * a[3] / a[2] + k1 * b[3] / b[2] + k2 * c[3] / c[2]) * z * pw - 0.5;
+                    double v = (k0 * a[4] / a[2] + k1 * b[4] / b[2] + k2 * c[4] / c[2]) * z * ph - 0.5;
+                    int u0 = (int) Math.floor(u);
+                    int v0 = (int) Math.floor(v);
+                    java.util.Arrays.fill(t, 0.0);
+                    for (int q = 0; q < 4; q++) {
+                        double part = ((q & 1) == 0 ? 1.0 - (u - u0) : u - u0) * ((q & 2) == 0 ? 1.0 - (v - v0) : v - v0);
+                        int rgba = picture[Math.floorMod(v0 + (q >> 1), ph) * pw + Math.floorMod(u0 + (q & 1), pw)];
+                        for (int i = 0; i < 4; i++) {
+                            t[i] += part * (rgba >> 24 - 8 * i & 255);
+                        }
+                    }
+                    for (int i = 0; i < 3; i++) {
+                        this.rgb[at * 3 + i] = Math.min(255.0, this.rgb[at * 3 + i] * (1.0 - t[0] / 255.0 * there) + t[i + 1] * there * (tint >> 16 - 8 * i & 255) / 255.0);
                     }
                 }
             }
@@ -659,6 +742,20 @@ final class People {
             Frame f = this.parts[2];
             Frame fore = Math.abs(this.bent[0]) < 1.0 ? f : f.copy().move(0, 4 / 16.0, 0).turnDeg(0, this.bent[0]).move(0, -4 / 16.0, 0);
             return fore.at(-0.5 / 16, 9.5 / 16, 0);
+        }
+
+        /** Where their left fist is, once drawn. */
+        double[] leftFist() {
+            Frame f = this.parts[3];
+            Frame fore = Math.abs(this.bent[1]) < 1.0 ? f : f.copy().move(0, 4 / 16.0, 0).turnDeg(0, this.bent[1]).move(0, -4 / 16.0, 0);
+            return fore.at(0.5 / 16, 9.5 / 16, 0);
+        }
+
+        /** The middle of their left fist ({@code along} 0 the shoulder, 1 the knuckles), once drawn. */
+        double[] leftFist(double along) {
+            Frame f = this.parts[3];
+            Frame fore = Math.abs(this.bent[1]) < 1.0 ? f : f.copy().move(0, 4 / 16.0, 0).turnDeg(0, this.bent[1]).move(0, -4 / 16.0, 0);
+            return fore.at(1.0 / 16, (12.0 * along - 2.0) / 16, 0);
         }
 
         /** Where their right elbow is, once drawn. */
