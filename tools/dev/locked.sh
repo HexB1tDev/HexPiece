@@ -4,7 +4,7 @@
 #
 # The two finished fruits stay as they are: Hito Hito no Mi, Model: Nika and Soru Soru no Mi. Every file of theirs, every sound event
 # they play and the shared art they are drawn with is compared with the version they were finished in: 1.5.6, and for the files of the
-# Soru Soru no Mi 2.6.8, which gave it its new looks and its first person.
+# Soru Soru no Mi 2.7.1, which has its new looks, its first person, and Napoleon in the third.
 # Usage: tools/dev/locked.sh   (ends with "locked: ok", or names what differs)
 cd "$(dirname "$0")/../.." || exit 1
 BASE=${BASE:-dcd4f9a}
@@ -12,7 +12,7 @@ OURS='/(gear|nika|gomu|bajrang)/|/(Nika|Gomu|Bajrang|StarGun|GiantThrow|Rubber)[
 OURS="$OURS"'|/C2S(Bajrang|Gomu|Nika)[A-Za-z]*\.java$|player_animation/(gear5?|nika|gomu|bajrang)_|sounds/piece/(gear|nika|theme)/'
 SOUL='/soru/|/(Soru|Homie|BlockHomie|HomieTalk|Napoleon|Ikoku|Maser|Conquest|SoulBar|SoulMotes|SoulArms|SoulView|SoulCamera)[A-Za-z]*\.java$'
 SOUL="$SOUL"'|player_animation/soru_|textures/piece/homies/|soul_?bar'
-SOULBASE=${SOULBASE:-$(git log -1 --format=%h --grep='^HexPiece 2\.6\.8:')}
+SOULBASE=${SOULBASE:-$(git log -1 --format=%h --grep='^HexPiece 2\.7\.1:')}
 SHARED='/radiance/Prism\.java$|/dragon/FireMesh\.java$|/client/fx/Glow\.java$|/client/radiance/PrismPass\.java$|/client/LoopSound\.java$'
 # The one change made since (2.0.9): the Bajrang Gun never touches a sea, a lake or a river, neither its water nor its bed
 # (bajrang/BajrangWater), and crushes the ships it lands on. Its files as they were left then, by their contents: any further change

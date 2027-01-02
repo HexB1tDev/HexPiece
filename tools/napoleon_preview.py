@@ -322,7 +322,7 @@ def napoleon_at(pose, form, age, dye=-1, coat=0.0, classes=None, arm="wide"):
         rnd = lambda seed: (math.sin(seed * 12.9898 + a * 78.233) * 43758.5453) % 1.0  # noqa: E731 (a stand-in for FireMesh.rand)
         m = m @ rig.tr(shake * (rnd(7) - 0.5) * 2.0, 0, shake * (rnd(11) - 0.5) * 2.0)
     pop = max(0.0, 1.0 - (age - ANGRY) / 6.0) if form == DEPLOY else 0.0
-    return [(mesh("sword", blade_out(form, age), coat, dye, pop, classes=classes, grip=grip_out(form, age) * hold(form, age), snap=snapped(form, age),
+    return [(mesh("sword", blade_out(form, age), coat, dye, pop, classes=classes, grip=grip_out(form, age), snap=snapped(form, age),
                   scowl=grim(form, age), plume=plume_over(form, age)), m)]
 
 

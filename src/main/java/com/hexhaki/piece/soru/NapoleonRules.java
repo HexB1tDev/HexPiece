@@ -252,11 +252,6 @@ public final class NapoleonRules {
         };
     }
 
-    /** {@link #grip(int, double)}; {@code own}: through his owner's own eyes none of it is seen, the fist is closed over it. */
-    public static double grip(int form, double age, boolean own) {
-        return own ? 0.0 : grip(form, age);
-    }
-
     /**
      * His size while held by his brim (blocks per unit of the hat form): the worn hat's ({@link #WORN_SCALE}) until his blade shoots out,
      * then drawn in to his guard's ({@link #HAT_SCALE}) as it does, so the blade comes out of him at his fighting size; in the X again,

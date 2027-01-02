@@ -334,7 +334,7 @@ public class SoulShots extends MoveScene {
         pose.seed = 5;
         pose.dye = -1;
         pose.blade = 1.0;
-        pose.grip = 0.0; // the fist is closed over it
+        pose.grip = 1.0; // the fist is closed round it
         pose.glare = 1.0;
         this.blade[0] = g.at(NapoleonRules.FOOT_AT[0], NapoleonRules.FOOT_AT[1], 0.0);
         this.blade[1] = g.at(NapoleonRules.TIP_AT[0], NapoleonRules.TIP_AT[1], 0.0);

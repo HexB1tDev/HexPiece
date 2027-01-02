@@ -12,15 +12,19 @@ package com.hexhaki.piece.client;
 
 import com.hexhaki.fruit.Fruit;
 import com.hexhaki.fruit.client.FruitClient;
+import com.hexhaki.piece.client.soru.IkokuFx;
+import com.hexhaki.piece.soru.NapoleonRules;
 import com.hexhaki.piece.soru.SoruRules;
 import com.hexhaki.piece.style.SoulView;
+import com.hexhaki.piece.sword.NapoleonItem;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.nbt.CompoundTag;
 
 /**
  * The Soru Soru no Mi's view: its moves are played through the player's own eyes (soru/SoulArms) or, for whoever chose the third person, in the frame
- * of whatever the homies do (style/SoulView), what is aimed at shown by the forms' reticle (client/FormAim). Maser Cannon alone turns the view to
- * the one from behind (client/sword/SwordCamera); the player's own eyes come back {@link SoulView#LINGER} ticks after it, if that is where the view was.
+ * of whatever the homies do (style/SoulView), what is aimed at shown by the forms' reticle (client/FormAim). Maser Cannon, and Napoleon for as long as he is a
+ * sword in the hand ({@link #blade}), turn the view to the one from behind (client/sword/SwordCamera); the player's own eyes come back
+ * {@link SoulView#LINGER} ticks after that, if that is where the view was.
  */
 public final class SoulCamera {
     /** When one's own last move was seen (the game's time). */
@@ -37,8 +41,18 @@ public final class SoulCamera {
         return SoruRules.shown(packed) ? packed : 0;
     }
 
-    /** Whether the view is to be from behind now: in Maser Cannon, or shortly after it. */
+    /** Whether Napoleon is a sword in the player's own hand now, or on his way into it or out of it: the X, his cuts, Ikoku Sovereignty. */
+    public static boolean blade(LocalPlayer player) {
+        net.minecraft.world.item.ItemStack held = player.m_21205_();
+        return NapoleonItem.is(held) && NapoleonItem.form(held) != NapoleonRules.HAT || IkokuFx.ghost(player.m_19879_(), 0.0F) >= 0.0;
+    }
+
+    /** Whether the view is to be from behind now: with Napoleon a sword in the hand, in Maser Cannon, or shortly after it. */
     public static boolean wanted(LocalPlayer player) {
+        if (blade(player)) {
+            last = FirstPersonLight.now();
+            return true;
+        }
         int packed = homies(player);
         if (packed == 0) {
             last = Long.MIN_VALUE / 4;
@@ -55,11 +69,11 @@ public final class SoulCamera {
         return lately;
     }
 
-    /** The frame of one's own homies now, or null when they are not out (or a gun in the hand keeps its own view and sight). */
+    /** The frame of one's own homies now, of Napoleon's blade without them, or null when none of them are out (or a gun in the hand keeps its own view and sight). */
     public static SoulView.Frame frame(LocalPlayer player) {
         int packed = homies(player);
         if (packed == 0) {
-            return null;
+            return blade(player) ? SoulView.BLADE : null;
         }
         int id = player.m_19879_();
         String clip = FirstPersonLight.current(id);

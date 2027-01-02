@@ -159,7 +159,7 @@ public final class ViewTests {
         }
     }
 
-    /** Maser Cannon alone is seen from behind, for as long as it lasts; every other move of the homies, and the ride, through one's own eyes. */
+    /** Maser Cannon is seen from behind for as long as it lasts, as Napoleon's blade always is ({@link #wired}); every other move of the homies, and the ride, through one's own eyes. */
     static void souls() throws Exception {
         for (int t = 0; t < com.hexhaki.piece.soru.MaserRules.BACK; t++) {
             Check.that(SoulView.behind("soru_maser", t), "Maser Cannon is seen in the third person " + t + " ticks in");
@@ -243,6 +243,11 @@ public final class ViewTests {
         }
         String camera = Files.readString(Path.of(main + "client/sword/SwordCamera.java"));
         Check.that(camera.contains("SoulCamera.wanted(player)") && camera.contains("SoulCamera.frame(player)"), "the Soru fruit's view is the camera's");
+        // Napoleon: from behind for as long as he is a sword in the hand, on his way into it and out of it, and through Ikoku Sovereignty
+        String souls = Files.readString(Path.of(main + "client/SoulCamera.java"));
+        Check.that(souls.contains("NapoleonItem.form(held) != NapoleonRules.HAT || IkokuFx.ghost(") && souls.contains("return blade(player) ? SoulView.BLADE : null;")
+            && souls.substring(souls.indexOf("static boolean wanted(")).indexOf("if (blade(player))") < souls.substring(souls.indexOf("static boolean wanted(")).indexOf("homies(player)"),
+            "Napoleon's blade turns the view to the one from behind, homies or none");
         Check.that(camera.contains("BodyLock.fallen() || mine && com.hexhaki.piece.client.BodyLock.elsewhere()"),
             "knocked down or in a scene, the view is left to them until they give it back");
         Check.that(Files.readString(Path.of(main + "client/FormAim.java")).contains("SwordCamera.soul()"), "its reticle is the forms'");

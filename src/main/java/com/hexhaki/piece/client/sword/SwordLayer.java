@@ -118,7 +118,6 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
             }
             if (katana == Katana.NAPOLEON && napoleon >= 0) {
                 NapoleonDraw.use(held, partialTick); // his dye
-                NapoleonDraw.gripped = true;
             }
             try {
                 draw(pose, buffers, light, player, katana, partialTick);

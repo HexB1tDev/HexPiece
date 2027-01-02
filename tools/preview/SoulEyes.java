@@ -119,7 +119,7 @@ public final class SoulEyes extends SoulShots {
         pose.dye = -1;
         pose.glare = NapoleonRules.grim(form, age);
         pose.blade = NapoleonRules.blade(form, age);
-        pose.grip = NapoleonRules.grip(form, age, true);
+        pose.grip = NapoleonRules.grip(form, age);
         pose.plume = NapoleonRules.plume(form, age);
         pose.snapped = form == NapoleonRules.DEPLOY && age >= NapoleonRules.SNAP ? age - NapoleonRules.SNAP : 1000.0;
         String name = hat ? HomieRig.NAPOLEON_HAT : HomieRig.NAPOLEON_SWORD;

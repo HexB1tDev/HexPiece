@@ -23,9 +23,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * The third person's view from behind while one's own blade is out of its saya, a gun is in the hand, or the Soru fruit's homies work. Maser Cannon
- * alone takes the view there by itself (the first person is switched away from at once, and again if picked meanwhile) and gives it back after if
- * that is where the view was. The camera goes through the original's hook (client/dragon/DragonCamera.position), stopped short of any block, and glides between:
+ * The third person's view from behind while one's own blade is out of its saya, a gun is in the hand, or the Soru fruit's homies work. Maser Cannon and
+ * Napoleon's blade alone take the view there by themselves (the first person is switched away from at once, and again if picked meanwhile) and give it
+ * back after if that is where the view was. The camera goes through the original's hook (client/dragon/DragonCamera.position), stopped short of any block, and glides between:
  * <ul>
  *   <li>a blade or a gun: {@link #SHOULDER} over the right shoulder, {@link #UP} higher and {@link #BACK} behind (the game's own is 4
  *       straight back), the blade's arc and the crosshair both in view; a gun aimed (client/gun/GunAim) is seen in the first person;</li>
@@ -111,7 +111,7 @@ public final class SwordCamera {
         boolean drawn;
         boolean aiming;
         boolean mine; // the Soru fruit's own wish alone, no blade's
-        boolean behind; // Maser Cannon alone is always seen from behind: every blade, every gun and every other move has a first person of its own
+        boolean behind; // Maser Cannon and Napoleon's blade are always seen from behind: every other blade, every gun and every other move has a first person of its own
         com.hexhaki.piece.style.SoulView.Frame frame;
         try {
             boolean beam = com.hexhaki.piece.client.soru.MaserFx.aiming(player.m_19879_());
@@ -120,7 +120,7 @@ public final class SwordCamera {
             drawn = drawn(player) || aiming;
             boolean soru = com.hexhaki.piece.client.SoulCamera.wanted(player);
             behind = beam || soru;
-            mine = soru && !drawn;
+            mine = soru && (!drawn || com.hexhaki.piece.client.SoulCamera.blade(player));
             drawn |= mine;
         } catch (RuntimeException failure) {
             com.hexhaki.piece.Guard.failed(failure, "SwordCamera.tick");

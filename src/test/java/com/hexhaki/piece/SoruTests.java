@@ -162,11 +162,16 @@ public final class SoruTests {
         own();
     }
 
-    /** In one's own eyes: none of his handle is ever seen, the fist is closed over it; the hand lets go of it only while his blade is in. */
-    private static void own() {
+    /** His handle is there whenever his blade is, in every hand, the fist closed round it; the hand lets go of it only while his blade is in. */
+    private static void own() throws Exception {
+        for (String file : new String[] {"client/sword/NapoleonDraw.java", "client/sword/SwordLayer.java"}) {
+            Check.that(!Files.readString(Path.of("src/main/java/com/hexhaki/piece/" + file)).contains("gripped ="), file + " never leaves his handle out");
+        }
+        Check.that(Files.readString(Path.of("src/main/java/com/hexhaki/piece/client/sword/NapoleonDraw.java")).contains("p.grip = NapoleonRules.grip(form, age);"),
+            "Napoleon: his handle is drawn in the hand that holds him");
         for (double t = 0.0; t <= NapoleonRules.DEPLOY_TICKS; t += 0.25) {
-            Check.that(NapoleonRules.grip(NapoleonRules.DEPLOY, t, true) == 0.0 && NapoleonRules.grip(NapoleonRules.RETRACT, t, true) == 0.0
-                && NapoleonRules.grip(NapoleonRules.BLADE, t, true) == 0.0, "Napoleon: no handle beside the fist that holds it");
+            Check.that(NapoleonRules.grip(NapoleonRules.BLADE, t) == 1.0 && (NapoleonRules.hold(NapoleonRules.DEPLOY, t) >= 0.999 || NapoleonRules.grip(NapoleonRules.DEPLOY, t) > 0.99),
+                "Napoleon: a handle in the fist that closes on it (t" + t + ")");
             double out = NapoleonRules.blade(NapoleonRules.DEPLOY, t);
             Check.that(out == 0.0 || NapoleonRules.hold(NapoleonRules.DEPLOY, t, true) == 0.0, "Napoleon: held as a sword as soon as his blade is out (t" + t + ")");
         }

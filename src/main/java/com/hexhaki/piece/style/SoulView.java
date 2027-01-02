@@ -13,8 +13,8 @@ package com.hexhaki.piece.style;
 /**
  * How the camera frames a player whose homies are out (the Soru Soru no Mi) in the third person: from behind and over them, each move in a frame
  * of its own, so that what the move draws round the player never stands between them and what they aim at. Every move is played through the
- * player's own eyes ({@link com.hexhaki.piece.soru.SoulArms}) but Maser Cannon ({@link #behind}); whoever plays in the third person has these
- * frames for all of them. Pure: client/sword/SwordCamera glides
+ * player's own eyes ({@link com.hexhaki.piece.soru.SoulArms}) but Maser Cannon ({@link #behind}) and whatever Napoleon does as a sword
+ * (client/SoulCamera.blade); whoever plays in the third person has these frames for all of them. Pure: client/sword/SwordCamera glides
  * from one frame to the next, tools/preview/SoulShots draws through the same ones, SoruTests holds the middle of the view clear.
  */
 public final class SoulView {
@@ -42,6 +42,10 @@ public final class SoulView {
     /** A soul pulled out of somebody: near, over the left shoulder, the hand and the soul between them in view. */
     public static final Frame POCUS = new Frame(-0.4, 2.0, 4.2);
 
+    /** Napoleon's blade in the hand with no homies about: over the shoulder as every drawn blade is seen (client/sword/SwordCamera), but the left one; over
+     * the right he would stand before whatever is aimed at. */
+    public static final Frame BLADE = new Frame(-0.85, 0.35, 3.7);
+
     /** How far off the camera and the player's own look meet (blocks): what is aimed at lies near the middle of the view from there on. */
     public static final double FOCUS = 20.0;
 
@@ -54,7 +58,7 @@ public final class SoulView {
     /** How long the view stays behind the player after such a move (ticks) before their own eyes are given back. */
     public static final int LINGER = 6;
 
-    /** Whether the view is turned to the one from behind {@code ticks} into {@code clip} (null: none): Maser Cannon alone, whose blade, homies and beam fill the view of whoever holds them. */
+    /** Whether {@code clip} by itself turns the view to the one from behind, {@code ticks} into it (null: none): Maser Cannon alone, whose blade, homies and beam fill the view of whoever holds them. */
     public static boolean behind(String clip, double ticks) {
         return "soru_maser".equals(clip) && ticks < 76;
     }

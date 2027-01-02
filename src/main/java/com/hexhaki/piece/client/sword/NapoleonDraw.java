@@ -66,11 +66,7 @@ public final class NapoleonDraw {
     /** Whether he is drawn as the item's picture: turned as his owner sees him, with his handle. */
     static boolean icon;
 
-    /** Whether a fist is closed on his handle as he is drawn: it covers it, his brim resting on the fist. */
-    static boolean gripped;
-
     static void reset() {
-        gripped = false;
         form = NapoleonRules.BLADE;
         age = 1000.0;
         dye = -1;
@@ -217,7 +213,6 @@ public final class NapoleonDraw {
                 pose.m_85841_(a, a, a);
                 pose.m_252880_(0.0F, (float) -NapoleonRules.GRIP_PX, 0.0F);
             }
-            gripped = true;
             inKatanaFrame(pose, buffers, light, coat);
             pose.m_85849_();
             return;
@@ -333,7 +328,7 @@ public final class NapoleonDraw {
         p.seed = 5;
         p.glare = NapoleonRules.grim(form, age);
         p.blade = NapoleonRules.blade(form, age);
-        p.grip = NapoleonRules.grip(form, age, own) * (gripped ? NapoleonRules.hold(form, age) : 1.0);
+        p.grip = NapoleonRules.grip(form, age);
         p.plume = NapoleonRules.plume(form, age);
         p.snapped = form == NapoleonRules.DEPLOY && age >= NapoleonRules.SNAP ? age - NapoleonRules.SNAP : 1000.0;
         HomieDraw.draw(pose, buffers, shape, p, light);
