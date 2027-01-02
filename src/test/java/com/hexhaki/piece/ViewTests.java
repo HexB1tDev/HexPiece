@@ -198,7 +198,7 @@ public final class ViewTests {
                         size *= SoruRules.HEAVEN_GROWTH;
                     } else if ("soru_maser".equals(clip)) {
                         MaserRules.homie(0, 0, 0, 0, sun, 40, at);
-                        size *= SoruRules.ENRAGED_GROWTH;
+                        size *= SoruRules.ENRAGED_GROWTH * MaserRules.DRAWN;
                     } else if (ride && !sun) {
                         at = new double[] {0, -1.62 - SoruRules.rideDrop(1), 0};
                         size *= SoruRules.RIDE_GROWTH;

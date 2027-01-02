@@ -460,18 +460,29 @@ public final class BattleTests {
         // an ultimate worth 30% of the target and a combo after it: kept almost whole
         double[][] ult = {{0, 13.5}, {10, 1}, {16, 1}, {22, 1}, {28, 1}, {34, 1.5}};
         Check.that(dealt(b, health, ult) > 0.97 * 19.0, "an ultimate and a combo after it count in full: " + dealt(b, health, ult));
-        // Maser Cannon's raw timeline (9 every 4 ticks for 40 ticks, 10 every 8, the 50 of its impact at the end) on one target
+        // Maser Cannon's raw timeline (soru/MaserRules): the needle, the beam, the blasts where it strikes, on one target by what it strikes
         java.util.List<double[]> maser = new java.util.ArrayList<>();
-        for (int t = 0; t < 40; t += 4) {
-            maser.add(new double[] {t, 9});
+        double raw = 0.0;
+        for (int f = 0; f < com.hexhaki.piece.soru.MaserRules.FIRE; f++) {
+            boolean swollen = com.hexhaki.piece.soru.MaserRules.swollen(f);
+            int every = com.hexhaki.piece.soru.MaserRules.HURT_EVERY;
+            if (f % every == (swollen ? com.hexhaki.piece.soru.MaserRules.NEEDLE % every : 0)) {
+                maser.add(new double[] {f, swollen ? com.hexhaki.piece.soru.MaserRules.HURT : com.hexhaki.piece.soru.MaserRules.PRICK_HURT});
+            }
+            if (f == com.hexhaki.piece.soru.MaserRules.NEEDLE + 1) {
+                maser.add(new double[] {f, com.hexhaki.piece.soru.MaserRules.IMPACT_HURT});
+            } else if (f == com.hexhaki.piece.soru.MaserRules.FIRE - 1) {
+                maser.add(new double[] {f, com.hexhaki.piece.soru.MaserRules.LAST_HURT});
+            } else if (swollen && f % com.hexhaki.piece.soru.MaserRules.SPLASH_EVERY == 0) {
+                maser.add(new double[] {f, com.hexhaki.piece.soru.MaserRules.SPLASH_HURT});
+            }
         }
-        for (int t = 0; t < 40; t += 8) {
-            maser.add(new double[] {t + 0.5, 10});
+        for (double[] h : maser) {
+            raw += h[1];
         }
-        maser.add(new double[] {40, 50});
-        maser.sort((x, y) -> Double.compare(x[0], y[0]));
         double m = dealt(b, health, maser.toArray(new double[0][]));
-        Check.that(m < health && m > 0.6 * health, "a full Maser Cannon (190 raw) is devastating but never a one-shot from full health: " + m);
+        Check.that(m < health && m > 0.6 * health, "a full Maser Cannon (" + raw + " raw) is devastating but never a one-shot from full health: " + m);
+        Check.that(raw > 230.0, "Maser Cannon, for three souls, is the heaviest beam there is: " + raw);
         // the dragon's charged beam held on a target: 12 every 4 ticks for 70 ticks and the explosions at its end
         java.util.List<double[]> beam = new java.util.ArrayList<>();
         for (int t = 0; t < 70; t += 4) {

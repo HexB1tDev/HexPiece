@@ -62,7 +62,7 @@ public class SoulShots extends MoveScene {
             default -> 16.0;
         };
         // the aim swept over those it is held on
-        double swing = move.equals("beam") || move.equals("maser") || move.equals("rest") || ride ? Math.sin(Math.max(0, t - 36) * 0.045) : 0.0;
+        double swing = move.equals("beam") || move.equals("rest") || ride ? Math.sin(Math.max(0, t - 36) * 0.045) : 0.0;
         this.target = new double[] {far * 0.55 * swing, move.equals("blitz") || move.equals("heaven") ? 0.0 : move.equals("down") ? 0.3 : 1.1, far};
         People.Body foe = this.somebody(0.0, far, "pirate_1", 180.0);
         if (!move.equals("pocus")) {
@@ -103,6 +103,14 @@ public class SoulShots extends MoveScene {
         double down = Math.toRadians(this.pitch + cam[4]);
         this.at = new double[] {this.eye[0] - Math.sin(yaw) * Math.cos(down), this.eye[1] - Math.sin(down), this.eye[2] + Math.cos(yaw) * Math.cos(down)};
         this.wide = 70.0;
+        if (System.getenv("ROUND") != null) {
+            // from round them: degrees off the facing (0: from behind, 90: the right side), how far, how high, looking how far ahead of them
+            double[] v = java.util.Arrays.stream(System.getenv("ROUND").split(",")).mapToDouble(Double::parseDouble).toArray();
+            double r = Math.toRadians(this.myYaw + v[0]);
+            double ahead = Math.toRadians(this.myYaw);
+            this.at = new double[] {this.me[0] - Math.sin(ahead) * v[3], this.me[1] + 1.0, this.me[2] + Math.cos(ahead) * v[3]};
+            this.eye = new double[] {this.at[0] + Math.sin(r) * v[1], this.me[1] + v[2], this.at[2] - Math.cos(r) * v[1]};
+        }
         if (System.getenv("SIDE") != null) {
             double side = Double.parseDouble(System.getenv("SIDE"));
             this.eye = new double[] {this.me[0] + side, this.me[1] + 1.9, this.me[2] + 2.2};
@@ -194,7 +202,7 @@ public class SoulShots extends MoveScene {
                 pose.glare = 1.0;
                 pose.laugh = move.equals("blitz") ? SoruRules.blitzStrength(storm) : 0.0;
                 pose.laughAt = t;
-                pose.roar = sun && beam || !sun && move.equals("point") || maser ? 1.0 : 0.0;
+                pose.roar = maser ? MaserRules.fed(t) : sun && beam || !sun && move.equals("point") ? 1.0 : 0.0;
                 pose.roarAt = 1000.0 + t;
             }
             if (move.equals("rest")) {
@@ -210,6 +218,22 @@ public class SoulShots extends MoveScene {
                 double tz = this.target[2] - at[2];
                 pose.yaw = Math.toDegrees(Math.atan2(-tx, tz));
                 pose.pitch = Math.max(-50.0, Math.min(50.0, Math.toDegrees(Math.atan2(-ty, Math.hypot(tx, tz)))));
+            }
+            if (maser) {
+                // his face to the blade, to where on it he blasts
+                this.napoleon(null, t, MaserRules.end(this.from));
+                double[] on = new double[3];
+                MaserRules.along(this.blade[0], this.blade[1], MaserMesh.struck(sun, t), on);
+                double ty = on[1] - at[1];
+                pose.yaw = Math.toDegrees(Math.atan2(at[0] - on[0], on[2] - at[2]));
+                pose.pitch = Math.max(-50.0, Math.min(50.0, Math.toDegrees(Math.atan2(-ty, Math.hypot(on[0] - at[0], on[2] - at[2])))));
+                double[] m = new double[6];
+                SoruArt.mouth(RigShots.rig().form(sun ? HomieRig.PROMETHEUS_ENRAGED : HomieRig.ZEUS_ENRAGED), pose, m);
+                if (sun) {
+                    MaserMesh.blaze(this.sink, m[0], m[1], m[2], on[0] - ex, on[1] - ey, on[2] - ez, MaserRules.fed(t), t, 7);
+                } else {
+                    MaserMesh.thunder(this.sink, m[0], m[1], m[2], on[0] - ex, on[1] - ey, on[2] - ez, MaserRules.fed(t), t, 7);
+                }
             }
             String name = sun ? angry ? HomieRig.PROMETHEUS_ENRAGED : HomieRig.PROMETHEUS_CALM : angry ? HomieRig.ZEUS_ENRAGED : HomieRig.ZEUS_CALM;
             HomieRig.Form form = RigShots.rig().form(name);
@@ -246,17 +270,15 @@ public class SoulShots extends MoveScene {
                 this.napoleon(to, t, MaserRules.end(this.from));
                 double[] hilt = {this.blade[0][0] - ex, this.blade[0][1] - ey, this.blade[0][2] - ez};
                 double[] tip = {this.blade[1][0] - ex, this.blade[1][1] - ey, this.blade[1][2] - ez};
-                if (t < MaserRules.CHARGE + 4) {
-                    MaserMesh.charge(this.sink, hilt[0], hilt[1], hilt[2], tip[0], tip[1], tip[2], MaserRules.charge(t), t,
-                        1.0 - clamp((t - MaserRules.CHARGE) / 4.0), 7);
-                }
+                MaserMesh.charge(this.sink, hilt, tip, MaserRules.charge(t) * (1.0 - clamp((t - MaserRules.CHARGE) / 3.0)), MaserRules.breath(t), t, 7);
                 if (t >= MaserRules.CHARGE && MaserRules.strength(t) > 0.01) {
                     double dx = this.target[0] - ex - tip[0];
                     double dy = this.target[1] - ey - tip[1];
                     double dz = this.target[2] - ez - tip[2];
                     double l = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                    MaserMesh.beam(this.sink, tip[0], tip[1], tip[2], dx / l, dy / l, dz / l, MaserRules.front(t - MaserRules.CHARGE, l), l,
-                        MaserRules.strength(t), t - MaserRules.CHARGE, 7);
+                    double fired = t - MaserRules.CHARGE + 0.5;
+                    double reach = System.getenv("FAR") == null ? l : Double.parseDouble(System.getenv("FAR"));
+                    MaserMesh.beam(this.sink, tip[0], tip[1], tip[2], dx / l, dy / l, dz / l, MaserRules.front(fired, reach), reach, fired, 1.0, 7);
                 }
             }
             case "pocus" -> {
@@ -337,7 +359,10 @@ public class SoulShots extends MoveScene {
         pose.grip = 1.0; // the fist is closed round it
         pose.glare = 1.0;
         this.blade[0] = g.at(NapoleonRules.FOOT_AT[0], NapoleonRules.FOOT_AT[1], 0.0);
-        this.blade[1] = g.at(NapoleonRules.TIP_AT[0], NapoleonRules.TIP_AT[1], 0.0);
+        this.blade[1] = g.at(MaserRules.FRONT_AT[0], MaserRules.FRONT_AT[1], 0.0);
+        if (to == null) {
+            return; // only where his blade is
+        }
         if (System.getenv("TIP") != null) {
             double r = Math.toRadians(this.myYaw);
             for (double[] p : this.blade) {

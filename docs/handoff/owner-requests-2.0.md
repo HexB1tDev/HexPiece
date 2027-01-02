@@ -473,4 +473,18 @@ Turned down: Poneglyphs and Laugh Tale ("it's not confirmed in the show how it e
     Preview: tools/preview/NapoleonShots. STANDING RULE.
 124. Maser Cannon again (2027-01-02): "not only does the beam need to be way more destructive and a lot faster, it should be like a really thin beam at first, but then enlarge suddenly ... really, really long and reach ... really, really far. Should take longer to charge ... The user points Napoleon straight forward ... horizontal ...
     Zeus and Prometheus ... each one of them looks at Napoleon. One of them blasts fire into the blade. The other one blasts the lightning. Both of them in the angry state, and then Napoleon fires the beam. But during this beam, the player cannot move or rotate the camera at all. It is meant to be very devastating considering it takes 3 souls."
-    OPEN, 2.7.2, before 120.
+    Drawn by hand on a picture of the old pose ("I said straightforward, horizontal ... The red is the blade position, and the green is the beam"): the blade runs LEVEL straight ahead out of the
+    fist at the chest's height, only its hooked tip curling UP at the far end; the beam goes straight on from there at the same height, thin where it leaves and wider further out.
+    Then, on a picture of the new pose with a green circle: "The beam should be coming from where the ... green circle is being highlighted, not the very tip of the sword": the circle is round the
+    FRONT of the blade's curve, its outer edge, at the height of the hand. And "look at the pose": no arms flung out, a strong pose.
+    DONE in 2.7.2 (soru/MaserRules, MaserMesh, server/MaserServer, tools/maser_clip.py; tools/preview now bends a player at the waist as the game does).
+125. CHAPTER 2, version 3.0.0 (2027-01-02), the next big update, ONE release: "Update will be called chapter 2, and we're going to change the version to 3.0.0 and start counting from there. After this update, there will be no more chapters until I say so" (STANDING RULE: 3.0.1 and after carry no chapter's name). OPEN. Its parts:
+    a. "where we are going to publicly announce Yami Yami no Mi with all of its traits and powers and perks in Quest": the announcement in the release's notes and the guide.
+    b. "achievements for everything in the game, like eat your first devil fruit, kill your first marine, get a bounty of this, and that, whatsoever. Become king of the pirates, being like the final one, like the really hard one, obviously."
+    c. "custom books that like tell the story of like the warlords and all".
+    d. "more detail to the current warlords of the sea that are currently the NPCs, so they have more meaning aside from just being that one NPC that lives there".
+    e. "I want people to comment on your jewels that you're wearing."
+    f. "more reactions of you eating a devil fruit in front of them".
+    g. "more engaging animations, like with everything ... some people like recoiling when they see like devil fruit power, especially the Yami Yami no Mi. That thing is terrifying."
+    h. "better the admirals ... make them taller as well, and just more menacing overall. They're too meh".
+    i. "pacifistas, which are basically like robot people that like walk around and like shoot like light beams from their mouths in hands, like basically the same ones as the light right click ... I don't want Kuma. I want like actual like of our NPCs, just like a bunch of big ones, you know, that are clearly robots. You should be able to tell."

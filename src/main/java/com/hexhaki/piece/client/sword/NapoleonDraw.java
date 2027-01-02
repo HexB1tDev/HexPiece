@@ -285,12 +285,12 @@ public final class NapoleonDraw {
         dye = dyed;
     }
 
-    /** Whose Maser Cannon he is drawn in now (-1: nobody's), and where his mouth and his point were last drawn in the world, by whose he is. */
+    /** Whose Maser Cannon he is drawn in now (-1: nobody's), and where the foot of his blade and the front of its curve were last drawn in the world, by whose he is. */
     private static int cannon = -1;
     private static final java.util.Map<Integer, double[]> CANNONS = new java.util.HashMap<>();
     private static final long FRESH = 250_000_000L;
 
-    /** His blade as it is drawn in {@code entity}'s hands through Maser Cannon: {its foot, its point} in the world; null when he was not drawn of late. */
+    /** His blade as it is drawn in {@code entity}'s hands through Maser Cannon: {its foot, the front of its curve} in the world; null when he was not drawn of late. */
     public static double[][] cannon(int entity) {
         double[] at = CANNONS.get(entity);
         if (at == null || System.nanoTime() - (long) at[6] > FRESH) {
@@ -303,7 +303,7 @@ public final class NapoleonDraw {
     private static void aimed(PoseStack pose) {
         org.joml.Matrix4f m = pose.m_85850_().m_252922_();
         double[] foot = SwordFx.world(m, (float) NapoleonRules.FOOT_AT[0], (float) NapoleonRules.FOOT_AT[1], 0.0F);
-        double[] tip = SwordFx.world(m, (float) NapoleonRules.TIP_AT[0], (float) NapoleonRules.TIP_AT[1], 0.0F);
+        double[] tip = SwordFx.world(m, (float) MaserRules.FRONT_AT[0], (float) MaserRules.FRONT_AT[1], 0.0F);
         if (CANNONS.size() > 64) {
             CANNONS.clear();
         }

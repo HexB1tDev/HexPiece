@@ -293,6 +293,7 @@ abstract class MoveScene {
         user.file = "art/user_skin.png";
         user.woman = false;
         user.elbows = true;
+        user.waist = true;
         user.x = this.me[0];
         user.y = this.me[1];
         user.z = this.me[2];

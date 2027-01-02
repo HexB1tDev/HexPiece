@@ -31,14 +31,13 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 5.3.6, M: Maser Cannon (soru/MaserRules): the three special homies' ultimate. Three souls; Napoleon called into the
- * hand as for Ikoku Sovereignty (wherever he is; the item never moves: client/soru/IkokuFx draws him), held forward in both hands
- * (soru_maser); Prometheus enraged and Zeus his black thundercloud gather round his blade (client/soru/SoruFx), its flames and its
- * deep-purple lightning winding round it as it charges ({@link MaserRules#CHARGE} ticks, the feet planted); then the beam pours from his
- * point onto what the look is on for {@link MaserRules#FIRE} ticks (its aim following the look, slowly): every foe along it hurt and set alight
- * every few ticks (it pierces them all), a great explosion where it first strikes (the Conqueror's lightning thrown out of it, POINT
- * ONE: UoMoves.explode), a crater, and smaller blasts where it keeps striking. Then the homies are calm and home at once, and Napoleon goes
- * back to what he was. Clients: S2CUoFx {@link SoruMoves#MASER} (client/soru/MaserFx).
+ * M, Maser Cannon (soru/MaserRules): the three special homies' ultimate. Three souls; Napoleon called into the hand as for Ikoku Sovereignty (wherever
+ * he is; the item never moves: client/soru/IkokuFx draws him) and pointed straight ahead, level, in both hands (soru_maser); Prometheus and Zeus, both
+ * enraged, float on either side of his blade and blast their fire and lightning into it, the feet planted; then the beam leaves the front of his blade: a
+ * needle that is there at once, as far as it goes, and a moment later swells into a beam that hurts and burns everyone along it, tears out the land in
+ * its way, blows up where it strikes and bores on through it, and dies in the greatest blast of all. Its aim is the look's as it leaves and never turns
+ * again; whoever fires it can neither move nor look about until it is over (client/dragon/AimLock). Then the homies are calm and home at once, and
+ * Napoleon goes back to what he was. Clients: S2CUoFx {@link SoruMoves#MASER} (client/soru/MaserFx).
  */
 final class MaserServer {
     private static int serial;
@@ -53,9 +52,12 @@ final class MaserServer {
         final int id;
         float yaw;
         float pitch;
+        /** The front of his blade and the beam's way from it, as it swells fixed for good; how far it strikes, and how far out the land is torn. */
+        Vec3 origin;
+        Vec3 way;
         double reach;
-        double near;
-        boolean fired;
+        double torn = MaserRules.TEAR_FROM;
+        boolean pricked;
         boolean struck;
         boolean calmed;
         boolean down;
@@ -114,11 +116,11 @@ final class MaserServer {
         ItoMoves.sound(player, player.m_146892_(), UoSounds.CHARGE_BUILD, 2.0F, 0.85F);
     }
 
-    /** Where Napoleon's blade held forward is ({@code u} 0 his guard, 1 his point): as soru_maser holds him, along the body's facing. */
+    /** Where Napoleon's blade held out is ({@code u} 0 its foot, 1 the front of its curve): as soru_maser holds him, along the look. */
     static Vec3 blade(ServerPlayer player, double u) {
         Vec3 eye = player.m_146892_();
         double[] out = new double[3];
-        MaserRules.blade(eye.f_82479_, eye.f_82480_, eye.f_82481_, player.f_20883_, u, out);
+        MaserRules.blade(eye.f_82479_, eye.f_82480_, eye.f_82481_, player.m_146908_(), u, out);
         return new Vec3(out[0], out[1], out[2]);
     }
 
@@ -143,19 +145,20 @@ final class MaserServer {
         }
         int fireEnd = MaserRules.CHARGE + MaserRules.FIRE;
         if (t < MaserRules.CHARGE) {
-            // 5.3.7: aimed freely while it charges (the beam leaves where the look is at the let-go; then the look is held there:
-            // client/dragon/AimLock)
+            // aimed freely while it charges: the beam leaves where the look is at the let-go
             move.yaw = player.m_146908_();
             move.pitch = player.m_146909_();
+            voices(player, move, (int) t);
         }
         if (t < fireEnd) {
-            // planted while it charges and pours
+            // planted while it charges, held where it is while it pours, his blade along the look
             Vec3 v = player.m_20184_();
-            player.m_20256_(new Vec3(v.f_82479_ * 0.25, Math.min(v.f_82480_, 0.0), v.f_82481_ * 0.25));
+            player.m_20256_(t < MaserRules.CHARGE ? new Vec3(0.0, Math.min(v.f_82480_, 0.0), 0.0) : Vec3.f_82478_);
             player.f_19864_ = true;
+            player.f_20883_ = player.f_20885_;
         }
         if (t >= MaserRules.CHARGE && t < fireEnd) {
-            pour(player, level, move, t - MaserRules.CHARGE);
+            pour(player, level, move, (int) (t - MaserRules.CHARGE));
         }
         if (!move.calmed && t >= fireEnd) {
             // Prometheus and Zeus go back to their usual models and places at once
@@ -180,13 +183,31 @@ final class MaserServer {
         }
     }
 
-    /** One tick of the beam, {@code f} ticks after it left. */
-    static void pour(ServerPlayer player, ServerLevel level, Maser move, long f) {
-        // its aim on the look (held by the client from the let-go: client/dragon/AimLock), met within a tick or two of the let-go
+    /** What is heard as the two blast him: Prometheus's fire, Zeus's lightning. */
+    static void voices(ServerPlayer player, Maser move, int t) {
+        Vec3 at = blade(player, 0.5);
+        if (t == MaserRules.GATHER + 2) {
+            ItoMoves.sound(player, at, SoruSounds.NAPOLEON_GROWL, 1.6F, 0.8F);
+        }
+        if (t == MaserRules.POURED) {
+            ItoMoves.sound(player, at, UoSounds.FLAME_START, 2.0F, 1.0F);
+            ItoMoves.sound(player, at, SoruSounds.BLITZ, 1.6F, 1.1F);
+        }
+        if (t > MaserRules.POURED && t < MaserRules.BREATH) {
+            if ((t - MaserRules.POURED) % 7 == 0) {
+                ItoMoves.sound(player, at, SoruSounds.BOLT, 1.2F, 0.9F + 0.6F * (float) MaserRules.charge(t));
+            }
+            if ((t - MaserRules.POURED) % 12 == 4) {
+                ItoMoves.sound(player, at, SoruSounds.BEAM_LOOP, 2.0F, 0.9F + 0.5F * (float) MaserRules.charge(t));
+            }
+        }
+    }
+
+    /** The needle's aim: off the front of his blade onto what the look is on, the first foe on it, else the first block. */
+    static void aim(ServerPlayer player, ServerLevel level, Maser move) {
+        // the client holds the look from the let-go; the server has it a few ticks later
         move.yaw = (float) MaserRules.follow(move.yaw, player.m_146908_());
         move.pitch = (float) Math.max(-89.0, Math.min(89.0, MaserRules.follow(move.pitch, player.m_146909_())));
-        // out of his very point onto what the look is on: the first foe on it, else the first block (his point is over the head and to the side, so a
-        // beam along the look itself would pass by what is aimed at)
         Vec3 eye = player.m_146892_();
         Vec3 look = way(move);
         BlockHitResult seen = Hulls.clip(level, eye, eye.m_82549_(look.m_82490_(MaserRules.RANGE)), player);
@@ -196,62 +217,137 @@ final class MaserServer {
             e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
             java.util.Optional<Vec3> on = body.m_20191_().m_82400_(MaserRules.ON).m_82371_(eye, sight);
             if (on.isPresent()) {
-                meet = Math.min(meet, Math.max(MaserRules.NEAREST, on.get().m_82554_(eye)));
+                meet = Math.min(meet, on.get().m_82554_(eye));
             }
         }
-        move.near = MaserRules.near(f == 0 ? Double.NaN : move.near, meet);
-        Vec3 from = blade(player, 1.0);
-        Vec3 dir = look;
-        if (Hulls.clip(level, eye, from, player).m_6662_() == HitResult.Type.BLOCK) {
-            from = eye; // his point in a low ceiling or a wall beside him: struck from the eye, so it never ends over his own head
+        move.origin = blade(player, 1.0);
+        move.way = look;
+        if (Hulls.clip(level, eye, move.origin, player).m_6662_() == HitResult.Type.BLOCK) {
+            move.origin = eye; // his blade in a wall: struck from the eye
         } else {
-            dir = eye.m_82549_(look.m_82490_(1.0 / move.near)).m_82546_(from).m_82541_();
+            move.way = eye.m_82549_(look.m_82490_(Math.max(MaserRules.NEAREST, meet))).m_82546_(move.origin).m_82541_();
         }
-        BlockHitResult hit = Hulls.clip(level, from, from.m_82549_(dir.m_82490_(MaserRules.RANGE)), player);
+    }
+
+    /** One tick of the beam, {@code f} ticks after it left. */
+    static void pour(ServerPlayer player, ServerLevel level, Maser move, int f) {
+        if (!MaserRules.swollen(f) || move.origin == null) {
+            aim(player, level, move);
+        }
+        boolean swollen = MaserRules.swollen(f);
+        Vec3 from = move.origin;
+        Vec3 dir = move.way;
+        Vec3 far = com.hexhaki.piece.Loaded.reach(level, from, from.m_82549_(dir.m_82490_(MaserRules.RANGE)));
+        BlockHitResult hit = Hulls.clip(level, from, far, player);
         boolean block = hit.m_6662_() == HitResult.Type.BLOCK;
-        move.reach = block ? hit.m_82450_().m_82554_(from) : MaserRules.RANGE;
-        double front = MaserRules.front(f + 1, move.reach);
+        move.reach = Math.max(0.5, (block ? hit.m_82450_() : far).m_82554_(from));
+        double front = MaserRules.front(swollen ? f - MaserRules.NEEDLE + 1 : f + 1, move.reach);
+        double seen = MaserRules.front(f + 1, move.reach);
         Vec3 end = from.m_82549_(dir.m_82490_(front));
         if (f == 0) {
-            move.fired = true;
-            ItoMoves.sound(player, from, UoSounds.BEAM, 3.0F, 0.7F);
-            com.hexhaki.fx.Impact.quake(level, player.m_20182_(), 20.0, 0.5F, MaserRules.FIRE);
+            // the needle
+            ItoMoves.sound(player, from, SoruSounds.BOLT, 3.0F, 1.9F);
+            ItoMoves.sound(player, from, SoruSounds.NAPOLEON_SNAP, 2.0F, 1.5F);
         }
-        if (f % 2 == 0) {
+        if (f == MaserRules.NEEDLE) {
+            // it swells
+            ItoMoves.sound(player, from, UoSounds.BLAST, 4.0F, 1.0F);
+            ItoMoves.sound(player, from, UoSounds.BEAM, 4.0F, 0.7F);
+            ItoMoves.sound(player, from, SoruSounds.BLITZ, 3.0F, 0.7F);
+            com.hexhaki.fx.Impact.quake(level, player.m_20182_(), 40.0, 0.9F, MaserRules.FIRE - MaserRules.NEEDLE);
+        }
+        if (f % 2 == 0 || f == MaserRules.NEEDLE) {
             // every client draws it from the point it is told, along the way it is told, as far as it strikes
-            SoruMoves.fx(player, SoruMoves.MASER, move.id, from, dir, SoruMoves.MASER_BEAM, move.reach, (int) f);
+            SoruMoves.fx(player, SoruMoves.MASER, move.id, from, dir, SoruMoves.MASER_BEAM, move.reach, f);
         }
-        if (f % MaserRules.HURT_EVERY == 0) {
-            // it pierces: everyone along it, hurt and set alight
-            AABB box = UoMoves.box(from, end).m_82400_(MaserRules.REACH + 1.0);
-            ShipStrikes.line(player, from, end, MaserRules.REACH, MaserRules.HURT); // 5.4.0: through every hull on it
-            for (LivingEntity body : level.m_6443_(LivingEntity.class, box,
-                e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
-                Vec3 at = StyleCombat.middle(body);
-                double along = Math.max(0.0, Math.min(front, at.m_82546_(from).m_82526_(dir)));
-                if (at.m_82554_(from.m_82549_(dir.m_82490_(along))) <= MaserRules.REACH + body.m_20205_() * 0.5) {
-                    if (MaguMoves.hurt(player, body, MaserRules.HURT)) {
-                        body.m_20254_(MaserRules.BURN);
-                    }
-                }
+        if (f % MaserRules.HURT_EVERY == (swollen ? MaserRules.NEEDLE % MaserRules.HURT_EVERY : 0)) {
+            hurt(player, level, from, dir, swollen ? front : seen, f, swollen);
+        }
+        boolean terrain = PieceConfig.get(PieceConfig.TERRAIN, true);
+        if (!swollen) {
+            if (!move.pricked && block && seen >= move.reach - 1.0E-6) {
+                move.pricked = true;
+                SoruMoves.fx(player, SoruMoves.MASER, move.id, from.m_82549_(dir.m_82490_(seen)), dir, SoruMoves.MASER_IMPACT, 1.2, 0);
+            }
+            return;
+        }
+        if (terrain) {
+            tear(player, level, move, front);
+        }
+        if (!block || front < move.reach - 1.0E-6) {
+            return; // on its way, or out over nothing
+        }
+        if (!move.struck) {
+            // where it first strikes swollen (the Conqueror's lightning thrown out of every blast: UoMoves.explode)
+            move.struck = true;
+            blast(player, level, move, end, MaserRules.IMPACT, MaserRules.IMPACT_HURT, 6, MaserRules.IMPACT_KNOCK);
+            if (terrain) {
+                Craters.open(level, player, end, MaserRules.IMPACT * 0.6);
+            }
+            com.hexhaki.fx.Impact.quake(level, end, MaserRules.IMPACT * 4.0 + 20.0, 1.0F, 24);
+            ItoMoves.sound(player, end, UoSounds.BLAST, 4.0F, 0.85F);
+        } else if (f == MaserRules.FIRE - 1) {
+            // the last and greatest
+            blast(player, level, move, end, MaserRules.LAST, MaserRules.LAST_HURT, 8, MaserRules.LAST_KNOCK);
+            if (terrain) {
+                Craters.open(level, player, end, MaserRules.LAST * 0.75);
+            }
+            com.hexhaki.fx.Impact.quake(level, end, MaserRules.LAST * 4.0 + 24.0, 1.0F, 34);
+            ItoMoves.sound(player, end, UoSounds.BLAST, 5.0F, 0.65F);
+        } else {
+            if (terrain && f % MaserRules.BORE_EVERY == 0) {
+                Craters.open(level, player, end.m_82549_(dir.m_82490_(MaserRules.BORE_IN)), MaserRules.BORE);
+            }
+            if (f % MaserRules.SPLASH_EVERY == 0) {
+                blast(player, level, move, end, MaserRules.SPLASH, MaserRules.SPLASH_HURT, 4, 1.0);
             }
         }
-        if (front >= move.reach - 1.0E-6) {
-            if (!move.struck) {
-                move.struck = true;
-                // the impact: a great explosion where it first strikes (the Conqueror's lightning thrown out of it: POINT ONE)
-                UoMoves.explode(player, level, end, dir, MaserRules.IMPACT, MaserRules.IMPACT_HURT, 4, MaserRules.IMPACT_KNOCK);
-                if (block && PieceConfig.get(PieceConfig.TERRAIN, true)) {
-                    Craters.open(level, player, end, MaserRules.IMPACT * 0.55);
-                }
-                com.hexhaki.fx.Impact.quake(level, end, MaserRules.IMPACT * 4.0 + 16.0, 0.8F, 24);
-                SoruMoves.fx(player, SoruMoves.MASER, move.id, end, dir, SoruMoves.MASER_IMPACT, MaserRules.IMPACT, 0);
-                ItoMoves.sound(player, end, UoSounds.BLAST, 4.0F, 0.85F);
-            } else if (f % MaserRules.SPLASH_EVERY == 0) {
-                UoMoves.explode(player, level, end, dir, MaserRules.SPLASH, MaserRules.SPLASH_HURT, 3, 0.8);
-                SoruMoves.fx(player, SoruMoves.MASER, move.id, end, dir, SoruMoves.MASER_IMPACT, MaserRules.SPLASH, 0);
+    }
+
+    private static void blast(ServerPlayer player, ServerLevel level, Maser move, Vec3 at, double radius, float damage, int fire, double knock) {
+        UoMoves.explode(player, level, at, move.way, radius, damage, fire, knock);
+        SoruMoves.fx(player, SoruMoves.MASER, move.id, at, move.way, SoruMoves.MASER_IMPACT, radius, 0);
+    }
+
+    /** Everyone along it as far as {@code front}, hurt and set alight: it pierces them all. */
+    private static void hurt(ServerPlayer player, ServerLevel level, Vec3 from, Vec3 dir, double front, int f, boolean swollen) {
+        Vec3 end = from.m_82549_(dir.m_82490_(front));
+        double widest = swollen ? MaserRules.REACH : MaserRules.PRICK;
+        float damage = swollen ? MaserRules.HURT : MaserRules.PRICK_HURT;
+        ShipStrikes.line(player, from, end, widest, damage); // through every hull on it
+        for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(from, end).m_82400_(widest + 1.0),
+            e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
+            Vec3 at = StyleCombat.middle(body);
+            double along = Math.max(0.0, Math.min(front, at.m_82546_(from).m_82526_(dir)));
+            double wide = swollen ? Math.max(1.0, Math.min(widest, MaserRules.radius(MaserRules.NEEDLE + 12.0, along) + 0.2)) : widest;
+            if (at.m_82554_(from.m_82549_(dir.m_82490_(along))) <= wide + body.m_20205_() * 0.5 && MaguMoves.hurt(player, body, damage)) {
+                body.m_20254_(MaserRules.BURN);
             }
         }
+    }
+
+    /** The land it passes through torn out of its way, as far as it has run ({@code front}). */
+    private static void tear(ServerPlayer player, ServerLevel level, Maser move, double front) {
+        for (int k = 0; k < MaserRules.TEAR_MOST && move.torn < Math.min(front, move.reach); k++) {
+            Vec3 at = move.origin.m_82549_(move.way.m_82490_(move.torn));
+            double wide = Math.min(MaserRules.TEAR, MaserRules.radius(MaserRules.NEEDLE + 12.0, move.torn));
+            if (land(level, at, wide)) {
+                Craters.open(level, player, at, wide);
+            }
+            move.torn += MaserRules.TEAR_STEP;
+        }
+    }
+
+    /** Whether there is land within {@code wide} of {@code at}, under, over or beside it. */
+    private static boolean land(ServerLevel level, Vec3 at, double wide) {
+        double w = wide * 0.85;
+        for (double[] o : new double[][] {{0, -w, 0}, {0, 0, 0}, {w, 0, 0}, {-w, 0, 0}, {0, 0, w}, {0, 0, -w}, {0, w, 0}}) {
+            net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.m_274561_(at.f_82479_ + o[0], at.f_82480_ + o[1], at.f_82481_ + o[2]);
+            if (com.hexhaki.piece.Loaded.at(level, pos) && !level.m_8055_(pos).m_60795_()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Broken off (his blade put away, death, the powers off): the homies calm at once, every client stops drawing it. */

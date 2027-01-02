@@ -40,13 +40,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 5.3.6, Maser Cannon as every client sees it (server/MaserServer's messages, S2CUoFx {@link SoruMoves#MASER}, handed here by SoruFx).
- * Napoleon is drawn in the hand as for Ikoku Sovereignty (client/soru/IkokuFx's ghost, on soru/MaserRules' timeline); Prometheus and
- * Zeus gather by his blade (SoruFx.follow) and snap home the moment it is over. While it charges, Prometheus's flames stream up the
- * blade to the heart gathering at his point and Zeus's deep-purple lightning crackles round the blade (soru/MaserMesh.charge; the bolts
- * the Soul-Soul fruit's own: the Conqueror's lightning in deep purple, client/haki/HakiBolts); the beam (soru/MaserMesh.beam) pours
- * from his point as the server says, Zeus's lightning coiling round it and branching off it; where it strikes, the Dragon's explosion.
- * Drawn once a frame after the particles through the game's debugQuads type, eye-centred, as every fruit's 3D art is.
+ * Maser Cannon as every client sees it (server/MaserServer's messages, S2CUoFx {@link SoruMoves#MASER}, handed here by SoruFx). Napoleon is drawn in the
+ * hands as for Ikoku Sovereignty (client/soru/IkokuFx's ghost, on soru/MaserRules' timeline); Prometheus and Zeus float on either side of his blade,
+ * their faces to it (SoruFx), and blast it out of their open mouths (soru/MaserMesh.blaze, thunder) until it is full (charge); then the beam
+ * (soru/MaserMesh.beam), the needle and its swelling, pours off the front of his blade as the server says, Zeus's lightning branching off it (the
+ * Conqueror's lightning in deep purple, client/haki/HakiBolts); where it strikes, the Dragon's explosion. Whoever fires it stands still, and from the
+ * let-go to its end neither moves nor looks about (client/dragon/AimLock). Drawn once a frame after the particles through the game's debugQuads type,
+ * eye-centred, as every fruit's 3D art is.
  */
 @Mod.EventBusSubscriber(modid = "hexhaki", value = Dist.CLIENT)
 public final class MaserFx {
@@ -202,8 +202,13 @@ public final class MaserFx {
                 it.remove();
                 continue;
             }
+            if (age < MaserRules.CHARGE + MaserRules.FIRE && c.offAt < 0 && level.m_6815_(c.user) instanceof LivingEntity owner) {
+                // the body along the look: his blade lies on the line it is aimed along
+                owner.f_20883_ = owner.f_20885_;
+                owner.f_20884_ = owner.f_20886_;
+            }
             if (age == MaserRules.CHARGE && minecraft.f_91074_ != null && c.user == minecraft.f_91074_.m_19879_()) {
-                // 5.3.7: one's own view held where the beam leaves, as long as it pours
+                // one's own body and view held from the let-go until it is over
                 AimLock.beam(c.user, minecraft.f_91074_.m_146908_(), minecraft.f_91074_.m_146909_(), MaserRules.FIRE + 1);
             }
             lightning(level, c, age);
@@ -211,72 +216,66 @@ public final class MaserFx {
         BOOMS.removeIf(b -> clock - b.born > UoFire.BURST_LIFE);
     }
 
-    /** Zeus's deep-purple lightning: crackling round the blade while it charges, coiled round the beam and branching off it as it pours. */
+    /** No step is taken while one's own cannon charges: the feet are planted from the first. */
+    @SubscribeEvent
+    public static void movement(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
+        if (CANNONS.isEmpty() || event.getEntity() != Minecraft.m_91087_().f_91074_ || !aiming(event.getEntity().m_19879_())) {
+            return;
+        }
+        net.minecraft.client.player.Input input = event.getInput();
+        input.f_108566_ = 0.0F;
+        input.f_108567_ = 0.0F;
+        input.f_108572_ = false;
+        input.f_108573_ = false;
+    }
+
+    /** Zeus's deep-purple lightning: out of his mouth into the blade, and branching off the beam as it pours. */
     static void lightning(ClientLevel level, Cannon c, long age) {
         boolean thin = PieceFx.density() < 0.5;
-        if (c.offAt < 0 && c.fired < 0 && age >= MaserRules.GATHER && age % 3 == 0) {
-            LivingEntity owner = level.m_6815_(c.user) instanceof LivingEntity body ? body : null;
-            if (owner == null) {
+        if (c.offAt < 0 && c.fired < 0 && MaserRules.fed(age) > 0.5 && age % 3 == 0) {
+            double[] mouth = SoruFx.mouth(c.user, false);
+            if (mouth == null || !(level.m_6815_(c.user) instanceof LivingEntity owner)) {
                 return;
             }
             double[] hilt = new double[3];
-            double[] tip = new double[3];
-            blade(owner, 1.0F, hilt, tip);
+            double[] front = new double[3];
+            double[] at = new double[3];
+            blade(owner, 1.0F, hilt, front);
             List<Bolt> bolts = new ArrayList<>();
-            int n = thin ? 1 : 2;
-            for (int k = 0; k < n; k++) {
-                double u0 = 0.1 + 0.5 * RANDOM.nextDouble();
-                double u1 = Math.min(1.0, u0 + 0.25 + 0.4 * RANDOM.nextDouble());
-                double[] a = jitter(hilt, tip, u0, 0.3);
-                double[] b = jitter(hilt, tip, u1, 0.3);
-                bolts.addAll(brief(ConquerorStorm.between(new double[] {a[0] - tip[0], a[1] - tip[1], a[2] - tip[2]},
-                    new double[] {b[0] - tip[0], b[1] - tip[1], b[2] - tip[2]}, 0.5, 0.0F, RANDOM.nextLong()), 6));
+            for (int k = 0; k < (thin ? 1 : 2); k++) {
+                MaserRules.along(hilt, front, 0.1 + 0.9 * RANDOM.nextDouble(), at);
+                bolts.addAll(brief(ConquerorStorm.between(new double[3], new double[] {at[0] - mouth[0], at[1] - mouth[1], at[2] - mouth[2]}, 0.5, 0.0F,
+                    RANDOM.nextLong()), 5));
             }
-            HakiBolts.sparks(level, SoruFx.PURPLE, tip[0], tip[1], tip[2], bolts, 0.0, 0.0F);
+            HakiBolts.sparks(level, SoruFx.PURPLE, mouth[0], mouth[1], mouth[2], bolts, 0.0, 0.0F);
             return;
         }
         if (c.offAt >= 0 || c.dir == null || age % 2 != 0) {
             return;
         }
-        double front = MaserRules.front(c.fired, c.reach);
-        if (front < 3.0) {
+        double fired = c.fired + (clock - c.toldAt);
+        double front = Math.min(60.0, MaserRules.front(fired - MaserRules.NEEDLE, c.reach));
+        if (front < 6.0 || MaserRules.fed(age) < 0.3) {
             return;
-        }
-        List<Bolt> bolts = new ArrayList<>();
-        // a coil wound round it: short bolts one after another along a turning path
-        double width = MaserRules.WIDTH * MaserRules.strength(MaserRules.CHARGE + c.fired);
-        double radius = width * (1.0 + 0.3 * RANDOM.nextDouble());
-        double turn = (RANDOM.nextBoolean() ? 1.0 : -1.0) * (1.0 + 0.4 * RANDOM.nextDouble());
-        double run = 1.2 + 0.6 * RANDOM.nextDouble();
-        int pieces = thin ? 3 : 5;
-        double d0 = 1.0 + RANDOM.nextDouble() * Math.max(0.0, front - run * pieces - 1.0);
-        double a0 = RANDOM.nextDouble() * Math.PI * 2.0;
-        double ux = c.dir.f_82479_;
-        double uy = c.dir.f_82480_;
-        double uz = c.dir.f_82481_;
-        double[] p = new double[3];
-        double[] q = new double[3];
-        MaserMesh.coil(ux, uy, uz, d0, a0, turn, run, radius, 0, p);
-        for (int i = 1; i <= pieces && d0 + run * i < front; i++) {
-            MaserMesh.coil(ux, uy, uz, d0, a0, turn, run, radius, i, q);
-            bolts.addAll(brief(ConquerorStorm.between(p.clone(), q.clone(), 0.7, (float) (i * 0.5), RANDOM.nextLong()), 5));
-            System.arraycopy(q, 0, p, 0, 3);
-        }
-        // a branch torn off it, out and ahead
-        if (!thin || age % 4 == 0) {
-            double d = 2.0 + RANDOM.nextDouble() * (front - 2.0);
-            double[] a = new double[3];
-            MaserMesh.coil(ux, uy, uz, d, RANDOM.nextDouble() * Math.PI * 2.0, 0.0, 0.0, width * 0.6, 0, a);
-            double[] out = new double[3];
-            MaserMesh.coil(ux, uy, uz, d + 1.5 + RANDOM.nextDouble() * 2.0, RANDOM.nextDouble() * Math.PI * 2.0, 0.0, 0.0,
-                width * (2.2 + 1.8 * RANDOM.nextDouble()), 0, out);
-            bolts.addAll(brief(ConquerorStorm.between(a, out, 0.8, 0.0F, RANDOM.nextLong()), 7));
         }
         Vec3 from = c.from;
         if (level.m_6815_(c.user) instanceof LivingEntity owner) {
-            double[] tip = new double[3];
-            blade(owner, 1.0F, new double[3], tip);
-            from = new Vec3(tip[0], tip[1], tip[2]);
+            double[] at = new double[3];
+            blade(owner, 1.0F, new double[3], at);
+            from = new Vec3(at[0], at[1], at[2]);
+        }
+        List<Bolt> bolts = new ArrayList<>();
+        for (int k = 0; k < (thin ? 1 : 3); k++) {
+            // torn off its skin, out and ahead
+            double d = 2.0 + RANDOM.nextDouble() * (front - 4.0);
+            double width = MaserRules.radius(fired, d);
+            double turn = RANDOM.nextDouble() * Math.PI * 2.0;
+            double[] a = new double[3];
+            double[] b = new double[3];
+            MaserMesh.coil(c.dir.f_82479_, c.dir.f_82480_, c.dir.f_82481_, d, turn, 0.0, 0.0, width * 0.9, 0, a);
+            MaserMesh.coil(c.dir.f_82479_, c.dir.f_82480_, c.dir.f_82481_, d + 2.0 + RANDOM.nextDouble() * 4.0, turn + RANDOM.nextDouble() - 0.5, 0.0, 0.0,
+                width + 1.5 + 2.5 * RANDOM.nextDouble(), 0, b);
+            bolts.addAll(brief(ConquerorStorm.between(a, b, 1.0, 0.0F, RANDOM.nextLong()), 6));
         }
         HakiBolts.sparks(level, SoruFx.PURPLE, from.f_82479_, from.f_82480_, from.f_82481_, bolts, 0.0, 0.0F);
     }
@@ -290,29 +289,22 @@ public final class MaserFx {
         return out;
     }
 
-    /** A point {@code u} of the way along the blade, thrown off it at most {@code off} blocks. */
-    static double[] jitter(double[] hilt, double[] tip, double u, double off) {
-        return new double[] {hilt[0] + (tip[0] - hilt[0]) * u + (RANDOM.nextDouble() - 0.5) * 2.0 * off,
-            hilt[1] + (tip[1] - hilt[1]) * u + (RANDOM.nextDouble() - 0.5) * 2.0 * off,
-            hilt[2] + (tip[2] - hilt[2]) * u + (RANDOM.nextDouble() - 0.5) * 2.0 * off};
-    }
-
     /**
-     * Napoleon's blade held forward in both hands (soru_maser), hilt and point in the world: as he was last drawn there
+     * Napoleon's blade held out in both hands (soru_maser), its foot and the front of its curve in the world: as he was last drawn there
      * (client/sword/NapoleonDraw.cannon), wherever the body, the camera or the ground under it takes him; where he is not drawn (out of sight, an
      * invisible owner), as soru/MaserRules places him.
      */
-    static void blade(LivingEntity owner, float partial, double[] hilt, double[] tip) {
+    static void blade(LivingEntity owner, float partial, double[] hilt, double[] front) {
         double[][] drawn = com.hexhaki.piece.client.sword.NapoleonDraw.cannon(owner.m_19879_());
         if (drawn != null) {
             System.arraycopy(drawn[0], 0, hilt, 0, 3);
-            System.arraycopy(drawn[1], 0, tip, 0, 3);
+            System.arraycopy(drawn[1], 0, front, 0, 3);
             return;
         }
         Vec3 eye = owner.m_20299_(partial);
-        double yaw = owner.f_20884_ + SoruFx.wrap(owner.f_20883_ - owner.f_20884_) * partial;
+        double yaw = owner.f_20886_ + SoruFx.wrap(owner.f_20885_ - owner.f_20886_) * partial;
         MaserRules.blade(eye.f_82479_, eye.f_82480_, eye.f_82481_, yaw, 0.0, hilt);
-        MaserRules.blade(eye.f_82479_, eye.f_82480_, eye.f_82481_, yaw, 1.0, tip);
+        MaserRules.blade(eye.f_82479_, eye.f_82480_, eye.f_82481_, yaw, 1.0, front);
     }
 
     // ------------------------------------------------------------------------------------------------------ the drawing
@@ -358,26 +350,21 @@ public final class MaserFx {
 
     static void draw(ClientLevel level, Cannon c, Vec3 cam, float partial) {
         double age = age(c, partial);
-        // the charge round the blade, until the beam has taken over
-        if (c.offAt < 0 && age < MaserRules.CHARGE + 4 && level.m_6815_(c.user) instanceof LivingEntity owner) {
-            double[] hilt = new double[3];
-            double[] tip = new double[3];
-            blade(owner, partial, hilt, tip);
-            if (Math.abs(tip[0] - cam.f_82479_) < FAR && Math.abs(tip[2] - cam.f_82481_) < FAR) {
-                double fade = 1.0 - MaserMesh.clamp((age - MaserRules.CHARGE) / 4.0);
-                MaserMesh.charge(SINK, hilt[0] - cam.f_82479_, hilt[1] - cam.f_82480_, hilt[2] - cam.f_82481_, tip[0] - cam.f_82479_,
-                    tip[1] - cam.f_82480_, tip[2] - cam.f_82481_, MaserRules.charge(age), age, fade, c.seed);
+        LivingEntity owner = level.m_6815_(c.user) instanceof LivingEntity body ? body : null;
+        double[] hilt = new double[3];
+        double[] front = new double[3];
+        if (owner != null) {
+            blade(owner, partial, hilt, front);
+            if (c.offAt < 0 && Math.abs(front[0] - cam.f_82479_) < FAR && Math.abs(front[2] - cam.f_82481_) < FAR) {
+                fed(c, hilt, front, cam, age);
             }
         }
         if (c.from == null) {
             return;
         }
         double fired = fired(c, partial);
-        double strength = MaserRules.strength(MaserRules.CHARGE + fired);
-        if (c.offAt >= 0) {
-            strength = Math.min(strength, 1.0 - (clock - c.offAt + partial) / 6.0);
-        }
-        if (strength <= 0.01) {
+        double fade = c.offAt < 0 ? 1.0 : 1.0 - (clock - c.offAt + partial) / 6.0;
+        if (fired > MaserRules.FIRE || fade <= 0.01) {
             return;
         }
         // eased from where it was told before to where it was told last (the server tells every other tick)
@@ -389,12 +376,10 @@ public final class MaserFx {
             return;
         }
         double reach = c.reach;
-        if (level.m_6815_(c.user) instanceof LivingEntity owner) {
-            // out of his very point, to the place the server has it strike
-            double[] tip = new double[3];
-            blade(owner, partial, new double[3], tip);
+        if (owner != null) {
+            // off the front of his blade as it is drawn, to the place the server has it strike
             Vec3 ends = from.m_82549_(dir.m_82490_(reach));
-            from = new Vec3(tip[0], tip[1], tip[2]);
+            from = new Vec3(front[0], front[1], front[2]);
             Vec3 way = ends.m_82546_(from);
             if (way.m_82553_() > 1.0E-3) {
                 reach = way.m_82553_();
@@ -402,6 +387,31 @@ public final class MaserFx {
             }
         }
         MaserMesh.beam(SINK, from.f_82479_ - cam.f_82479_, from.f_82480_ - cam.f_82480_, from.f_82481_ - cam.f_82481_, dir.f_82479_,
-            dir.f_82480_, dir.f_82481_, MaserRules.front(fired, reach), reach, strength, fired, c.seed);
+            dir.f_82480_, dir.f_82481_, MaserRules.front(fired, reach), reach, fired, fade, c.seed);
+    }
+
+    /** What the two blast into the blade, and the blade filling with it. */
+    private static void fed(Cannon c, double[] hilt, double[] front, Vec3 cam, double age) {
+        double[] near = {hilt[0] - cam.f_82479_, hilt[1] - cam.f_82480_, hilt[2] - cam.f_82481_};
+        double[] far = {front[0] - cam.f_82479_, front[1] - cam.f_82480_, front[2] - cam.f_82481_};
+        double fed = MaserRules.fed(age);
+        for (int k = 0; k < 2 && fed > 0.02; k++) {
+            double[] mouth = SoruFx.mouth(c.user, k == 0);
+            if (mouth == null) {
+                continue;
+            }
+            double[] at = new double[3];
+            MaserRules.along(near, far, MaserMesh.struck(k == 0, age), at);
+            double mx = mouth[0] - cam.f_82479_;
+            double my = mouth[1] - cam.f_82480_;
+            double mz = mouth[2] - cam.f_82481_;
+            if (k == 0) {
+                MaserMesh.blaze(SINK, mx, my, mz, at[0], at[1], at[2], fed, age, c.seed);
+            } else {
+                MaserMesh.thunder(SINK, mx, my, mz, at[0], at[1], at[2], fed, age, c.seed);
+            }
+        }
+        double full = MaserRules.charge(age) * (1.0 - MaserMesh.clamp((age - MaserRules.CHARGE) / 3.0));
+        MaserMesh.charge(SINK, near, far, full, MaserRules.breath(age), age, c.seed);
     }
 }

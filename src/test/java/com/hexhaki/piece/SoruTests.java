@@ -251,9 +251,14 @@ public final class SoruTests {
         for (double out = 0.0; out <= 1.0001; out += 0.1) {
             double[] top = {0.0, 0.0};
             double[] point = {1.0E9};
+            double[] edge = {1.0E9, -1.0E9}; // how near the front of his curve comes, how far his blade goes past it there
             SoruArt.homie((xyz, uv, nx, ny, nz, argb, bright) -> {
                 for (int k = 0; k < 4; k++) {
                     point[0] = Math.min(point[0], Math.hypot(xyz[k * 3] - NapoleonRules.TIP_AT[0], xyz[k * 3 + 1] - NapoleonRules.TIP_AT[1]));
+                    edge[0] = Math.min(edge[0], Math.hypot(xyz[k * 3] - MaserRules.FRONT_AT[0], xyz[k * 3 + 1] - MaserRules.FRONT_AT[1]));
+                    if (Math.abs(xyz[k * 3] - MaserRules.FRONT_AT[0]) < 0.5) {
+                        edge[1] = Math.max(edge[1], xyz[k * 3 + 1] - MaserRules.FRONT_AT[1] - 0.6);
+                    }
                     if (xyz[k * 3 + 1] > top[1]) {
                         top[0] = xyz[k * 3];
                         top[1] = xyz[k * 3 + 1];
@@ -266,7 +271,9 @@ public final class SoruTests {
                 Check.that(top[1] < 16.0, "model: no blade over him before the snap (" + top[1] + ")");
             } else if (out > 0.95) {
                 Check.that(Math.abs(top[1] - NapoleonRules.BLADE_POINT) < 1.0 && point[0] < 1.0,
-                    "model: his point is where the rules have it, what Maser Cannon leaves from (" + top[1] + ", " + point[0] + " off)");
+                    "model: his point is where the rules have it (" + top[1] + ", " + point[0] + " off)");
+                Check.that(edge[0] < 0.6 && edge[1] < 0.0, "model: the front of his curve, what Maser Cannon leaves from, is on his blade's outer edge ("
+                    + edge[0] + " off it)");
             }
         }
     }
@@ -752,8 +759,8 @@ public final class SoruTests {
         Check.that(MaserRules.SOULS == 3 && SoruRules.affords(3, MaserRules.SOULS) && !SoruRules.affords(2, MaserRules.SOULS),
             "maser: three souls");
         Check.that(MaserRules.COOL >= 600, "maser: a long cooldown");
-        Check.that(MaserRules.GATHER < MaserRules.CHARGE && MaserRules.CHARGE >= 20 && MaserRules.CHARGE <= 40,
-            "maser: a brief charge after the homies gather");
+        Check.that(MaserRules.GATHER < MaserRules.CHARGE && MaserRules.GATHER < MaserRules.POURED && MaserRules.POURED < MaserRules.BREATH
+            && MaserRules.BREATH < MaserRules.CHARGE && MaserRules.CHARGE >= 60 && MaserRules.CHARGE <= 80, "maser: a long charge after the homies gather");
         Check.that(MaserRules.BACK > MaserRules.CHARGE + MaserRules.FIRE && MaserRules.END > MaserRules.BACK
             && MaserRules.end(IkokuRules.FROM_BLADE) == MaserRules.STANCE_END && MaserRules.end(IkokuRules.FROM_HEAD) == MaserRules.END,
             "maser: Napoleon goes back only after the beam");
@@ -775,10 +782,26 @@ public final class SoruTests {
         Check.that(MaserRules.charge(MaserRules.GATHER) == 0.0 && MaserRules.charge(MaserRules.CHARGE) == 1.0, "maser: charged at the let-go");
         Check.that(MaserRules.strength(MaserRules.CHARGE - 1) == 0.0 && MaserRules.strength(MaserRules.CHARGE + 10) == 1.0
             && MaserRules.strength(MaserRules.CHARGE + MaserRules.FIRE + 1) == 0.0, "maser: pours only after the charge, for its time");
-        Check.that(MaserRules.RANGE >= 48.0, "maser: a long range");
+        Check.that(MaserRules.RANGE >= 200.0 && MaserRules.RANGE / MaserRules.RUN <= 4.0, "maser: two hundred blocks, and there within four ticks");
+        // a needle, then all at once the beam, out from the blade
+        Check.that(MaserRules.radius(MaserRules.NEEDLE - 0.5, 20.0) < 0.1 && MaserRules.radius(MaserRules.NEEDLE + 4.0, 20.0) > 30 * MaserRules.radius(MaserRules.NEEDLE - 0.5, 20.0),
+            "maser: a needle that swells all at once");
+        Check.that(MaserRules.swell(MaserRules.NEEDLE + 1.0, 0.0) > MaserRules.swell(MaserRules.NEEDLE + 1.0, 60.0), "maser: the swelling runs out from the blade");
+        double most = 0.0;
+        for (double f = 0.0; f <= MaserRules.FIRE; f += 0.1) {
+            most = Math.max(most, MaserRules.swell(f, 10.0));
+        }
+        Check.that(most > 1.03 && most < 1.3, "maser: it bursts a little past itself (" + most + ")");
+        Check.that(MaserRules.radius(20.0, 0.0) < 0.25 * MaserRules.radius(20.0, 20.0), "maser: narrow where it leaves the blade, full further out");
+        Check.that(MaserRules.REACH >= MaserRules.WIDTH && MaserRules.PRICK < 1.0, "maser: it hurts as wide as it is drawn");
+        Check.that(MaserRules.fed(MaserRules.POURED) == 0.0 && MaserRules.fed(MaserRules.POURED + 10) == 1.0 && MaserRules.fed(MaserRules.CHARGE - 1) == 0.0
+            && MaserRules.fed(MaserRules.CHARGE + 20) > 0.5, "maser: the two blast his blade until the breath, and again as the beam pours");
+        Check.that(MaserRules.breath(MaserRules.BREATH) == 0.0 && MaserRules.breath(MaserRules.CHARGE - 1) == 1.0 && MaserRules.breath(MaserRules.CHARGE) == 0.0,
+            "maser: one breath before the let-go");
         Check.that(MaserRules.front(2.0, 100.0) == 2.0 * MaserRules.RUN && MaserRules.front(50.0, 12.0) == 12.0
             && MaserRules.front(-1.0, 12.0) == 0.0, "maser: its front runs out to where it strikes, no further");
-        Check.that(MaserRules.HURT / MaserRules.HURT_EVERY * 20.0 >= 12.0 && MaserRules.IMPACT_HURT >= 20.0F,
+        Check.that(MaserRules.HURT / MaserRules.HURT_EVERY * 20.0 >= 30.0 && MaserRules.IMPACT_HURT >= 30.0F && MaserRules.LAST_HURT >= 50.0F
+            && MaserRules.LAST_HURT <= 60.0F,
             "maser: an ultimate's damage (" + MaserRules.HURT / MaserRules.HURT_EVERY * 20.0 + " a second)");
         Check.near(MaserRules.follow(0.0, 90.0), MaserRules.TURN, 1e-9, "maser: its aim follows slowly");
         Check.near(MaserRules.follow(179.0, -179.0), 181.0, 1e-9, "maser: the short way round");
@@ -787,33 +810,34 @@ public final class SoruTests {
         MaserRules.blade(0, 0, 0, 0.0, 0.0, hilt);
         MaserRules.blade(0, 0, 0, 0.0, 1.0, tip);
         // facing +z (yaw 0) the right is -x
-        Check.that(tip[1] > 1.2 && tip[2] > hilt[2] + 0.5 && hilt[2] > 0.4, "maser: his blade reared up before its holder, his point over the head and looking ahead");
+        Check.that(tip[2] > hilt[2] + 2.0 && Math.abs(tip[1] - hilt[1]) < 0.35 && Math.abs(tip[0] - hilt[0]) < 0.15 && tip[1] < -0.35 && tip[1] > -0.65,
+            "maser: his blade level, straight ahead, the front of his curve at the height of the hands");
         Check.near(Math.sqrt(Math.pow(tip[0] - hilt[0], 2) + Math.pow(tip[1] - hilt[1], 2) + Math.pow(tip[2] - hilt[2], 2)),
-            Math.hypot(NapoleonRules.TIP_AT[0] - NapoleonRules.FOOT_AT[0], NapoleonRules.TIP_AT[1] - NapoleonRules.FOOT_AT[1]) * NapoleonRules.PX / 16.0 * 0.9375, 0.12,
+            Math.hypot(MaserRules.FRONT_AT[0] - NapoleonRules.FOOT_AT[0], MaserRules.FRONT_AT[1] - NapoleonRules.FOOT_AT[1]) * NapoleonRules.PX / 16.0 * 0.9375, 0.05,
             "maser: as long as his blade (the player drawn at 15/16)");
         double[] pr = new double[3];
         double[] ze = new double[3];
         MaserRules.homie(0, 0, 0, 0.0, true, 0.0, pr);
         MaserRules.homie(0, 0, 0, 0.0, false, 0.0, ze);
-        Check.that(pr[0] < tip[0] && ze[0] > hilt[0] + 1.0 && pr[2] > 0.0 && ze[2] > 0.0, "maser: Prometheus by the blade's right, Zeus by its left");
-        // what the beam meets: never nearer than its least, from one foe to the next with no jump
-        double near = MaserRules.near(Double.NaN, 40.0);
-        Check.near(near, 1.0 / 40.0, 1e-9, "maser: it leaves for what is under the crosshair");
-        for (int t = 0; t < 12; t++) {
-            double next = MaserRules.near(near, MaserRules.NEAREST);
-            Check.that(next >= near && next - near <= MaserRules.NEARER + 1e-9, "maser: it turns to a nearer foe with no jump");
-            near = next;
-        }
-        Check.near(near, 1.0 / MaserRules.NEAREST, 1e-9, "maser: and is on them soon");
+        Check.that(pr[0] < tip[0] - 2.0 && ze[0] > tip[0] + 2.0 && pr[2] > hilt[2] && pr[2] < tip[2] && ze[2] > hilt[2] && ze[2] < tip[2],
+            "maser: Prometheus on the blade's right, Zeus on its left");
         int[] quads = {0};
         com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> quads[0]++;
-        MaserMesh.beam(sink, 0, 0, 4, 0, 0, 1, 40.0, 40.0, 1.0, 10.0, 3);
+        MaserMesh.beam(sink, 0, 0, 4, 0, 0, 1, 60.0, 60.0, 3.0, 1.0, 3);
+        Check.that(quads[0] > 50 && quads[0] < 12000, "maser: the needle is light (" + quads[0] + " quads)");
+        quads[0] = 0;
+        MaserMesh.beam(sink, 0, 0, 4, 0, 0, 1, 60.0, 60.0, 20.0, 1.0, 3);
         Check.that(quads[0] > 500 && quads[0] < 30000, "maser: the beam is a full mesh, not too heavy (" + quads[0] + " quads)");
         quads[0] = 0;
-        MaserMesh.beam(sink, 0, 0, 4, 0, 0, 1, 40.0, 40.0, 0.0, 10.0, 3);
+        MaserMesh.beam(sink, 0, 0, 4, 0, 0, 1, 60.0, 60.0, MaserRules.FIRE + 1.0, 1.0, 3);
         Check.that(quads[0] == 0, "maser: no strength, nothing drawn");
-        MaserMesh.charge(sink, 0, -0.6, 0.6, 0, -0.4, 3.7, 0.7, 20.0, 1.0, 3);
-        Check.that(quads[0] > 100, "maser: the charge round the blade is drawn (" + quads[0] + " quads)");
+        MaserMesh.charge(sink, hilt, tip, 0.7, 0.3, 50.0, 3);
+        Check.that(quads[0] > 100 && quads[0] < 12000, "maser: the blade filling is drawn (" + quads[0] + " quads)");
+        quads[0] = 0;
+        MaserMesh.blaze(sink, pr[0], pr[1], pr[2], tip[0], tip[1], tip[2], 1.0, 30.0, 3);
+        int fire = quads[0];
+        MaserMesh.thunder(sink, ze[0], ze[1], ze[2], tip[0], tip[1], tip[2], 1.0, 30.0, 3);
+        Check.that(fire > 200 && quads[0] - fire > 200 && quads[0] < 16000, "maser: the fire and the lightning into it are drawn (" + fire + ", " + (quads[0] - fire) + " quads)");
         double[] c0 = new double[3];
         double[] c1 = new double[3];
         MaserMesh.coil(0, 0, 1, 5.0, 0.0, 1.0, 1.5, 2.0, 0, c0);

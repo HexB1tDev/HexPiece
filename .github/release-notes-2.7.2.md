@@ -1,29 +1,16 @@
-# HexPiece 2.7.2
+# HexPiece Chapter 1
 
-The Uo Uo no Mi's moves. Nothing here has been tested in game yet; the build's checks pass.
+Version 2.7.2 Experimental. Maser Cannon, remade.
 
-**In fruit mode, human form:**
-- **X: Air Pressure.** The right hand driven out three times, a blast of air from each: damage and a hard throw, up to 25 blocks.
-- **C: Blast Breath.** A breath drawn in and thrown out as a line of fire that races 35 blocks and bursts at the end (or on the
-  first thing it hits): damage, burning, knockback all around.
-- **V: Wind Force.** The arm swept forward hard: a pale green tornado runs 25 blocks, dragging everything it catches round and up
-  with it, and flings it at the end.
-- **B: Dragon Embers.** Fireballs thrown up out of the mouth scatter over the sky and rain down on everyone within 15 blocks, each
-  bursting where it lands.
+## Maser Cannon (Soru Soru no Mi, M)
 
-**In dragon form:**
-- **M1 (hold): Fire Breath.** The jaw opens and fire pours out 35 blocks for as long as M1 is held (up to 5 seconds). It burns and
-  pushes everything in its cone, and stops at walls. M1 never punches or breaks blocks while the dragon is out.
-- **X (hold): Blast Breath.** A fireball gathers in the open mouth, growing the longer X is held (full at 3 seconds), then a massive
-  blast flies 45 to 100 blocks and explodes, with the camera shaking near it.
-- **C: Gigantic Bite.** The head rears back with the jaws wide, the dragon lunges forward and the jaws snap shut on whatever is in
-  front.
+- Napoleon is held straight out ahead, level, in both hands, with only the tip of his blade curling up at the far end.
+- Prometheus and Zeus, both enraged, float on either side of his blade with their faces to it. One blasts his fire into it, the other his lightning, until it is full. The charge takes over three seconds.
+- After one still breath the beam leaves the front of the blade's curve as a thin needle, then swells all at once into a white-hot beam nearly seven blocks across, wrapped in fire, thundercloud and lightning.
+- It reaches two hundred blocks, and is there within four ticks.
+- It pierces everyone in its way, tears out the land it passes through, bores on through whatever it strikes, and ends in its greatest blast. The land grows back after thirty seconds, as after every move.
+- It hits much harder than before, as befits three souls.
+- Its aim is fixed as it leaves. From then until it is over, whoever fires it can neither move nor look about; while it charges, the feet are planted and the aim is free.
+- The view draws back as the beam swells.
 
-- Fire is the game's own cloud particles coloured white-hot to yellow, orange and red, with smoke behind. Photon is only used for the
-  sparks. Air is white cloud rings and puffs, and the tornado is pale green clouds. Particle counts follow your particle setting.
-- Every move shows on the abilities panel with its key and recharge: the human form's moves as a human, the dragon's as a dragon.
-  The Captain's Log lists all of them.
-- **Fixed:** the sword impact sounds, the Fishman Karate water whoosh and the finger pistol's whoosh were silent, because their names
-  were looked up wrong. They play now.
-- Next: in dragon form no mode switch and no Haki, and the new "Transformed" effect (double HP and Resistance) for the dragon and
-  Gear 5.
+A server and its players need the same version.

@@ -52,8 +52,9 @@ public final class SoruKit extends FruitKit {
         "Napoleon leaps to hand: one great slash lets go an enormous crescent of pressure that flies 33 blocks and cuts through"
             + " everyone in its way.");
     public static final FruitMove MASER = new FruitMove("Maser Cannon", "[M]", 0, "soru_maser",
-        "The three homies' ultimate, for three souls: fire and purple lightning gather at Napoleon's point and an enormous beam"
-            + " pours out for two seconds, piercing everyone along it.");
+        "The three homies' ultimate, for three souls: Napoleon is pointed straight ahead while Prometheus and Zeus, enraged, blast their fire and"
+            + " lightning into his blade. A needle of a beam leaves it, then swells into one that pierces everyone for two hundred blocks and bores"
+            + " through whatever it strikes. Its aim is fixed as it leaves, and nobody moves or looks about while it pours.");
     public static final FruitMove BLOCK_HOMIES = new FruitMove("Block Homies", "[Sneak+RMB]", 0, null,
         "In fruit mode, sneak and right click a block: for one soul it stands up on little legs and fights at its maker's side"
             + " for a minute. Never a chest, bedrock or a protected block; up to seven at once.");

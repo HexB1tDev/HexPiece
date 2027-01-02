@@ -587,6 +587,10 @@ final class People {
         /** Their arms bend at the elbow, as a player's do (the bend of their pose), and how far each does now (degrees: right, left). */
         boolean elbows;
         final double[] bent = new double[2];
+        /** They bend at the waist, as a player does (the head, the arms and the upper half of the body round the middle of it, as tools/sword_rig.py's
+         * body_bend), rather than lean as a whole, and are built as a player is; and how far they do now (degrees). */
+        boolean waist;
+        private double waisted;
         /** Their arms are drawn apart from them (cosy/CosyLimb). */
         boolean armless;
         /** Their right arm is something else now (mochi): not drawn. */
@@ -647,8 +651,8 @@ final class People {
                 lay.setAccessible(true);
                 lay.invoke(null, model, w8);
             }
-            double brawn = this.file == null || !this.woman ? this.build().brawn() : 0; // client/npc/OwnBody.place
-            double shoulders = (this.file == null || !this.woman ? this.build().shoulders() : 1) + brawn * 0.4;
+            double brawn = !this.waist && (this.file == null || !this.woman) ? this.build().brawn() : 0; // client/npc/OwnBody.place
+            double shoulders = this.waist ? 1 : (this.file == null || !this.woman ? this.build().shoulders() : 1) + brawn * 0.4;
             double hips = this.file == null ? this.build().hips() : 1;
             parts[2].f_104200_ *= shoulders;
             parts[3].f_104200_ *= shoulders;
@@ -677,7 +681,7 @@ final class People {
                     all[i] *= p[0][7];
                 }
                 f.turnDeg(1, -this.yaw).move(-all[0], all[1], -all[2]).move(0, 0.7, 0).turnDeg(2, -all[5]).turnDeg(1, all[4])
-                    .turnDeg(0, -all[3] + all[6] * 0.5).move(0, -0.7, 0).turnDeg(1, this.yaw);
+                    .turnDeg(0, -all[3] + (this.waist ? 0.0 : all[6] * 0.5)).move(0, -0.7, 0).turnDeg(1, this.yaw);
                 int[] order = {1, 0, 2, 3, 4, 5}; // the pose's own order: body, head, the limbs
                 for (int i = 1; i < 6; i++) {
                     ModelPart part = parts[i == 1 ? 0 : i];
@@ -694,8 +698,10 @@ final class People {
             }
             f.turnDeg(1, 180.0 - this.yaw).size(-1, -1, 1).move(0, -w8[Walk.BOB] / 16, 0).turnDeg(2, w8[Walk.ROLL]).turnDeg(0, w8[Walk.LEAN])
                 .size(this.wide(), this.tall(), this.wide()).move(0, -1.501, 0);
+            this.waisted = this.waist && p != null ? p[0][6] * p[0][7] : 0.0;
+            Frame over = f.copy().move(0, 6 / 16.0, 0).turnDeg(0, this.waisted).move(0, -6 / 16.0, 0);
             for (int i = 0; i < 6; i++) {
-                this.parts[i] = f.copy().move(parts[i].f_104200_ / 16.0, parts[i].f_104201_ / 16.0, parts[i].f_104202_ / 16.0)
+                this.parts[i] = (i == 0 || i == 2 || i == 3 ? over : f).copy().move(parts[i].f_104200_ / 16.0, parts[i].f_104201_ / 16.0, parts[i].f_104202_ / 16.0)
                     .turn(2, parts[i].f_104205_).turn(1, parts[i].f_104204_).turn(0, parts[i].f_104203_)
                     .size(i == 1 ? shoulders : i > 3 ? hips : i > 1 ? 1 + brawn : 1, 1, i == 1 ? 1 + brawn * 0.6 : i == 2 || i == 3 ? 1 + brawn : 1);
             }
@@ -720,7 +726,11 @@ final class People {
             this.head(to, skin, tint);
             for (int over = 0; over < 2; over++) {
                 double g = over * 0.25;
-                this.curved(to, 1, skin, tint, 16, 16 + 16 * over, -4, 0, -2, 8, 12, 4, g);
+                if (Math.abs(this.waisted) < 1.0) {
+                    this.curved(to, 1, skin, tint, 16, 16 + 16 * over, -4, 0, -2, 8, 12, 4, g);
+                } else {
+                    this.torso(to, skin, tint, 16 + 16 * over, g);
+                }
                 if (this.woman && this.file == null) {
                     this.bust(to, skin, tint, over == 1);
                 }
@@ -794,6 +804,32 @@ final class People {
             }
             face(to, skin, tint, top[3], top[2], top[1], top[0], u + 4, v, u + 7, v + 4);
             face(to, skin, tint, end[0], end[1], end[2], end[3], u + 7, v, u + 10, v + 4);
+        }
+
+        /** The body bent at its middle, its two halves meeting in the bend's own mitre as an arm's do. */
+        private void torso(Canvas to, BufferedImage skin, int tint, int v, double g) {
+            Frame f = this.parts[1];
+            Frame over = f.copy().move(0, 6 / 16.0, 0).turnDeg(0, this.waisted).move(0, -6 / 16.0, 0);
+            double mitre = Math.tan(Math.toRadians(this.waisted) * 0.5);
+            double[][][] rows = new double[3][4][];
+            for (int i = 0; i < 4; i++) {
+                double cx = (i == 0 || i == 3 ? -4 - g : 4 + g) / 16;
+                double cz = (i < 2 ? -2 - g : 2 + g) / 16;
+                rows[0][i] = over.at(cx, -g / 16, cz);
+                rows[1][i] = f.at(cx, 6 / 16.0 + mitre * cz, cz);
+                rows[2][i] = f.at(cx, (12 + g) / 16, cz);
+            }
+            for (int half = 0; half < 2; half++) {
+                double[][] a = rows[half];
+                double[][] b = rows[half + 1];
+                int from = v + 4 + 6 * half;
+                face(to, skin, tint, a[0], a[1], b[1], b[0], 20, from, 28, from + 6);
+                face(to, skin, tint, a[2], a[3], b[3], b[2], 32, from, 40, from + 6);
+                face(to, skin, tint, a[3], a[0], b[0], b[3], 16, from, 20, from + 6);
+                face(to, skin, tint, a[1], a[2], b[2], b[1], 28, from, 32, from + 6);
+            }
+            face(to, skin, tint, rows[0][3], rows[0][2], rows[0][1], rows[0][0], 20, v, 28, v + 4);
+            face(to, skin, tint, rows[2][0], rows[2][1], rows[2][2], rows[2][3], 28, v, 36, v + 4);
         }
 
         /** A cube of a woman's torso or legs in her curves (piece/Curves), of anybody else's as it is. */

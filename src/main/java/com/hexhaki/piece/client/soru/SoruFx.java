@@ -377,6 +377,13 @@ public final class SoruFx {
         }
     }
 
+    /** Where the mouth of {@code user}'s Prometheus (else Zeus) was last drawn in the world, or null when he was not. */
+    static double[] mouth(int user, boolean prometheus) {
+        Pair p = PAIRS.get(user);
+        int o = prometheus ? 0 : 3;
+        return p == null || !p.mouthed || p.shown < 0.5 ? null : new double[] {p.mouth[o], p.mouth[o + 1], p.mouth[o + 2]};
+    }
+
     static Pair pair(int user) {
         return PAIRS.computeIfAbsent(user, k -> {
             Pair p = new Pair();
@@ -637,15 +644,15 @@ public final class SoruFx {
         }
         lunge(level, strike, false, at);
         System.arraycopy(at, 0, want, 3, 3);
-        // 5.3.6, Maser Cannon: both by Napoleon's blade held forward, Prometheus on its right, Zeus on its left
+        // Maser Cannon: on either side of Napoleon's blade held out, Prometheus on its right, Zeus on its left
         boolean massing = p.maserAt >= 0 && clock - p.maserAt <= com.hexhaki.piece.soru.MaserRules.END + 20;
         if (!massing) {
             p.maserAt = -1;
         } else {
             Vec3 eye = owner.m_146892_();
-            com.hexhaki.piece.soru.MaserRules.homie(eye.f_82479_, eye.f_82480_, eye.f_82481_, owner.f_20883_, true, clock - p.maserAt, at);
+            com.hexhaki.piece.soru.MaserRules.homie(eye.f_82479_, eye.f_82480_, eye.f_82481_, yaw, true, clock - p.maserAt, at);
             System.arraycopy(at, 0, want, 0, 3);
-            com.hexhaki.piece.soru.MaserRules.homie(eye.f_82479_, eye.f_82480_, eye.f_82481_, owner.f_20883_, false, clock - p.maserAt, at);
+            com.hexhaki.piece.soru.MaserRules.homie(eye.f_82479_, eye.f_82480_, eye.f_82481_, yaw, false, clock - p.maserAt, at);
             System.arraycopy(at, 0, want, 3, 3);
         }
         // 5.3.1, Heavenly Feuer Blitz: both off to the storm on an arc and circling in it; after it, both straight home on an arc
@@ -1051,6 +1058,13 @@ public final class SoruFx {
             } else if (p.strike != null && p.strike.prometheus == prometheus) {
                 target = level.m_6815_(p.strike.foe) instanceof LivingEntity body ? body.m_20318_(partial).m_82520_(0.0, body.m_20206_() * 0.6, 0.0)
                     : p.strike.at;
+            } else if (p.maserAt >= 0) {
+                // his face to Napoleon's blade, to where on it he blasts
+                double[] hilt = new double[3];
+                double[] front = new double[3];
+                MaserFx.blade(owner, partial, hilt, front);
+                com.hexhaki.piece.soru.MaserRules.along(hilt, front, com.hexhaki.piece.soru.MaserMesh.struck(prometheus, clock - p.maserAt + partial), MOUTH);
+                target = new Vec3(MOUTH[0], MOUTH[1], MOUTH[2]);
             }
             if (target != null) {
                 double tx = target.f_82479_ - cam.f_82479_ - pose.x;
@@ -1065,7 +1079,8 @@ public final class SoruFx {
                 pose.fury = 1.0;
                 pose.glare = 1.0;
                 // its mouth is wide open for what comes out of it
-                pose.roar = prometheus && beaming || held || p.strike != null && p.strike.prometheus == prometheus ? 1.0 : 0.0;
+                pose.roar = prometheus && beaming || held || p.strike != null && p.strike.prometheus == prometheus ? 1.0
+                    : p.maserAt >= 0 ? com.hexhaki.piece.soru.MaserRules.fed(clock - p.maserAt + partial) : 0.0;
                 pose.roarAt = age;
             }
             if (p.blitzAt >= 0 && p.blitzTo != null) {

@@ -10,6 +10,8 @@
  */
 package com.hexhaki.piece.style;
 
+import com.hexhaki.piece.soru.MaserRules;
+
 /**
  * How the camera frames a player whose homies are out (the Soru Soru no Mi) in the third person: from behind and over them, each move in a frame
  * of its own, so that what the move draws round the player never stands between them and what they aim at. Every move is played through the
@@ -37,8 +39,10 @@ public final class SoulView {
     public static final Frame RIDE = new Frame(0.0, 3.6, 7.0);
     /** Napoleon's wave, nine blocks wide. */
     public static final Frame IKOKU = new Frame(0.0, 3.2, 6.2);
-    /** The homies by the blade held forward, the beam out of its point: well over them. */
-    public static final Frame MASER = new Frame(0.0, 4.4, 6.2);
+    /** Napoleon held out level between the two who blast him: from over the left shoulder, his whole length and both of them in view. */
+    public static final Frame MASER = new Frame(-1.5, 2.0, 5.2);
+    /** His beam once it has swollen: drawn back and up, all of it in view down to where it strikes. */
+    public static final Frame MASER_BEAM = new Frame(-3.2, 3.4, 7.4);
     /** A soul pulled out of somebody: near, over the left shoulder, the hand and the soul between them in view. */
     public static final Frame POCUS = new Frame(-0.4, 2.0, 4.2);
 
@@ -60,7 +64,7 @@ public final class SoulView {
 
     /** Whether {@code clip} by itself turns the view to the one from behind, {@code ticks} into it (null: none): Maser Cannon alone, whose blade, homies and beam fill the view of whoever holds them. */
     public static boolean behind(String clip, double ticks) {
-        return "soru_maser".equals(clip) && ticks < 76;
+        return "soru_maser".equals(clip) && ticks < MaserRules.STANCE_END;
     }
 
     /** The frame for the clip the player is in ({@code ticks} into it; null: none), looking down {@code down} degrees, riding Zeus or not. */
@@ -85,11 +89,15 @@ public final class SoulView {
             case "soru_heaven" -> ticks < 60 ? heaven(down) : null;
             case "soru_blitz" -> ticks < 156 ? BLITZ : null;
             case "soru_ikoku" -> ticks < 26 ? IKOKU : null;
-            case "soru_maser" -> ticks < 76 ? MASER : null;
+            case "soru_maser" -> ticks >= MaserRules.STANCE_END ? null : swollen(ticks) ? MASER_BEAM : MASER;
             case "soru_grab" -> ticks < 8 ? POCUS : null;
             case "soru_pull" -> ticks < 404 ? POCUS : null;
             default -> null;
         };
+    }
+
+    private static boolean swollen(double ticks) {
+        return ticks >= MaserRules.CHARGE + MaserRules.NEEDLE - 1 && ticks < MaserRules.CHARGE + MaserRules.FIRE;
     }
 
     private static Frame heaven(double down) {

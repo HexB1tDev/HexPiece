@@ -38,6 +38,15 @@ public final class NapoleonShots extends SoulShots {
         double down = Math.toRadians(this.pitch + (turned ? cam[4] : 0.0));
         this.eye = new double[] {this.me[0] + cam[0], this.me[1] + 1.62 + cam[1], this.me[2] + cam[2]};
         this.at = new double[] {this.eye[0] - Math.sin(yaw) * Math.cos(down), this.eye[1] - Math.sin(down), this.eye[2] + Math.cos(yaw) * Math.cos(down)};
+        String round = System.getenv("ROUND");
+        if (round != null) {
+            // from round him: degrees off his own facing (0: from behind, 90: his right side), how far, how high, looking how far ahead of him
+            double[] v = java.util.Arrays.stream(round.split(",")).mapToDouble(Double::parseDouble).toArray();
+            double r = Math.toRadians(this.myYaw + v[0]);
+            double ahead = Math.toRadians(this.myYaw);
+            this.at = new double[] {this.me[0] - Math.sin(ahead) * v[3], this.me[1] + 1.0, this.me[2] + Math.cos(ahead) * v[3]};
+            this.eye = new double[] {this.at[0] + Math.sin(r) * v[1], this.me[1] + v[2], this.at[2] - Math.cos(r) * v[1]};
+        }
         String clip = "sword_" + move + "_napoleon";
         this.clip = new java.io.File("src/main/resources/assets/hexhaki/player_animation/" + clip + ".json").exists() ? clip : move;
         this.tick = t;
