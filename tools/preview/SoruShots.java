@@ -9,13 +9,12 @@
  * See LICENSE, LEGAL.md and CREDITS.md.
  */
 import com.hexhaki.piece.dragon.FireMesh;
-import com.hexhaki.piece.soru.HomieModel;
+import com.hexhaki.piece.soru.HomieRig;
 import com.hexhaki.piece.soru.SoruArt;
 import com.hexhaki.piece.soru.SoruRules;
-import java.io.FileInputStream;
 
 /**
- * 5.2.8: the Soru Soru no Mi's homies (soru/SoruArt over soru/HomieModel) for FxPreview, round the scene's middle (a body standing there
+ * 5.2.8: the Soru Soru no Mi's homies (soru/SoruArt over soru/HomieRig, each face of a cube in its texture's middle colour: tools/preview/SoulShots draws them textured) for FxPreview, round the scene's middle (a body standing there
  * facing +z). Shots after the camera:
  * <ul>
  *   <li>{@code |shomie:form:age[:fury[:unused[:yaw[:squash]]]]}: one form alone (0 to 5: Prometheus calm, enraged, Zeus calm, enraged, Napoleon's
@@ -31,21 +30,34 @@ public final class SoruShots {
     private SoruShots() {
     }
 
-    static HomieModel model;
-
-    static HomieModel model() {
-        if (model == null) {
-            try (FileInputStream in = new FileInputStream("src/main/resources/assets/hexhaki/soru/homies.hom")) {
-                model = HomieModel.read(in);
-            } catch (java.io.IOException e) {
-                throw new IllegalStateException(e);
-            }
-        }
-        return model;
+    static HomieRig model() {
+        return RigShots.rig();
     }
 
-    static final String[] FORMS = {HomieModel.PROMETHEUS_CALM, HomieModel.PROMETHEUS_ENRAGED, HomieModel.ZEUS_CALM, HomieModel.ZEUS_ENRAGED,
-        HomieModel.NAPOLEON_HAT, HomieModel.NAPOLEON_SWORD};
+    /** A homie into the effects' own sink: each quad in the colour its texture has in its middle, shaded by the way it looks. */
+    static void homie(FireMesh.Sink sink, HomieRig.Form form, SoruArt.Pose pose) {
+        java.awt.image.BufferedImage skin = RigShots.skin(form.name);
+        int[] out = new int[4];
+        boolean sun = form.name.startsWith("prometheus");
+        SoruArt.homie((xyz, uv, nx, ny, nz, argb, bright) -> {
+            int x = Math.min(skin.getWidth() - 1, (int) ((uv[0] + uv[4]) * 0.5 * skin.getWidth()));
+            int y = Math.min(skin.getHeight() - 1, (int) ((uv[1] + uv[5]) * 0.5 * skin.getHeight()));
+            int c = skin.getRGB(x, y);
+            if (c >>> 24 < 26) {
+                return;
+            }
+            double lit = sun || bright ? 1.0 : 0.72 + 0.28 * ny / Math.max(1.0E-9, Math.sqrt(nx * nx + ny * ny + nz * nz));
+            for (int k = 0; k < 4; k++) {
+                int t = argb[k];
+                out[k] = t & 0xFF000000 | (int) ((c >> 16 & 255) * (t >> 16 & 255) / 255 * lit) << 16
+                    | (int) ((c >> 8 & 255) * (t >> 8 & 255) / 255 * lit) << 8 | (int) ((c & 255) * (t & 255) / 255 * lit);
+            }
+            sink.quad(xyz, out);
+        }, form, pose);
+    }
+
+    static final String[] FORMS = {HomieRig.PROMETHEUS_CALM, HomieRig.PROMETHEUS_ENRAGED, HomieRig.ZEUS_CALM, HomieRig.ZEUS_ENRAGED,
+        HomieRig.NAPOLEON_HAT, HomieRig.NAPOLEON_SWORD};
 
     static double d(String[] move, int i, double fallback) {
         return move.length > i ? Double.parseDouble(move[i]) : fallback;
@@ -72,7 +84,7 @@ public final class SoruShots {
                 SoruArt.idleGaze(pose.age, pose.seed, gaze);
                 pose.gazeX = gaze[0];
                 pose.gazeY = gaze[1];
-                SoruArt.homie(sink, model().form(form), pose);
+                homie(sink, model().form(form), pose);
             }
             case "spair" -> {
                 double age = d(move, 1, 10);
@@ -97,9 +109,9 @@ public final class SoruShots {
                     SoruArt.idleGaze(pose.age, pose.seed, gaze);
                     pose.gazeX = gaze[0];
                     pose.gazeY = gaze[1];
-                    String form = right ? (angry ? HomieModel.PROMETHEUS_ENRAGED : HomieModel.PROMETHEUS_CALM)
-                        : (angry ? HomieModel.ZEUS_ENRAGED : HomieModel.ZEUS_CALM);
-                    SoruArt.homie(sink, model().form(form), pose);
+                    String form = right ? (angry ? HomieRig.PROMETHEUS_ENRAGED : HomieRig.PROMETHEUS_CALM)
+                        : (angry ? HomieRig.ZEUS_ENRAGED : HomieRig.ZEUS_CALM);
+                    homie(sink, model().form(form), pose);
                 }
             }
             case "sact" -> {
@@ -126,9 +138,9 @@ public final class SoruShots {
                     if (scene > 0) {
                         SoruArt.act(pose, right, scene, t, SoruArt.SCENE_LENGTH[scene]);
                     }
-                    String form = right ? (angry ? HomieModel.PROMETHEUS_ENRAGED : HomieModel.PROMETHEUS_CALM)
-                        : (angry ? HomieModel.ZEUS_ENRAGED : HomieModel.ZEUS_CALM);
-                    SoruArt.homie(sink, model().form(form), pose);
+                    String form = right ? (angry ? HomieRig.PROMETHEUS_ENRAGED : HomieRig.PROMETHEUS_CALM)
+                        : (angry ? HomieRig.ZEUS_ENRAGED : HomieRig.ZEUS_CALM);
+                    homie(sink, model().form(form), pose);
                 }
             }
             case "sbeam", "sheld" -> {
@@ -182,10 +194,10 @@ public final class SoruShots {
                         pose.flare = 1;
                         pose.fury = 1;
                     }
-                    String form = right ? (angry ? HomieModel.PROMETHEUS_ENRAGED : HomieModel.PROMETHEUS_CALM)
-                        : (angry ? HomieModel.ZEUS_ENRAGED : HomieModel.ZEUS_CALM);
-                    HomieModel.Form f = model().form(form);
-                    SoruArt.homie(sink, f, pose);
+                    String form = right ? (angry ? HomieRig.PROMETHEUS_ENRAGED : HomieRig.PROMETHEUS_CALM)
+                        : (angry ? HomieRig.ZEUS_ENRAGED : HomieRig.ZEUS_CALM);
+                    HomieRig.Form f = model().form(form);
+                    homie(sink, f, pose);
                     if (right && beam && t >= 6) {
                         double[] m = new double[6];
                         SoruArt.mouth(f, pose, m);
@@ -258,10 +270,10 @@ public final class SoruShots {
                         pose.flare = 1;
                         pose.fury = 1;
                     }
-                    String form = right ? (striking ? HomieModel.PROMETHEUS_ENRAGED : HomieModel.PROMETHEUS_CALM)
-                        : (striking ? HomieModel.ZEUS_ENRAGED : HomieModel.ZEUS_CALM);
-                    HomieModel.Form f = model().form(form);
-                    SoruArt.homie(sink, f, pose);
+                    String form = right ? (striking ? HomieRig.PROMETHEUS_ENRAGED : HomieRig.PROMETHEUS_CALM)
+                        : (striking ? HomieRig.ZEUS_ENRAGED : HomieRig.ZEUS_CALM);
+                    HomieRig.Form f = model().form(form);
+                    homie(sink, f, pose);
                     if (!striking || t < SoruRules.STRIKE_AT) {
                         continue;
                     }
@@ -355,7 +367,7 @@ public final class SoruShots {
                     pose.pitch = prometheus ? 0.0 : 25.0;
                     pose.fury = 1.0;
                     pose.flare = 1.0;
-                    SoruArt.homie(sink, model().form(prometheus ? HomieModel.PROMETHEUS_ENRAGED : HomieModel.ZEUS_ENRAGED), pose);
+                    homie(sink, model().form(prometheus ? HomieRig.PROMETHEUS_ENRAGED : HomieRig.ZEUS_ENRAGED), pose);
                     if (prometheus) {
                         SoruArt.sunAura(sink, pose.x, pose.y, pose.z, pose.yaw, pose.pitch, pose.scale * 1.9, 0.5 + 0.5 * strength, age, 5);
                     }
@@ -390,7 +402,7 @@ public final class SoruShots {
                 double v = Math.sqrt(speed * speed + up * up);
                 zp.jiggle = Math.max(zp.jiggle, (0.5 + Math.min(0.5, v * 1.2)) * grow);
                 zp.gazeY = 0.3 * grow;
-                SoruArt.homie(sink, model().form(HomieModel.ZEUS_CALM), zp);
+                homie(sink, model().form(HomieRig.ZEUS_CALM), zp);
                 if (v > 0.08) {
                     SoruArt.cloudWake(sink, zp.x, zp.y, zp.z, 0, up, speed, zp.scale, age, 5);
                 }
@@ -404,7 +416,7 @@ public final class SoruShots {
                 pp.seed = 5;
                 pp.scale = SoruRules.PROMETHEUS_SCALE;
                 SoruArt.idle(pp, true, age);
-                SoruArt.homie(sink, model().form(HomieModel.PROMETHEUS_CALM), pp);
+                homie(sink, model().form(HomieRig.PROMETHEUS_CALM), pp);
             }
             case "sheaven" -> {
                 // 5.2.9: Heavenly Fire as client/soru/SoruFx draws it, the owner at the origin facing +z, the target `dist` ahead on the
@@ -428,7 +440,7 @@ public final class SoruShots {
                 zp.seed = 5;
                 zp.scale = SoruRules.ZEUS_SCALE;
                 SoruArt.idle(zp, false, age);
-                SoruArt.homie(sink, model().form(HomieModel.ZEUS_CALM), zp);
+                homie(sink, model().form(HomieRig.ZEUS_CALM), zp);
                 double body = 1.9;
                 if (stage == 0) {
                     SoruArt.Pose pose = new SoruArt.Pose();
@@ -449,7 +461,7 @@ public final class SoruShots {
                     pose.gazeY = 0;
                     pose.fury = 1;
                     pose.flare = 1;
-                    SoruArt.homie(sink, model().form(HomieModel.PROMETHEUS_ENRAGED), pose);
+                    homie(sink, model().form(HomieRig.PROMETHEUS_ENRAGED), pose);
                     SoruArt.sunAura(sink, pose.x, pose.y, pose.z, pose.yaw, pose.pitch, pose.scale * body, Math.min(1.0, t / SoruRules.HEAVEN_RISE),
                         age, 5);
                 } else if (stage == 1) {
@@ -487,7 +499,7 @@ public final class SoruShots {
                     pose.pitch = Math.max(-60.0, Math.min(60.0, Math.toDegrees(Math.atan2(-uy, Math.sqrt(ux * ux + uz * uz)))));
                     pose.fury = 1;
                     pose.flare = 1;
-                    SoruArt.homie(sink, model().form(HomieModel.PROMETHEUS_ENRAGED), pose);
+                    homie(sink, model().form(HomieRig.PROMETHEUS_ENRAGED), pose);
                     SoruArt.sunAura(sink, pose.x, pose.y, pose.z, pose.yaw, pose.pitch, radius, 1.0, age, 9);
                 } else {
                     if (stage == 2) {
@@ -508,7 +520,7 @@ public final class SoruShots {
                         pose.scale = SoruRules.PROMETHEUS_SCALE;
                         pose.pop = t < 8 ? 1.0 - t / 8.0 : 0.0;
                         SoruArt.idle(pose, true, age);
-                        SoruArt.homie(sink, model().form(HomieModel.PROMETHEUS_CALM), pose);
+                        homie(sink, model().form(HomieRig.PROMETHEUS_CALM), pose);
                     }
                 }
             }

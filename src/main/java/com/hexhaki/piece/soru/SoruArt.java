@@ -13,16 +13,13 @@ package com.hexhaki.piece.soru;
 import com.hexhaki.piece.dragon.FireMesh;
 
 /**
- * 5.2.8 (the owner: "I'm going to put tons of emphasis on the designs. I want this for it to be the most beautiful one out of all of them
- * and more animated than all the rest"): Big Mom's homies drawn from the owner's own models (soru/HomieModel) and brought to life here, in
- * the anime's flat cel look: each part lit in two or three flat bands (the suns never darkened, the fire unshaded), and moving by what it
- * is. Prometheus's disc ripples and his rays turn and pulse round him; enraged, his fireball boils, every tongue of his corona licks and
- * sways on its own, his fire brows flare and embers are cast off and drift away. Zeus's cloud wobbles like a soft pillow and his cap rides
- * it; enraged, the thundercloud heaves and shudders and his lightning crackles on and off round him, deep purple (the owner: no blue, yellow,
- * pink or white). The faces blink and look about; the grins are the owner's own and stay so. The soul pulled out of a body (Soul Pocus) is
- * here too: Big Mom's elastic, cloudy, pinkish-white soul stretched between the body and the hand. Pure: quads with a colour per corner
- * into a {@link FireMesh.Sink} (eye-centred, as every fruit's effects), the game draws them (client/soru/SoruFx), tools/preview renders
- * them off-game, the tests check them.
+ * The homies of the Soru Soru no Mi, drawn from their models (soru/HomieRig, baked by tools/homies_bake.py) and brought to life: each
+ * bone moved by the model's own clips and by what the homie is doing. Prometheus's flares lick and sway, and his heart beats faster the harder he works;
+ * Zeus floats on his vapours and his bolts crackle round him, deep purple. Their faces blink, look about, glare, roar and talk. Napoleon
+ * breathes, frowns, and his sword's blade has a face of its own. The soul pulled out of a body (Hocus Pocus), the sun of Heavenly Fire and
+ * the storm of Heavenly Feuer Blitz are here too, with the lights round them (soru/SoulMotes). Pure: quads with a colour per corner into a
+ * {@link FireMesh.Sink} (eye-centred, as every fruit's effects), the game draws them (client/soru/SoruFx), tools/preview renders them
+ * off-game, the tests check them.
  */
 public final class SoruArt {
     private SoruArt() {
@@ -49,41 +46,38 @@ public final class SoruArt {
         public double fury;
         /** The world's light where it is, 0 to 1 (the shaded parts: Zeus at night is a grey cloud). */
         public double light = 1.0;
-        /** Napoleon's dye (RGB; -1 the owner's pink). */
+        /** Napoleon's dye (RGB; -1 his own raspberry, {@link #FELT}). */
         public int dye = -1;
-        /** 5.3.2: how far Napoleon's blade is out of his crown (0 in, 1 out, a little past while it snaps out: NapoleonRules.shoot), and
-         * how far the Armament coat has run up it (0 none, 1 all: sword/BladeCoat, from the crown to the point). */
+        /** How far Napoleon's blade is out of his crown (0 in, 1 out, a little past while it snaps out: NapoleonRules.shoot), how far his
+         * handle is, and how far the Armament coat has run up his blade (0 none, 1 all: sword/BladeCoat, from the crown to the point). */
         public double blade = 1.0;
+        public double grip = 1.0;
         public double coat;
+        /** Napoleon in his owner's hand as they see him themselves ({@link HomieRig.Stance#set(boolean)}). */
+        public boolean own;
+        /** How much his plume still lies over him as it does on the hat (1), out of his blade's way (0). */
+        public double plume;
+        /** Ticks since his blade snapped out of his crown (it still quivers, its jaws wide); far past it, at rest. */
+        public double snapped = 1000.0;
         /** Its pop when it changes form (0 none, 1 just changed): it swells and settles. */
         public double pop;
         /** Its acting ({@link #idle}, {@link #act}): squashed (-) or stretched (+), the fire flaring (Prometheus), the cloud jiggling
-         * (Zeus). The faces only blink (the owner: "revert the smile and just make them blink"): the grins stay the owner's own. */
+         * (Zeus). */
         public double squash;
         public double flare;
         public double jiggle;
-        /** How visible, 0 to 1 (the arcs and embers fade with it). */
+        /** Its face, each 0 to 1 over the calm one: laughing (out loud; the enraged cackle), talking, roaring and glaring, and how far
+         * into its laugh, its talk and its roar it is (ticks: {@link HomieRig}'s clips). */
+        public double laugh;
+        public double laughAt;
+        public double talk;
+        public double roar;
+        public double roarAt;
+        public double glare;
+        /** How visible, 0 to 1. */
         public double alpha = 1.0;
         public int seed;
-        /** 5.3.3: Napoleon worn: the height of his crown's lining in his units (NapoleonRules.liningY; NaN, none), half its width and
-         * where its sides end; his crown fitted round the head then too (NapoleonRules.conform), all of it {@link #fit} of the way (1
-         * on the head, easing to 0 as he is lifted off it). */
-        public double lining = Double.NaN;
-        public double liningHalf;
-        public double liningFoot;
-        public double fit = 1.0;
     }
-
-    private static final double[] FIT = new double[3];
-
-    /** The light (world direction, toward it): high, from the front left as a stage light. */
-    static final double LX = -0.38;
-    static final double LY = 0.82;
-    static final double LZ = 0.43;
-    /** The cel bands: lit, half, shadow. */
-    static final double LIT = 1.0;
-    static final double HALF = 0.83;
-    static final double SHADE = 0.64;
 
     /** Zeus's lightning, deep saturated purple: its body and its hot core (never white, never pink). */
     public static final int STORM = 0x6A12D8;
@@ -95,8 +89,8 @@ public final class SoruArt {
     /** The soul: pale pink-white, glowing (Big Mom's, the owner's reference). */
     public static final int[] SOUL = {0xB98AC4, 0xCE9FD3, 0xDDB3DF, 0xE9C6E8, 0xF2D7EF, 0xF8E5F4, 0xFCF0F9, 0xFFF8FD};
 
-    private static final float[] PX = new float[3 * 20000];
-    private static final int[] PC = new int[20000];
+    /** Napoleon's felt, undyed: raspberry. */
+    public static final int FELT = 0xFF3882;
     private static final double[] XYZ = new double[12];
     private static final int[] ARGB = new int[4];
     private static final double[] M = new double[9];
@@ -167,305 +161,189 @@ public final class SoruArt {
         out[1] = py + (ny - py) * s;
     }
 
-    /**
-     * The homie {@code form} as {@code pose} has it. Draws every part (triangles as quads, their last corner twice), each moved and lit by
-     * what it is.
-     */
-    public static void homie(FireMesh.Sink sink, HomieModel.Form form, Pose pose) {
-        if (form == null || pose.alpha <= 0.01) {
+    private static final HomieRig.Stance STANCE = new HomieRig.Stance();
+    /** How much of each of a homie's faces shows over its calm one's rest (the calm one shows what is left). */
+    private static final String[] WILD = {"cackle", "roar"};
+
+    /** How {@code form}'s bones stand as {@code pose} has it: its float and its sway, its flames, bolts or clouds, and its face. */
+    static void stand(HomieRig.Form form, Pose pose, HomieRig.Stance s) {
+        s.rest(form);
+        if (form.name.startsWith("napoleon")) {
+            napoleon(form, pose, s);
             return;
         }
-        rotation(pose.yaw, pose.pitch, pose.roll, M);
-        double t = pose.age;
-        int seed = pose.seed;
-        boolean prometheus = form.name.startsWith("prometheus");
-        boolean enraged = form.name.endsWith("enraged");
-        double fury = enraged ? Math.max(0.35, pose.fury) : pose.fury;
-        // the switch's pop: a quick swell and settle; and every form breathes
-        double pop = pose.pop > 0.0 ? 0.22 * Math.sin(Math.PI * Math.min(1.0, 1.0 - pose.pop)) * pose.pop * 2.0 : 0.0;
-        double breathe = 1.0 + 0.025 * Math.sin(t * 0.11 + seed) + 0.06 * fury * Math.sin(t * 0.9 + seed);
-        double s = pose.scale * (breathe + pop);
-        double blinked = blink(t, seed);
-        // the cloud's wobble where the cap sits (it rides it)
-        HomieModel.Part cap = null;
-        for (HomieModel.Part p : form.parts) {
-            if (p.motion == HomieModel.CAP) {
-                cap = p;
-                break;
+        double t = pose.age + pose.seed * 7.0;
+        boolean sun = form.name.startsWith("prometheus");
+        boolean wild = form.name.endsWith("enraged");
+        double fury = wild ? Math.max(0.35, pose.fury) : pose.fury;
+        double flare = clamp01(pose.flare);
+        // his flames and his clouds are never still; wild, they run faster
+        s.play("hover", t, 1.0).play("accent", t * (1.0 + 1.2 * fury + 0.8 * flare), 1.0);
+        double laugh = clamp01(pose.laugh);
+        double roar = clamp01(pose.roar) * (1.0 - laugh);
+        double talk = clamp01(pose.talk) * (1.0 - laugh) * (1.0 - roar);
+        double glare = clamp01(pose.glare) * (1.0 - laugh) * (1.0 - roar);
+        double calm = (1.0 - laugh) * (1.0 - roar);
+        s.play("idle", t, calm);
+        s.play("talk", t, talk);
+        s.play("glare", t, glare);
+        looped(s, form, wild ? WILD[0] : "laugh", pose.laughAt, laugh);
+        looped(s, form, wild ? WILD[1] : "laugh", pose.roarAt, roar);
+        // its eyes on what it looks at
+        double ex = 0.34 * clamp(pose.gazeX) * calm;
+        double ey = 0.24 * clamp(pose.gazeY) * calm;
+        s.put("pupil_l", HomieRig.MOVE, -ex, ey, 0.0).put("pupil_r", HomieRig.MOVE, -ex, ey, 0.0);
+        if (sun) {
+            // each tongue of his crown licks out on its own time, all of them long while he burns high
+            for (int i = 0; i < FLARES.length; i++) {
+                double phase = i * 1.618;
+                double lick = 1.0 + (0.1 + 0.14 * fury + 0.22 * flare) * Math.sin(t * (0.3 + 0.35 * fury + 0.35 * flare) + phase)
+                    + (0.05 + 0.08 * flare) * Math.sin(t * 1.1 + phase * 2.3) + 0.16 * flare;
+                s.put(FLARES[i], HomieRig.SIZE, 0.85 + 0.15 * lick, lick, 1.0);
+            }
+            s.put("body", HomieRig.SIZE, 1.0 + 0.03 * flare * Math.sin(t * 0.9), 1.0 + 0.03 * flare * Math.sin(t * 0.9 + 1.0), 1.0);
+        } else {
+            double jig = clamp01(pose.jiggle) + 0.25 * fury;
+            double w = jig * Math.sin(t * 0.62);
+            double v = jig * Math.sin(t * 0.47 + 1.3);
+            s.put("body", HomieRig.SIZE, 1.0 + 0.05 * w, 1.0 - 0.05 * w, 1.0 + 0.04 * v);
+            s.put("vapor_l", HomieRig.SIZE, 1.0 + 0.12 * v, 1.0 + 0.1 * w, 1.0 + 0.1 * v);
+            s.put("vapor_r", HomieRig.SIZE, 1.0 - 0.12 * v, 1.0 + 0.1 * w, 1.0 - 0.1 * v);
+            s.put("cap", HomieRig.TURN, 4.0 * v, 0.0, 7.0 * w).put("cap", HomieRig.MOVE, 0.0, 0.35 * Math.abs(w), 0.0);
+            if (wild) {
+                // his lightning: a crackle while he waits, the whole storm round him while he works
+                double storm = clamp01((fury - 0.35) / 0.65);
+                s.play("discharge", t, 1.0 - storm).play("tempest", t * 1.5, storm);
+                for (int i = 0; i < BOLTS.length; i++) {
+                    if (FireMesh.rand(pose.seed * 31 + i, (int) Math.floor(t / 2.0)) > 0.45 + 0.5 * storm) {
+                        s.put(BOLTS[i], HomieRig.SIZE, 0.0, 0.0, 0.0);
+                    }
+                }
             }
         }
-        double amp = prometheus ? (enraged ? 0.07 : 0.018) : (enraged ? 0.14 : 0.06);
-        double speed = prometheus ? (enraged ? 0.16 : 0.035) : (enraged ? 0.1 : 0.03);
-        double jig = clamp01(pose.jiggle) * (prometheus ? 0.05 : 0.13);
-        double capLift = cap == null ? 0.0 : amp * wobble(cap.cx * 0.6, cap.cy * 0.6 - 1.0, cap.cz * 0.6, t * speed, seed)
-            + jig * wobble(cap.cx * 1.1, cap.cy * 1.1, cap.cz * 1.1, t * 0.35, seed + 7);
-        double capTilt = cap == null ? 0.0 : 0.05 * Math.sin(t * 0.07 + seed) + (enraged ? 0.06 * Math.sin(t * 0.6) : 0.0);
-        double jx = enraged && !prometheus ? 0.03 * (FireMesh.rand(seed, (int) (t * 1.5)) - 0.5) : 0.0;
-        double jy = enraged && !prometheus ? 0.03 * (FireMesh.rand(seed + 1, (int) (t * 1.5)) - 0.5) : 0.0;
-        double ex = 0.075 * Math.max(-1, Math.min(1, pose.gazeX));
-        double ey = 0.055 * Math.max(-1, Math.min(1, pose.gazeY));
-        double flare = clamp01(pose.flare);
+    }
+
+    private static final String[] FLARES = new String[26];
+    private static final String[] BOLTS = new String[10];
+
+    static {
+        for (int i = 0; i < FLARES.length; i++) {
+            FLARES[i] = (i < 10 ? "flare_0" : "flare_") + i;
+        }
+        for (int i = 0; i < BOLTS.length; i++) {
+            BOLTS[i] = (i < 5 ? "bolt_l" : "bolt_r") + i % 5;
+        }
+    }
+
+    /** A clip that ends as it begins, over and over for as long as it is wanted. */
+    private static void looped(HomieRig.Stance s, HomieRig.Form form, String clip, double at, double weight) {
+        HomieRig.Clip c = form.clip(clip);
+        if (c != null && weight > 0.001) {
+            s.play(clip, Math.max(0.0, at) % c.ticks, weight);
+        }
+    }
+
+    private static double clamp(double v) {
+        return Math.max(-1.0, Math.min(1.0, v));
+    }
+
+    /**
+     * Napoleon's bones: the hat breathing, blinking and looking about, grim once his blade is called ({@link Pose#glare}); his sword's
+     * handle slid out from under him as far as {@link Pose#grip}, his blade out of his crown as far as {@link Pose#blade}: thin and its
+     * jaws shut as it shoots out, then quivering to rest with its jaws thrown wide ({@link Pose#snapped}), then alive on its own.
+     */
+    private static void napoleon(HomieRig.Form form, Pose pose, HomieRig.Stance s) {
+        double t = pose.age + pose.seed * 7.0;
+        boolean sword = form.bone("blade") >= 0;
+        double grim = clamp01(pose.glare);
+        double wide = sword ? clamp01(1.0 - (pose.snapped - 2.0) / 22.0) : 0.0;
+        s.play("nod", t, sword ? 0.0 : 1.0).play(sword ? "crest_idle" : "idle", t, 1.0 - grim * 0.6).play("scowl", t, grim);
+        if (!sword) {
+            return;
+        }
+        double out = Math.max(0.0, pose.blade);
+        s.put("plume", HomieRig.MOVE, NapoleonRules.PLUME[0] * pose.plume, NapoleonRules.PLUME[1] * pose.plume, NapoleonRules.PLUME[2] * pose.plume);
+        s.play("blade_idle", t, 1.0 - wide);
+        if (out < 0.999 || pose.snapped < 40.0) {
+            // shut while it is in him; then its teeth part with a snap and close again slowly, the steel still ringing
+            double gape = pose.snapped < 40.0 ? 15.0 * clamp01((pose.snapped - 1.0) / 1.5) * wide * wide - 3.0 * (1.0 - clamp01(pose.snapped / 2.0)) : -4.0;
+            double ring = pose.snapped < 40.0 ? Math.exp(-pose.snapped * 0.16) * Math.sin(pose.snapped * 1.9) : 0.0;
+            s.put("blade_jaw", HomieRig.TURN, 0.0, 0.0, gape * 0.55).put("blade_upper", HomieRig.TURN, 0.0, 0.0, -gape * 0.4 + 2.6 * ring);
+            s.put("blade", HomieRig.TURN, 0.0, 0.0, 3.4 * ring);
+        }
+        if (Math.abs(out - 1.0) > 0.001) {
+            double thin = 0.5 + 0.5 * Math.min(1.0, out);
+            s.put("blade", HomieRig.SIZE, out < 0.02 ? 0.0 : thin, out < 0.02 ? 0.0 : out, out < 0.02 ? 0.0 : thin);
+        }
+        double grip = Math.max(0.0, Math.min(1.1, pose.grip));
+        if (Math.abs(grip - 1.0) > 0.001) {
+            s.put("grip", HomieRig.SIZE, grip < 0.02 ? 0.0 : 1.0, grip < 0.02 ? 0.0 : grip, grip < 0.02 ? 0.0 : 1.0);
+        }
+    }
+
+    private static final int[] TINT = new int[4];
+
+    /** The homie {@code form} as {@code pose} has it, its textured quads eye-centred into {@code sink}. */
+    public static void homie(HomieRig.Sink sink, HomieRig.Form form, Pose pose) {
+        if (form == null || pose.alpha <= 0.01 || pose.scale <= 1.0E-4) {
+            return;
+        }
+        stand(form, pose, STANCE);
+        STANCE.set(pose.own);
+        rotation(pose.yaw, pose.pitch, pose.roll, M);
+        // the switch's pop: a quick swell and settle; and the two of the weather breathe
+        double pop = pose.pop > 0.0 ? 0.22 * Math.sin(Math.PI * Math.min(1.0, 1.0 - pose.pop)) * pose.pop * 2.0 : 0.0;
+        boolean hat = form.name.startsWith("napoleon");
+        double fury = form.name.endsWith("enraged") ? Math.max(0.35, pose.fury) : pose.fury;
+        double breathe = hat ? 1.0 : 1.0 + 0.02 * Math.sin(pose.age * 0.11 + pose.seed) + 0.04 * fury * Math.sin(pose.age * 0.9 + pose.seed);
+        double s = pose.scale * (breathe + pop);
+        double shakeX = 0.0;
+        double shakeY = 0.0;
+        if (form.name.equals(HomieRig.ZEUS_ENRAGED)) {
+            shakeX = 0.03 * (FireMesh.rand(pose.seed, (int) (pose.age * 1.5)) - 0.5) * (1.0 + 2.0 * pose.fury);
+            shakeY = 0.03 * (FireMesh.rand(pose.seed + 1, (int) (pose.age * 1.5)) - 0.5) * (1.0 + 2.0 * pose.fury);
+        }
         // squash and stretch (the whole body: taller and thinner, or shorter and wider, its volume kept)
         double q = Math.max(-0.35, Math.min(0.35, pose.squash));
         double qy = 1.0 + q;
         double qxz = 1.0 - 0.5 * q;
-        for (HomieModel.Part p : form.parts) {
-            int n = p.vertices();
-            if (n > PC.length) {
+        int alpha = (int) Math.round(255.0 * clamp01(pose.alpha)) << 24;
+        int felt = pose.dye >= 0 ? pose.dye : FELT;
+        double[] n = NORMAL;
+        for (int i = 0; i < form.quads(); i++) {
+            int bone = form.on(i);
+            if (STANCE.gone(bone)) {
                 continue;
             }
-            int motion = p.motion;
-            // an arc of lightning is there or not, by turns (more often the angrier he is)
-            if (motion == HomieModel.ARC) {
-                int slot = (int) Math.floor(t / 2.0);
-                if (FireMesh.rand(seed * 31 + p.index, slot) > 0.35 + 0.45 * fury) {
-                    continue;
-                }
-            }
-            // an ember: cast off, drifting out and shrinking, then cast off again
-            double emberOut = 0.0;
-            double emberScale = 1.0;
-            if (motion == HomieModel.EMBER) {
-                double life = 26.0 + 10.0 * FireMesh.rand(seed, p.index);
-                double u = ((t * (1.0 + 0.8 * flare) + p.index * 7.3) % life) / life;
-                emberOut = (0.9 + 0.5 * flare) * u;
-                emberScale = Math.sin(Math.PI * Math.min(1.0, u * 1.2));
-                if (emberScale < 0.05) {
-                    continue;
-                }
-            }
-            // 5.3.2: Napoleon's blade out of his crown as far as it is (a switchblade's: from its foot, thin until it is out)
-            double bladeOut = 1.0;
-            if (motion == HomieModel.BLADE) {
-                bladeOut = pose.blade;
-                if (bladeOut < 0.02) {
-                    continue;
-                }
-            }
-            double pr = Math.sqrt(p.cx * p.cx + p.cy * p.cy + p.cz * p.cz);
-            double dux = pr > 1e-6 ? p.cx / pr : 0;
-            double duy = pr > 1e-6 ? p.cy / pr : 1;
-            double duz = pr > 1e-6 ? p.cz / pr : 0;
-            // a flame's base and tip (how far out each vertex is, for its lick)
-            double rMin = Double.MAX_VALUE;
-            double rMax = 0.0;
-            if (motion == HomieModel.FLAME || motion == HomieModel.BROW && prometheus && enraged) {
-                for (int v = 0; v < n; v++) {
-                    double r = Math.sqrt(sq(p.pos[v * 3]) + sq(p.pos[v * 3 + 1]) + sq(p.pos[v * 3 + 2]));
-                    rMin = Math.min(rMin, r);
-                    rMax = Math.max(rMax, r);
-                }
-            }
-            double phase = p.index * 1.618;
-            double lick = 1.0 + (0.18 + 0.22 * fury + 0.3 * flare) * Math.sin(t * (0.35 + 0.4 * fury + 0.4 * flare) + phase)
-                + (0.08 + 0.1 * flare) * Math.sin(t * 1.1 + phase * 2.3);
-            double sway = (0.12 + 0.1 * fury + 0.1 * flare) * Math.sin(t * 0.27 + phase * 1.7);
-            double rayTurn = Math.toRadians(t * 0.55);
-            double rayPulse = 1.0 + 0.1 * Math.sin(t * 0.14 + p.index) + flare * (0.16 + 0.12 * Math.sin(t * 0.9 + p.index * 2.1));
-            double eyeSquash = 1.0 - 0.92 * blinked;
-            for (int v = 0; v < n; v++) {
-                double x = p.pos[v * 3];
-                double y = p.pos[v * 3 + 1];
-                double z = p.pos[v * 3 + 2];
-                double nx = p.nrm[v * 3];
-                double ny = p.nrm[v * 3 + 1];
-                double nz = p.nrm[v * 3 + 2];
-                switch (motion) {
-                    case HomieModel.SURFACE -> {
-                        double w = amp * wobble(x * 0.6, y * 0.6, z * 0.6, t * speed, seed)
-                            + jig * wobble(x * 1.1, y * 1.1, z * 1.1, t * 0.35, seed + 7);
-                        x += nx * w + jx;
-                        y += ny * w + jy;
-                        z += nz * w;
-                    }
-                    case HomieModel.FLAME -> {
-                        double r = Math.sqrt(x * x + y * y + z * z);
-                        double k = rMax > rMin ? (r - rMin) / (rMax - rMin) : 0.0;
-                        double out = (lick - 1.0) * k * (rMax - rMin) * 1.6;
-                        double ux = r > 1e-6 ? x / r : 0;
-                        double uy = r > 1e-6 ? y / r : 0;
-                        double uz = r > 1e-6 ? z / r : 0;
-                        // sideways: round the face's axis (the corona's own turn)
-                        double sx = -uy;
-                        double sy = ux;
-                        x += ux * out + sx * sway * k * k;
-                        y += uy * out + sy * sway * k * k;
-                        z += uz * out;
-                    }
-                    case HomieModel.RAY -> {
-                        double c = Math.cos(rayTurn);
-                        double sn = Math.sin(rayTurn);
-                        double rx = x * c - y * sn;
-                        double ry = x * sn + y * c;
-                        x = rx * rayPulse;
-                        y = ry * rayPulse;
-                        double nrx = nx * c - ny * sn;
-                        ny = nx * sn + ny * c;
-                        nx = nrx;
-                    }
-                    case HomieModel.EYE -> y = p.cy + (y - p.cy) * eyeSquash;
-                    case HomieModel.PUPIL -> {
-                        y = p.cy + (y - p.cy) * eyeSquash + ey * (1.0 - blinked);
-                        x += -ex * (1.0 - blinked);
-                        z += 0.01;
-                    }
-                    case HomieModel.EMBER -> {
-                        x = p.cx + (x - p.cx) * emberScale + dux * emberOut;
-                        y = p.cy + (y - p.cy) * emberScale + duy * emberOut + 0.25 * emberOut;
-                        z = p.cz + (z - p.cz) * emberScale + duz * emberOut;
-                    }
-                    case HomieModel.ARC -> {
-                        double j = 0.06 * (FireMesh.rand(seed + v, (int) (t * 2)) - 0.5);
-                        x += j;
-                        y -= j;
-                    }
-                    case HomieModel.BROW -> {
-                        // Prometheus's fire brows lick as his flames do (the calm brows hold still)
-                        if (prometheus && enraged) {
-                            double r = Math.sqrt(x * x + y * y + z * z);
-                            double k = rMax > rMin ? (r - rMin) / (rMax - rMin) : 0.0;
-                            y += k * 0.12 * (lick - 1.0) * 3.0;
-                        }
-                    }
-                    case HomieModel.CAP -> {
-                        y += capLift + jy;
-                        x += jx + capTilt * (y - cap.cy) * 0.5;
-                    }
-                    case HomieModel.BLADE -> {
-                        if (bladeOut != 1.0) {
-                            double thin = 0.55 + 0.45 * Math.min(1.0, bladeOut);
-                            y = NapoleonRules.BLADE_FOOT + (y - NapoleonRules.BLADE_FOOT) * bladeOut;
-                            x *= thin;
-                            z *= thin;
-                        }
-                    }
-                    default -> {
-                    }
-                }
-                if (!Double.isNaN(pose.lining)) {
-                    // 5.3.3: worn, his crown fitted round the head (the owner: "around the head and not on top of it")
-                    FIT[0] = x;
-                    FIT[1] = y;
-                    FIT[2] = z;
-                    NapoleonRules.conform(FIT);
-                    x += (FIT[0] - x) * pose.fit;
-                    y += (FIT[1] - y) * pose.fit;
-                    z += (FIT[2] - z) * pose.fit;
-                }
-                x *= qxz;
-                y *= qy;
-                z *= qxz;
-                // to the world: scaled, turned, placed
-                double wx = M[0] * x + M[1] * y + M[2] * z;
-                double wy = M[3] * x + M[4] * y + M[5] * z;
-                double wz = M[6] * x + M[7] * y + M[8] * z;
-                PX[v * 3] = (float) (pose.x + wx * s);
-                PX[v * 3 + 1] = (float) (pose.y + wy * s);
-                PX[v * 3 + 2] = (float) (pose.z + wz * s);
-                PC[v] = shade(p, v, nx, ny, nz, pose);
-            }
-            int alpha = (int) Math.round(255.0 * Math.max(0.0, Math.min(1.0, pose.alpha)));
-            for (int i = 0; i < p.tri.length; i += 3) {
-                int a = p.tri[i];
-                int b = p.tri[i + 1];
-                int c = p.tri[i + 2];
-                put(0, a);
-                put(1, b);
-                put(2, c);
-                put(3, c);
-                for (int k = 0; k < 4; k++) {
-                    ARGB[k] = alpha << 24 | ARGB[k] & 0xFFFFFF;
-                }
-                sink.quad(XYZ, ARGB);
-            }
-        }
-        if (!Double.isNaN(pose.lining)) {
-            lining(sink, form, pose, s);
-        }
-    }
-
-    /** The part and vertex of a form's crown nearest its middle over the head (its lining's cloth), found once per form. */
-    private static HomieModel.Form liningForm;
-    private static HomieModel.Part liningPart;
-    private static int liningVertex = -1;
-
-    /**
-     * 5.3.3 (the owner: the hat "around the head and not on top of it"): Napoleon worn, his crown is open round its dome, and the top of
-     * the head showed in it from above. A square of his crown's own cloth (dyed and lit as it is, facing up) just over the head's top
-     * covers it: it shows only where the bare head showed.
-     */
-    static void lining(FireMesh.Sink sink, HomieModel.Form form, Pose pose, double s) {
-        if (liningForm != form) {
-            liningForm = form;
-            liningPart = null;
-            liningVertex = -1;
-            // the darkest of his cloth over the head: the velvet of his crown's inside, as it is seen there
-            double best = Double.MAX_VALUE;
-            for (HomieModel.Part p : form.parts) {
-                if (p.motion != HomieModel.DYE) {
-                    continue;
-                }
-                for (int v = 0; v < p.vertices(); v++) {
-                    double x = p.pos[v * 3];
-                    double z = p.pos[v * 3 + 2];
-                    int c = p.col[v];
-                    double lum = (c >> 16 & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11;
-                    if (Math.abs(x) < pose.liningHalf && Math.abs(z) < pose.liningHalf && lum < best) {
-                        best = lum;
-                        liningPart = p;
-                        liningVertex = v;
-                    }
-                }
-            }
-        }
-        if (liningPart == null) {
-            return;
-        }
-        int v = liningVertex;
-        int rgb = shade(liningPart, v, liningPart.nrm[v * 3], liningPart.nrm[v * 3 + 1], liningPart.nrm[v * 3 + 2], pose);
-        int alpha = (int) Math.round(255.0 * Math.max(0.0, Math.min(1.0, pose.alpha)));
-        // lifted off the head (fit under 1), the cap draws up into his crown and closes
-        double w = Math.max(0.0, Math.min(1.0, pose.fit));
-        if (w < 0.02) {
-            return;
-        }
-        double h = pose.liningHalf * w;
-        double y = pose.lining;
-        double f = y + (Math.min(y, pose.liningFoot) - y) * w;
-        // the cap: its top over the head, its four sides down round it (each both ways round)
-        liningQuad(sink, pose, s, alpha << 24 | rgb, -h, y, -h, -h, y, h, h, y, h, h, y, -h);
-        int side = alpha << 24 | scale(rgb, 0.85);
-        liningQuad(sink, pose, s, side, -h, y, h, h, y, h, h, f, h, -h, f, h);
-        liningQuad(sink, pose, s, side, h, y, -h, -h, y, -h, -h, f, -h, h, f, -h);
-        liningQuad(sink, pose, s, side, h, y, h, h, y, -h, h, f, -h, h, f, h);
-        liningQuad(sink, pose, s, side, -h, y, -h, -h, y, h, -h, f, h, -h, f, -h);
-    }
-
-    private static final double[] CORNERS = new double[12];
-
-    /** One face of the lining (his units: four corners), both ways round, through the pose. */
-    private static void liningQuad(FireMesh.Sink sink, Pose pose, double s, int argb, double... c) {
-        System.arraycopy(c, 0, CORNERS, 0, 12);
-        for (int way = 0; way < 2; way++) {
+            STANCE.corner(i, XYZ, n);
+            int kind = form.kind(bone);
+            int rgb = kind == HomieRig.DYE ? felt : 0xFFFFFF;
             for (int k = 0; k < 4; k++) {
-                int i = (way == 0 ? k : 3 - k) * 3;
-                double x = CORNERS[i];
-                double y = CORNERS[i + 1];
-                double z = CORNERS[i + 2];
+                TINT[k] = alpha | rgb;
+                if (kind == HomieRig.STEEL && pose.coat > 0.0) {
+                    TINT[k] = alpha | coated(form.height(i, k), i * 4 + k, pose.coat);
+                }
+                double x = XYZ[k * 3] * qxz + shakeX;
+                double y = XYZ[k * 3 + 1] * qy + shakeY;
+                double z = XYZ[k * 3 + 2] * qxz;
                 XYZ[k * 3] = pose.x + (M[0] * x + M[1] * y + M[2] * z) * s;
                 XYZ[k * 3 + 1] = pose.y + (M[3] * x + M[4] * y + M[5] * z) * s;
                 XYZ[k * 3 + 2] = pose.z + (M[6] * x + M[7] * y + M[8] * z) * s;
-                ARGB[k] = argb;
             }
-            sink.quad(XYZ, ARGB);
+            sink.quad(XYZ, form.texture(i, UV), M[0] * n[0] + M[1] * n[1] + M[2] * n[2], M[3] * n[0] + M[4] * n[1] + M[5] * n[2],
+                M[6] * n[0] + M[7] * n[1] + M[8] * n[2], TINT, kind == HomieRig.BRIGHT);
         }
     }
 
-    private static void put(int corner, int v) {
-        XYZ[corner * 3] = PX[v * 3];
-        XYZ[corner * 3 + 1] = PX[v * 3 + 1];
-        XYZ[corner * 3 + 2] = PX[v * 3 + 2];
-        ARGB[corner] = PC[v];
+    private static final double[] NORMAL = new double[3];
+    private static final float[] UV = new float[8];
+
+    /** The Armament coat on Napoleon's steel {@code y} of the blade form up: white to the katanas' very dark purple, from his crown up. */
+    static int coated(double y, int seed, double coat) {
+        float along = (float) ((y - NapoleonRules.BLADE_FOOT) / (NapoleonRules.BLADE_POINT - NapoleonRules.BLADE_FOOT));
+        double b = com.hexhaki.piece.sword.BladeCoat.at(along, seed, (float) coat);
+        return (int) Math.round(255.0 - (255.0 - COAT_R) * b) << 16 | (int) Math.round(255.0 - (255.0 - COAT_G) * b) << 8
+            | (int) Math.round(255.0 - (255.0 - COAT_B) * b);
     }
 
     static double sq(double v) {
@@ -474,45 +352,6 @@ public final class SoruArt {
 
     static double clamp01(double v) {
         return Math.max(0.0, Math.min(1.0, v));
-    }
-
-    /** A vertex's colour: its own, dyed, recoloured (the lightning) and lit in the cel bands by what its part is. */
-    static int shade(HomieModel.Part p, int v, double nx, double ny, double nz, Pose pose) {
-        int rgb = p.col[v];
-        if (p.motion == HomieModel.ARC) {
-            // the owner's lavender arcs and pearl cores, deep purple (the owner: "no blue, yellow, pink or white")
-            int lum = ((rgb >> 16 & 255) + (rgb >> 8 & 255) + (rgb & 255)) / 3;
-            return lum > 200 ? STORM_CORE : STORM;
-        }
-        if (p.motion == HomieModel.DYE && pose.dye >= 0) {
-            // the dye's colour, as light or dark as the owner's pink was there (the wool and its darker velvet backing)
-            double lum = ((rgb >> 16 & 255) * 0.3 + (rgb >> 8 & 255) * 0.59 + (rgb & 255) * 0.11) / 255.0;
-            double k = Math.min(1.3, lum / 0.42);
-            rgb = scale(pose.dye, k);
-        }
-        if (p.motion == HomieModel.BLADE && pose.coat > 0.0) {
-            // 5.3.2 (the owner: "blade gets also coated with haki"): the steel multiplied toward the katanas' very dark purple
-            // (client/sword/KatanaRenderer's coat), the black running up from his crown to the point as every blade's does
-            float along = (float) ((p.pos[v * 3 + 1] - NapoleonRules.BLADE_FOOT) / (NapoleonRules.BLADE_POINT - NapoleonRules.BLADE_FOOT));
-            double b = com.hexhaki.piece.sword.BladeCoat.at(along, v, (float) pose.coat);
-            rgb = (int) Math.round((rgb >> 16 & 255) * (1.0 - (1.0 - COAT_R / 255.0) * b)) << 16
-                | (int) Math.round((rgb >> 8 & 255) * (1.0 - (1.0 - COAT_G / 255.0) * b)) << 8
-                | (int) Math.round((rgb & 255) * (1.0 - (1.0 - COAT_B / 255.0) * b));
-        }
-        if (p.light == HomieModel.FLAT) {
-            return rgb;
-        }
-        double wx = M[0] * nx + M[1] * ny + M[2] * nz;
-        double wy = M[3] * nx + M[4] * ny + M[5] * nz;
-        double wz = M[6] * nx + M[7] * ny + M[8] * nz;
-        double d = wx * LX + wy * LY + wz * LZ;
-        double band = d > 0.28 ? LIT : d > -0.22 ? HALF : SHADE;
-        if (p.light == HomieModel.BRIGHT) {
-            band = Math.max(band, 0.88);
-        } else {
-            band *= 0.3 + 0.7 * Math.max(0.0, Math.min(1.0, pose.light));
-        }
-        return scale(rgb, band);
     }
 
     static int scale(int rgb, double k) {
@@ -524,26 +363,14 @@ public final class SoruArt {
 
     /**
      * Where {@code form}'s mouth is as {@code pose} has it (eye-centred, into {@code out}: x, y, z, then the way the face looks: x, y, z):
-     * fire and lightning come out of it (the owner: "fire comes from his mouth", "lightning comes from his mouth").
+     * fire and lightning come out of it.
      */
-    public static void mouth(HomieModel.Form form, Pose pose, double[] out) {
-        double mx = 0;
-        double my = 0;
-        double mz = 0;
-        int mn = 0;
-        for (HomieModel.Part p : form.parts) {
-            if (p.motion == HomieModel.MOUTH || p.motion == HomieModel.JAW || p.motion == HomieModel.CAVITY) {
-                mx += p.cx;
-                my += p.cy;
-                mz += p.cz;
-                mn++;
-            }
-        }
-        if (mn > 0) {
-            mx /= mn;
-            my /= mn;
-            mz /= mn;
-        }
+    public static void mouth(HomieRig.Form form, Pose pose, double[] out) {
+        STANCE.rest(form).set();
+        STANCE.where("jaw", 0.0, 0.0, 0.0, out);
+        double mx = out[0];
+        double my = out[1];
+        double mz = out[2];
         rotation(pose.yaw, pose.pitch, pose.roll, M);
         double s = pose.scale;
         out[0] = pose.x + (M[0] * mx + M[1] * my + M[2] * mz) * s;
@@ -558,11 +385,10 @@ public final class SoruArt {
     // ------------------------------------------------------------------------------------------------------ their acting
 
     /*
-     * The owner: "they have to be much bigger and way more animated, make them laugh etc", then "revert the smile and just make them
-     * blink": their grins stay the owner's own and their faces only blink; everything else acts. Under everything they always float and
-     * live ({@link #idle}); and every eight seconds the pair plays a scene together ({@link #scene}, {@link #act}): shaking with laughter,
-     * one telling the other something and both cracking up, a cartwheel or a pirouette, both turning to their owner with a hop, a little
-     * dance. Pure and by the clock: every client sees the same show, the preview renders it.
+     * Under everything they always float and live ({@link #idle}), their faces blinking and looking about; and every eight seconds the
+     * pair plays a scene together ({@link #scene}, {@link #act}): shaking with laughter, one telling the other something and both cracking
+     * up, a cartwheel or a pirouette, both turning to their owner with a hop, a little dance. Pure and by the clock: every client sees the
+     * same show, the preview renders it.
      */
 
     public static final int REST = 0;
@@ -681,6 +507,8 @@ public final class SoruArt {
         shift(pose, e * 0.04 * Math.sin(phi * 0.5), e * 0.11 * ha, 0);
         pose.flare = Math.max(pose.flare, e);
         pose.jiggle = Math.max(pose.jiggle, e);
+        pose.laugh = Math.max(pose.laugh, Math.min(1.0, e * 1.4));
+        pose.laughAt = t;
     }
 
     /** Telling the other something: nodding and bobbing along, leaning in. */
@@ -693,6 +521,7 @@ public final class SoruArt {
         pose.pitch += e * (8.0 * beat - 3.0);
         pose.roll += e * 6.0 * Math.sin(t * 0.37 + seed);
         pose.squash += e * 0.05 * beat;
+        pose.talk = Math.max(pose.talk, e);
         shift(pose, (prometheus ? 0.12 : -0.12) * e, 0.04 * e * beat, 0);
     }
 
@@ -802,6 +631,11 @@ public final class SoruArt {
         double uz = vz / v;
         double[] b = new double[6];
         FireMesh.basis(ux, uy, uz, b);
+        // the lights he leaves behind him, and the charge that never quite leaves him
+        double trail = scale * 2.0 + v * 12.0;
+        SoulMotes.along(sink, x - ux * scale, y - uy * scale - scale * 0.5, z - uz * scale, x - ux * trail, y - uy * trail - scale * 0.5, z - uz * trail, scale * 1.2, 0.08, SoulMotes.SOUL,
+            SoulMotes.VOLT, 24, age, strength, seed + 91);
+        SoulMotes.arcs(sink, x, y, z, scale * 1.9, 3, age, 0.8 * strength, seed + 92);
         int puffs = 9;
         double life = 9.0;
         FireMesh.palette(FireMesh.AIR);
@@ -824,8 +658,7 @@ public final class SoruArt {
     }
 
     /**
-     * 5.3.1, Heavenly Feuer Blitz (the owner: "a devastating elemental storm consisting of swirling flames, repeated deep-purple lightning
-     * strikes and powerful wind ... Fire and lightning must interact visually rather than appearing as unrelated particle effects"): the
+     * 5.3.1, Heavenly Feuer Blitz: the
      * storm on the ground at ({@code x}, {@code y}, {@code z}), {@code radius} blocks round, its funnel {@code tall} high (Zeus's cloud
      * over its top), {@code age} ticks old, {@code strength} 0 to 1: the Dragon's fire whirled up a funnel from the ground into the
      * thundercloud (its flames rising and turning, hot gold at the foot, deep red under the cloud, lit purple there by the lightning
@@ -839,7 +672,7 @@ public final class SoruArt {
         if (st <= 0.01) {
             return;
         }
-        // 5.3.7 (the owner: "a bigger tornado ... overall just bigger things"): the funnel wider, and its flames, wind and dust as big
+        // 5.3.7: the funnel wider, and its flames, wind and dust as big
         // as the storm is (k: its size against 5.3.1's 8 blocks)
         double k = Math.max(1.0, radius / 8.0);
         double foot = radius * 0.18;
@@ -934,6 +767,9 @@ public final class SoruArt {
             FireMesh.streak(sink, x + Math.cos(a) * rad, y + h0 * u, z + Math.sin(a) * rad, -Math.sin(a), 0.5, Math.cos(a), 0.5 * k, 0.06 * k,
                 0xFFC040, 0.95 * st);
         }
+        // sparks torn up the funnel from its foot to the cloud, and Zeus's lightning leaping round the top of it
+        SoulMotes.along(sink, x, y + 0.4, z, x, y + h0, z, top * 0.95, 0.045, SoulMotes.GOLD, SoulMotes.EMBER, 64, age, 0.95 * st, seed + 31);
+        SoulMotes.arcs(sink, x, y + h0 * 0.96, z, top * 1.25, 7, age, st, seed + 32);
         // a ring of dust and fire thrown round its foot
         FireMesh.ring(sink, x, y + 0.15, z, 0.0, 1.0, 0.0, radius * (0.85 + 0.05 * Math.sin(age * 0.4)) * st, 1.3 * k, 0.5 * k, 0xFFB060,
             0.35 * st);
@@ -955,7 +791,7 @@ public final class SoruArt {
     }
 
     /**
-     * 5.2.9, Heavenly Fire (the owner: "leaving the ground on fire for a while"): the fires burning on the ground round the heart of the
+     * 5.2.9, Heavenly Fire: the fires burning on the ground round the heart of the
      * blast at ({@code x}, {@code y}, {@code z}), {@code radius} blocks round, {@code age} ticks after it out of {@code life}: each of
      * {@link #GROUND_FLAMES} a column of the Dragon's fire licking up and dying, smoke off its tip, embers rising; they catch as the
      * blast's flash fades, burn their whole time and die down at its end. {@code floor}: each fire's ground height over {@code y}
@@ -977,6 +813,23 @@ public final class SoruArt {
             return;
         }
         com.hexhaki.piece.dragon.UoFire.glow(sink, x, y + 0.6, z, radius * 1.3, 0xFF8A2A, 0.22 * env);
+        // embers and glints carried up off the whole of it
+        int embers = (int) Math.round(34 * Math.max(0.35, FireMesh.quality));
+        for (int i = 0; i < embers; i++) {
+            double period = 26.0 + 16.0 * FireMesh.rand(seed + 41, i);
+            double t = ((age + period * FireMesh.rand(seed + 42, i)) % period) / period;
+            double a = FireMesh.rand(seed + 43, i) * Math.PI * 2.0 + 0.7 * t;
+            double r = radius * Math.sqrt(FireMesh.rand(seed + 44, i));
+            double px = x + Math.cos(a) * r + 0.3 * Math.sin(age * 0.2 + i);
+            double pz = z + Math.sin(a) * r + 0.3 * Math.cos(age * 0.17 + i);
+            double py = y + 0.3 + 5.5 * t;
+            double on = Math.sin(Math.PI * t) * env;
+            if (i % 4 == 0) {
+                SoulMotes.glint(sink, px, py, pz, 0.24, age * 0.2 + i, SoulMotes.GOLD, on);
+            } else {
+                FireMesh.streak(sink, px, py, pz, 0.25 * Math.cos(age * 0.2 + i), 1.0, 0.25 * Math.sin(age * 0.2 + i), 0.32, 0.045, i % 2 == 0 ? SoulMotes.GOLD : SoulMotes.EMBER, on);
+            }
+        }
         double[] at = new double[2];
         for (int i = 0; i < GROUND_FLAMES; i++) {
             double lift = floor == null ? 0.0 : floor[i];
@@ -1019,6 +872,10 @@ public final class SoruArt {
                                 double travelled, double age, int seed) {
         double[] b = new double[6];
         FireMesh.basis(ux, uy, uz, b);
+        // sparks streaming back off him the length of his tail, and the air rushing round him
+        double tail = Math.min(travelled + radius, radius * 7.5);
+        SoulMotes.along(sink, x - ux * radius * 0.4, y - uy * radius * 0.4, z - uz * radius * 0.4, x - ux * tail, y - uy * tail, z - uz * tail, radius * 1.1, 0.09, SoulMotes.GOLD,
+            SoulMotes.EMBER, 44, age, 1.0, seed + 51);
         // many small licks, never so big they poke back through his face: hot gold at his rim, deepening to red and smoke behind
         int puffs = 22;
         double spacing = radius * 0.32;
@@ -1040,8 +897,7 @@ public final class SoruArt {
     }
 
     /**
-     * 5.2.9, Heavenly Fire (the owner: "grows into a massive, furious sun. His entire body becomes surrounded by violently animated
-     * flames"): the fire round Prometheus swollen into the sun, at ({@code x}, {@code y}, {@code z}) facing {@code yaw}, {@code pitch},
+     * 5.2.9, Heavenly Fire: the fire round Prometheus swollen into the sun, at ({@code x}, {@code y}, {@code z}) facing {@code yaw}, {@code pitch},
      * his body {@code radius} blocks round: big slow licks of the Dragon's fire leaning round his rim and quick tongues racing round it
      * the other way, all in his disc's own plane (his face and his back kept clear, whichever way he is seen), sparks thrown off, and its
      * warm light;
@@ -1089,6 +945,10 @@ public final class SoruArt {
             FireMesh.puff(sink, x + dx * out + sx * reach * lean, y + dy * out + sy * reach * lean, z + dz * out + sz * reach * lean, size,
                 dx + sx * lean, dy + sy * lean, dz + sz * lean, 2.0, 0.42, 0.82 - 0.42 * t, 0.68, t > 0.45, 1.0, age * 1.8 + k, seed * 11 + k);
         }
+        // the heat of everything round him drawn in
+        SoulMotes.drawn(sink, x, y, z, radius * 3.0, age, f, SoulMotes.GOLD, SoulMotes.EMBER, 30, seed + 61);
+        // and embers torn up to it off the ground all round whoever holds it up
+        SoulMotes.updraft(sink, x, y - SoruRules.HEAVEN_UP - 1.0, z, 7.0, SoruRules.HEAVEN_UP + 1.0 - radius * 0.5, 70, age, f, seed + 62);
         // the tongues: quick, many, racing round the other way (the violence the owner asked for), each licked out and gone
         int tongues = 22;
         for (int k = 0; k < tongues; k++) {
@@ -1124,7 +984,7 @@ public final class SoruArt {
     // ------------------------------------------------------------------------------------------------------ the soul (Soul Pocus)
 
     /**
-     * A soul pulled from a body toward a hand (the owner's reference: Big Mom pulling a soul, "elastic and cloudy"): from {@code (ax, ay,
+     * A soul pulled from a body toward a hand: from {@code (ax, ay,
      * az)} (the body's chest) to {@code (bx, by, bz)} (the fingers), {@code pull} 0 (the hand just closed on it) to 1 (out): a cloudy,
      * pinkish-white strand, thick and lumpy where it still clings to the body, stretched thin and wavering toward the hand, the hand's
      * end swelling into the soul's own ball as more of it comes out. {@code age} (ticks) rolls its cloud and its waver.
@@ -1159,6 +1019,10 @@ public final class SoruArt {
                 double heat = 0.45 + 0.5 * u;
                 FireMesh.puff(sink, x, y, z, r, dx, dy, dz, 0.12 + 0.18 * (1.0 - u), 0.08, heat, 0.2, false, 0.78, age, seed * 97 + i);
             }
+            // little lights drawn out of the body with it, winding round it to the hand
+            SoulMotes.along(sink, ax, ay, az, bx, by, bz, 0.24, 0.06, SoulMotes.SOUL, SoulMotes.ROSE, 22, age, 0.5 + 0.5 * pull, seed + 71);
+            SoulMotes.rising(sink, ax, ay - 0.9, az, 0.75, 1.7, 9, age, 0.9 * pull, seed + 72);
+            FireMesh.palette(SOUL);
             // its glow, round the ball at the hand
             double ux = dx / len;
             double uy = dy / len;
@@ -1205,9 +1069,15 @@ public final class SoruArt {
                         0.85 - i * 0.1, age, seed * 13 + i);
                 }
                 com.hexhaki.piece.dragon.UoFire.glow(sink, x, y, z, 1.0, 0xF7DDF5, 0.4);
+                // the lights it leaves along its way
+                double ub = Math.max(0.0, u - 0.45);
+                double eb = ub * ub * (3 - 2 * ub);
+                SoulMotes.along(sink, x, y, z, ax + (bx - ax) * eb, ay + (by - ay) * eb + Math.sin(Math.PI * ub) * 0.9, az + (bz - az) * eb, 0.3, 0.1, SoulMotes.SOUL, SoulMotes.ROSE, 20,
+                    age, Math.min(1.0, u * 4.0), seed + 81);
             } else {
                 double f = (u - 1.0) / 0.15;
                 com.hexhaki.piece.dragon.UoFire.glow(sink, bx, by, bz, 0.6 + 1.2 * f, 0xF7DDF5, 0.6 * (1.0 - f));
+                SoulMotes.burst(sink, bx, by, bz, 0.9, f * 8.0, 8.0, SoulMotes.SOUL, SoulMotes.ROSE, 20, seed + 82);
             }
         } finally {
             FireMesh.palette(FireMesh.BAND);

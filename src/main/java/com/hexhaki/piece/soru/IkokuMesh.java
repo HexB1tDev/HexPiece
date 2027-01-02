@@ -13,7 +13,7 @@ package com.hexhaki.piece.soru;
 import com.hexhaki.piece.dragon.FireMesh;
 
 /**
- * 5.3.5, Ikoku Sovereignty's shockwave (the owner's spec: "an enormous travelling shockwave ... Concentrated, visually defined"), its
+ * 5.3.5, Ikoku Sovereignty's shockwave, its
  * look, pure (client/soru/IkokuFx and the preview draw the same quads; coordinates relative to the eye). A crescent of pressure standing
  * across its way, {@link IkokuRules#WIDTH} from tip to tip, its tips swept back ({@link IkokuRules#bow}), tallest at its middle
  * ({@link IkokuRules#tall}), its face bowed forward top to bottom: a white-hot edge in its middle, the pale pink pressure round it
@@ -77,6 +77,22 @@ public final class IkokuMesh {
         shell(sink, x + dx * 0.08, y, z + dz * 0.08, dx, dz, half * 0.98, thin * 0.2, fade, age, seed, across, Math.max(2, up / 3),
             CORE, GLOW);
         wind(sink, x, y, z, dx, dz, half, thin, fade, age, seed);
+        // lights running out along its edge from the middle to either tip, little souls swept along behind it, and where it breaks, all of it thrown out
+        for (int side = -1; side <= 1; side += 2) {
+            point(x, y, z, dx, dz, half, thin, 0.0, 0.0, age, seed, A);
+            point(x, y, z, dx, dz, half, thin, side * 0.95, 0.0, age, seed, B);
+            SoulMotes.along(sink, A[0], A[1], A[2], B[0], B[1], B[2], 0.45, 0.07, SoulMotes.SOUL, SoulMotes.ROSE, 18, age, fade, seed + 430 + side);
+        }
+        for (int k = 0; k < 5; k++) {
+            double s = -0.8 + 1.6 * (k + 0.5) / 5.0;
+            double back = 1.0 + 2.6 * FireMesh.rand(seed + 431, k) + 0.6 * Math.sin(age * 0.3 + k);
+            point(x, y, z, dx, dz, half, thin, s, 0.5 * Math.sin(age * 0.35 + k * 1.9), age, seed, A);
+            SoulMotes.soul(sink, A[0] - dx * back, A[1], A[2] - dz * back, dx, 0.15 * Math.cos(age * 0.35 + k * 1.9), dz, 0.16 + 0.08 * FireMesh.rand(seed + 432, k), 0.9 * fade * open, age,
+                seed + 440 + k);
+        }
+        if (spread > 0.0) {
+            SoulMotes.burst(sink, x, y, z, half * 0.8, spread * 8.0, 8.0, SoulMotes.SOUL, SoulMotes.ROSE, 44, seed + 433);
+        }
     }
 
     /** Where on it ({@code s} -1 to 1 tip to tip, {@code v} -1 to 1 bottom to top, scaled {@code tall}) a point is, into {@code out}. */

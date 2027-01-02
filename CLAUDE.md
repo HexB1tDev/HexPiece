@@ -66,8 +66,9 @@ on one piece and that I do not own the source material"). HexPiece is HexB1tDev'
 RULE: one style for every fruit, and Haki lightning out of explosions (the owner: "always tell the other AIs like that they are to
 follow this same exact idea"). Every fruit's models, effects and animations are made exactly like the Light, Gura and Magma fruits'
 (3D meshes as FireMesh/GuraArt/MaguArt build them, clips with no leg or head keyed, a first-person hand move per move, CC0 sounds).
-The Soru Soru no Mi alone has no first person (HexB1tDev, 2.0.4: "I don't want a first person on this fruit"): its moves are always seen from
-behind, in frames made to aim by (style/SoulView, client/SoulCamera).
+The Soru Soru no Mi is played in the first person like every other fruit since 2.6.8; Maser Cannon alone is seen from behind (style/SoulView,
+client/SoulCamera), and its beam always leaves the point of Napoleon's blade (soru/MaserRules). Napoleon in the hand (sword/NapoleonView,
+sword/SwingView's own cuts): his brim rests on the fist, his handle is never seen, the blade rises from it and hooks to the right.
 With the Conqueror's Haki and Ryou on, every move of every fruit throws the Conqueror's lightning (visual only, no stun): a move that
 ends in an explosion throws it outward from that explosion, not from its beam ("not optional"). The handoff keeps both as POINT ONE.
 No black manga impact lines on any move, ever (the owner, 5.9.7: "I hate, and I've never been a fan of these lines you keep putting
@@ -86,7 +87,9 @@ Haki and the awakened Haki's light, and blow up in mochi/Dough.bang (MochiTests.
 
 RULE: two fruits are finished and locked (HexB1tDev, 1.5.6: "The Nika fruit is to be untouched completely ... That one is locked", "the
 soul fruit, that one is also locked"): Hito Hito no Mi, Model: Nika and Soru Soru no Mi. None of their code, clips, sounds or art changes,
-nor what the art they share with other fruits draws for them. `tools/dev/locked.sh` compares them with 1.5.6; run it before every release.
+nor what the art they share with other fruits draws for them. `tools/dev/locked.sh` compares the Nika fruit with 1.5.6 and the Soru Soru no
+Mi with 2.6.8, which gave it its new looks (the homies and Napoleon out of input/homies_v5, its first person, its particles) and changed
+none of its rules; run it before every release.
 Every other fruit is open to a rework (docs/handoff/owner-requests-1.4.md, 11).
 
 RULE: the Conqueror's Haki colour is the player's WILL's (the owner, 4.4.9: "Conquerors Haki from now on will be randomized upon unlocking

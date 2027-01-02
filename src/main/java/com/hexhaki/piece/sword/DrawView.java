@@ -81,6 +81,11 @@ public final class DrawView {
     static final double[] SIDE_GRIP = {1.05, -0.80, -0.62};
     static final double[] SIDE_BLADE = {0.35, 0.92, -0.18};
     static final double[] SIDE_EDGE = {0.4, 0.0, -0.9};
+    /** Napoleon held between cuts: his guard is a whole hat, kept low at the right, his edge leading away from the eye and the hook of his blade
+     * curving back toward his holder's face, his skull on the side they see. */
+    static final double[] HAT_GRIP = {0.66, -0.62, -1.05};
+    static final double[] HAT_BLADE = {-0.10, 0.80, -0.58};
+    static final double[] HAT_EDGE = {-0.35, 0.0, -0.94};
     /**
      * The right arm as the eye sees it: it swings about {@link #SHOULDER}, below the lower right of the view, the fist {@link #ARM} blocks from
      * it, so that it always comes in from under the view and no end of it is ever seen. The hand is closed on the handle: the blade leaves
@@ -231,7 +236,7 @@ public final class DrawView {
     }
 
     /**
-     * 2.6.1 (the owner: "the swords man right click has no first person animation"): the right click's charge (the Haki slash held until
+     * 2.6.1: the right click's charge (the Haki slash held until
      * it is let go; third person: "the blade raised high behind the right shoulder, the body drawn back like a bow"), seen from the
      * eye: the fist up at the right of the view, the blade drawn back over the right shoulder (its point past the top of the view, behind
      * the eye), trembling harder as the charge builds. The release (a swing) is playerAnimator's, from this same place.
@@ -483,7 +488,8 @@ public final class DrawView {
 
     /** The blade held between cuts, as {@code katana} is held: a naginata by its shaft. */
     static Frame heldBlade(Katana katana) {
-        return pole(katana) ? inHand(armTo(POLE_WAY, POLE_THUMB), POLE_COCK, katana.size(), POLE_ALONG) : heldBlade(katana.size());
+        return pole(katana) ? inHand(armTo(POLE_WAY, POLE_THUMB), POLE_COCK, katana.size(), POLE_ALONG)
+            : katana == Katana.NAPOLEON ? byIntent(HAT_GRIP, HAT_BLADE, HAT_EDGE, katana.size()) : heldBlade(katana.size());
     }
 
     /** Where a blade worn on the back comes into the view, and leaves it: over the right shoulder, a naginata out at the right side. */
@@ -825,7 +831,7 @@ public final class DrawView {
         return new double[] {x / n, y / n, z / n, w / n};
     }
 
-    static double[] axisAngle(double[] axis, double angle) {
+    public static double[] axisAngle(double[] axis, double angle) {
         double s = Math.sin(angle / 2);
         return new double[] {axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(angle / 2)};
     }
@@ -841,7 +847,7 @@ public final class DrawView {
         return new double[] {angle, q[0] / s, q[1] / s, q[2] / s};
     }
 
-    static double[] mul(double[] a, double[] b) {
+    public static double[] mul(double[] a, double[] b) {
         return new double[] {
             a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
             a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],

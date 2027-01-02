@@ -152,8 +152,7 @@ public final class MaserFx {
     }
 
     /**
-     * 5.3.7 (the owner, of the Maser Cannon: "the camera should also adapt to make you aim better with it, because I can't see shit
-     * every time I charge that"): whether {@code user}'s own cannon charges or pours now; client/sword/SwordCamera then takes the view
+     * 5.3.7: whether {@code user}'s own cannon charges or pours now; client/sword/SwordCamera then takes the view
      * behind and over the head, the line the beam runs straight ahead of it (the M2's aim view), out of the fire and lightning round
      * the blade.
      */
@@ -204,8 +203,7 @@ public final class MaserFx {
                 continue;
             }
             if (age == MaserRules.CHARGE && minecraft.f_91074_ != null && c.user == minecraft.f_91074_.m_19879_()) {
-                // 5.3.7 (the owner, of the Maser Cannon: "I don't think you should be able to move your camera. I think it should be
-                // locked once you let go"): one's own view held where the beam leaves, as long as it pours
+                // 5.3.7: one's own view held where the beam leaves, as long as it pours
                 AimLock.beam(c.user, minecraft.f_91074_.m_146908_(), minecraft.f_91074_.m_146909_(), MaserRules.FIRE + 1);
             }
             lightning(level, c, age);
@@ -274,7 +272,13 @@ public final class MaserFx {
                 width * (2.2 + 1.8 * RANDOM.nextDouble()), 0, out);
             bolts.addAll(brief(ConquerorStorm.between(a, out, 0.8, 0.0F, RANDOM.nextLong()), 7));
         }
-        HakiBolts.sparks(level, SoruFx.PURPLE, c.from.f_82479_, c.from.f_82480_, c.from.f_82481_, bolts, 0.0, 0.0F);
+        Vec3 from = c.from;
+        if (level.m_6815_(c.user) instanceof LivingEntity owner) {
+            double[] tip = new double[3];
+            blade(owner, 1.0F, new double[3], tip);
+            from = new Vec3(tip[0], tip[1], tip[2]);
+        }
+        HakiBolts.sparks(level, SoruFx.PURPLE, from.f_82479_, from.f_82480_, from.f_82481_, bolts, 0.0, 0.0F);
     }
 
     /** The bolts made to burn only {@code ticks} (a beam's lightning flickers along with it, never left hanging where it was). */
@@ -293,8 +297,18 @@ public final class MaserFx {
             hilt[2] + (tip[2] - hilt[2]) * u + (RANDOM.nextDouble() - 0.5) * 2.0 * off};
     }
 
-    /** Napoleon's blade held forward in both hands (soru_maser) as soru/MaserRules places it: hilt and point, the world's. */
+    /**
+     * Napoleon's blade held forward in both hands (soru_maser), hilt and point in the world: as he was last drawn there
+     * (client/sword/NapoleonDraw.cannon), wherever the body, the camera or the ground under it takes him; where he is not drawn (out of sight, an
+     * invisible owner), as soru/MaserRules places him.
+     */
     static void blade(LivingEntity owner, float partial, double[] hilt, double[] tip) {
+        double[][] drawn = com.hexhaki.piece.client.sword.NapoleonDraw.cannon(owner.m_19879_());
+        if (drawn != null) {
+            System.arraycopy(drawn[0], 0, hilt, 0, 3);
+            System.arraycopy(drawn[1], 0, tip, 0, 3);
+            return;
+        }
         Vec3 eye = owner.m_20299_(partial);
         double yaw = owner.f_20884_ + SoruFx.wrap(owner.f_20883_ - owner.f_20884_) * partial;
         MaserRules.blade(eye.f_82479_, eye.f_82480_, eye.f_82481_, yaw, 0.0, hilt);
@@ -329,6 +343,8 @@ public final class MaserFx {
                 if (b.at.m_82554_(cam) < FAR) {
                     UoFire.explosion(SINK, b.at.f_82479_ - cam.f_82479_, b.at.f_82480_ - cam.f_82480_, b.at.f_82481_ - cam.f_82481_, b.size,
                         clock - b.born + partial, b.seed);
+                    com.hexhaki.piece.soru.SoulMotes.burst(SINK, b.at.f_82479_ - cam.f_82479_, b.at.f_82480_ - cam.f_82480_, b.at.f_82481_ - cam.f_82481_, b.size * 1.2, clock - b.born + partial,
+                        UoFire.BURST_LIFE, com.hexhaki.piece.soru.SoulMotes.VOLT, com.hexhaki.piece.soru.SoulMotes.GOLD, b.size > 5.0 ? 70 : 26, b.seed);
                 }
             }
             buffers.m_109912_(type);
@@ -372,7 +388,20 @@ public final class MaserFx {
         if (from.m_82554_(cam) > FAR + c.reach) {
             return;
         }
+        double reach = c.reach;
+        if (level.m_6815_(c.user) instanceof LivingEntity owner) {
+            // out of his very point, to the place the server has it strike
+            double[] tip = new double[3];
+            blade(owner, partial, new double[3], tip);
+            Vec3 ends = from.m_82549_(dir.m_82490_(reach));
+            from = new Vec3(tip[0], tip[1], tip[2]);
+            Vec3 way = ends.m_82546_(from);
+            if (way.m_82553_() > 1.0E-3) {
+                reach = way.m_82553_();
+                dir = way.m_82541_();
+            }
+        }
         MaserMesh.beam(SINK, from.f_82479_ - cam.f_82479_, from.f_82480_ - cam.f_82480_, from.f_82481_ - cam.f_82481_, dir.f_82479_,
-            dir.f_82480_, dir.f_82481_, MaserRules.front(fired, c.reach), c.reach, strength, fired, c.seed);
+            dir.f_82480_, dir.f_82481_, MaserRules.front(fired, reach), reach, strength, fired, c.seed);
     }
 }

@@ -7,20 +7,21 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""5.3.6: Maser Cannon's hold (soru_maser), M: Napoleon called into the hand and held forward in both hands while it charges and fires.
+"""Maser Cannon's hold (soru_maser), M: Napoleon called into the hand and held out in both hands while it charges and fires.
 
-The owner's spec: "Player animation: Hold Napoleon forward with both hands during charging and firing." The right hand comes up by the
-right shoulder as Napoleon leaps into it (soru/IkokuRules.FLY, as Ikoku Sovereignty's catch), then holds him out level, low, braced at the
-hip as a cannon (his great guard, his hat, clear of the body), his point straight along the facing (soru/MaserRules HILT_*,
-TIP_*: where the beam leaves), the left palm bracing him under his brim (his handle is too short for a second fist), the body leaning in as the homies gather
-and the power charges (MaserRules.CHARGE, 30); the beam's kick at the let-go throws the fist back and the point up a little, then a still
-hold into it while it pours (MaserRules.FIRE, 40: the owner's rule, player animations "extremely simple ... Holding a static pose"); then
+The right hand comes up by the right shoulder as Napoleon leaps into it (soru/IkokuRules.FLY, as Ikoku Sovereignty's catch), then holds him
+out before the chest, his back turned to the foe: his blade rears up off the fist and arches over, and its hooked point looks straight
+ahead along the facing (soru/MaserRules HILT_*, TIP_*: where the beam leaves), his skull turned to whoever holds him, the left palm bracing him
+under his brim (his handle is too short for a second fist), the body leaning in as the homies gather
+and the power charges (MaserRules.CHARGE, 30); the beam's kick at the let-go throws the fist back and the blade up a little, then a still
+hold into it while it pours (MaserRules.FIRE, 40); then
 home to the Kanabo's stance by MaserRules.STANCE_END (76; when Napoleon goes back where he was, server/MaserServer lets the clip go from
 MaserRules.BACK, 72, so the arm comes down as he hops back). No head and no legs keyed.
 
 Usage: python3 tools/maser_clip.py [--classes dir]   (a compile of src/main/java; default build/classes)
 """
 import argparse
+import math
 import os
 import sys
 
@@ -30,6 +31,8 @@ import sword_anims as sa  # noqa: E402
 from sword_anims import D, H, Move, b, held, stance_beat  # noqa: E402
 
 NAME = "soru_maser"
+# How far the blade rears up off the fist (degrees over the level): its hook then looks ahead.
+REAR = 72.0
 CHARGE = 30
 FIRE = 40
 BACK = CHARGE + FIRE + 2
@@ -45,20 +48,20 @@ def maser():
     # catching him: the right fist up by the right shoulder (Ikoku Sovereignty's catch)
     catch_blade = (0.35, 0.55, -0.76)
     catch = held(H(4.4, 5.2, 3.2), D(*catch_blade), edge(catch_blade, (0.9, 0.0, 0.42)))
-    # held forward low, braced at the hip as a cannon (a fist held out higher cannot level him: a wrist turns 55 degrees at most), his
-    # great guard, his hat, clear of the body: the right fist on his handle, his point straight along the facing, the edge down and out; the left palm bracing him under his brim (his handle is too short for a second fist)
-    fwd_blade = (0.0, 0.04, 1.0)
-    fwd_edge = (0.7, -0.7, 0.0)
-    hold = held(H(2.6, 10.0, 7.5), D(*fwd_blade), edge(fwd_blade, fwd_edge))
-    brace = H(0.0, 10.4, 7.2)
-    # the beam's kick: the fist thrown back a little, the point up
-    kick_blade = (0.0, 0.2, 0.98)
-    kick = held(H(2.6, 9.6, 6.4), D(*kick_blade), edge(kick_blade, fwd_edge))
-    kick_brace = H(0.0, 10.0, 6.2)
+    # held out before the chest, the blade reared up off the fist, its edge back over the head and its hooked point ahead along the facing, his great
+    # guard, his hat, clear of the chin; the left palm bracing him under his brim (his handle is too short for a second fist)
+    fwd_blade = (0.0, math.sin(math.radians(REAR)), math.cos(math.radians(REAR)))
+    fwd_edge = (0.0, fwd_blade[2], -fwd_blade[1])
+    hold = held(H(1.6, 10.0, 9.6), D(*fwd_blade), edge(fwd_blade, fwd_edge))
+    brace = H(-1.6, 9.6, 9.0)
+    # the beam's kick: the fist thrown back a little, the blade up
+    kick_blade = (0.0, math.sin(math.radians(REAR + 12)), math.cos(math.radians(REAR + 12)))
+    kick = held(H(1.6, 9.8, 8.6), D(*kick_blade), edge(kick_blade, (0.0, kick_blade[2], -kick_blade[1])))
+    kick_brace = H(-1.6, 9.4, 8.0)
     lean = {"yaw": -4, "bend": 8}
     braced_body = {"yaw": -4, "bend": 12}
     kick_body = {"yaw": -6, "bend": 2}
-    # the owner's rule: player animations extremely simple, a static hold (the homies and the beam carry the show)
+    # a static hold: the homies and the beam carry the show
     beats = [
         b(0, "linear", catch, None, {"yaw": -10, "bend": 4}),
         b(5, "inoutsine", hold, brace, lean),
@@ -69,10 +72,10 @@ def maser():
         b(BACK, "inoutsine", hold, brace, lean),
         stance_beat(END),
     ]
-    m = Move(NAME, END, beats, "M, Maser Cannon: Napoleon caught by the right shoulder as he leaps into the hand, held out level and low, "
-             "braced at the hip as a cannon, the left palm bracing him under his brim, his point along the facing, leaning into it as "
-             "the power charges; the "
-             "beam's kick throws the fist back and his point up, then held still into it while it pours; then home.", free_legs=True)
+    m = Move(NAME, END, beats, "M, Maser Cannon: Napoleon caught by the right shoulder as he leaps into the hand, held out before the "
+             "chest, his blade reared up and arched over, its hooked point looking ahead along the facing, the left palm bracing him under his brim, "
+             "leaning into it as the power charges; the "
+             "beam's kick throws the fist back and the blade up, then held still into it while it pours; then home.", free_legs=True)
     m.keep_name = True
     sa.write(m)
 
@@ -89,7 +92,7 @@ def main():
             print(f"{name} (the Kanabo's blade): {len(problems)} problems, first {problems[:3]}")
     guard = nc.Guard(args.classes)
     worst, most = nc.make(guard, NAME, out=NAME, note=(
-        "(5.3.6, Napoleon's own, tools/maser_clip.py: held forward in both hands, written for the Kanabo, his sword arm eased out so "
+        "(Napoleon's own, tools/maser_clip.py: held out in both hands, written for the Kanabo, his sword arm eased out so "
         "his great guard clears the head and the body) " + sa.MOVES[NAME].description))
     print(f"{NAME}: deepest {worst:+.2f} px (off when negative), the arm eased at most {most:.1f} degrees")
 

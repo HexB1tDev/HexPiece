@@ -10,7 +10,7 @@
 """The jar kept small: the last step before it is written (build.py). Nothing here changes a file of the repository; each function takes what
 would have gone into the jar and gives the same thing in fewer bytes.
 
-  model(data)     a rigged model (.sry), the homies (.hom), gzip streams of big-endian records, or the scrap arm's boxes and poses
+  model(data)     a rigged model (.sry), gzip streams of big-endian records, or the scrap arm's boxes and poses
                   (foundry.bin, the same without gzip), laid out by columns ("HXP1"), read back by com.hexhaki.piece.Packed. Whole
                   numbers come back exactly; 32-bit floats (a clip's places and sizes) come back to the nearest 1/16384.
   mesh(data)      a blade, sheath or gun (.hkm format 2, tools/katana_mesh.py) as format 3, read by client/sword/KatanaMesh: the same
@@ -81,21 +81,11 @@ def foundry(walk):
 
 
 def runs(data):
-    """The runs of {data}: a .sry's (dragon/DragonModel.read), a .hom's (soru/HomieModel.read) or the foundry's."""
+    """The runs of {data}: a .sry's (dragon/DragonModel.read) or the foundry's."""
     walk = Walk(data)
     magic = data[:4]
     walk.at = 4
     version = walk.take("i")
-    if magic == b"HOMI" and version == 1:
-        for _ in range(walk.take("i")):
-            walk.text()
-            for _ in range(walk.take("i")):
-                walk.text()
-                walk.at += 14
-                vertices, triangles = walk.take("i"), walk.take("i")
-                walk.run(vertices, [2] * 3 + [1] * 6)
-                walk.run(triangles, [2] * 3)
-        return walk.done()
     if magic != b"SRY1":
         walk.at = 0
         return foundry(walk)

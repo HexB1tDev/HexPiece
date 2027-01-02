@@ -10,7 +10,7 @@
  */
 import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.dragon.UoFire;
-import com.hexhaki.piece.soru.HomieModel;
+import com.hexhaki.piece.soru.HomieRig;
 import com.hexhaki.piece.soru.IkokuMesh;
 import com.hexhaki.piece.soru.IkokuRules;
 import com.hexhaki.piece.soru.MaserMesh;
@@ -25,23 +25,23 @@ import com.hexhaki.piece.style.SoulView;
  * reticle where the look truly falls): {@code SoulShots MOVE OUT/ WxH FROM-TO:STEP}, MOVE: rest, beam, point, heaven, blitz, ride,
  * ikoku, maser, pocus, down (somebody at the feet).
  */
-public final class SoulShots extends MoveScene {
+public class SoulShots extends MoveScene {
     public static void main(String[] args) throws Exception {
         run(args, SoulShots::new);
     }
 
     /** What the player looks at, and which way that is from their eyes. */
-    private double[] target;
-    private final double[] look = new double[3];
-    private double pitch;
-    private double hover;
-    private int from = IkokuRules.FROM_BLADE;
+    double[] target;
+    final double[] look = new double[3];
+    double pitch;
+    double hover;
+    int from = IkokuRules.FROM_BLADE;
 
-    private static double clamp(double v) {
+    static double clamp(double v) {
         return Math.max(0.0, Math.min(1.0, v));
     }
 
-    private static String clip(String move) {
+    static String clip(String move) {
         return switch (move) {
             case "rest", "down" -> null;
             case "pocus" -> "soru_pull";
@@ -103,24 +103,18 @@ public final class SoulShots extends MoveScene {
         double down = Math.toRadians(this.pitch + cam[4]);
         this.at = new double[] {this.eye[0] - Math.sin(yaw) * Math.cos(down), this.eye[1] - Math.sin(down), this.eye[2] + Math.cos(yaw) * Math.cos(down)};
         this.wide = 70.0;
+        if (System.getenv("SIDE") != null) {
+            double side = Double.parseDouble(System.getenv("SIDE"));
+            this.eye = new double[] {this.me[0] + side, this.me[1] + 1.9, this.me[2] + 2.2};
+            this.at = new double[] {this.me[0], this.me[1] + 1.4, this.me[2] + 2.2};
+        }
         this.aim = this.target;
         this.met = Math.abs(swing) < 0.05 && this.target[1] > 0.5;
     }
 
-    private void solid(People.Canvas to, FireMesh.Sink soft, java.util.function.Consumer<FireMesh.Sink> draw) {
-        draw.accept((xyz, argb) -> {
-            if (argb[0] >>> 24 == 255 && argb[1] >>> 24 == 255 && argb[2] >>> 24 == 255) {
-                double[][] p = new double[4][3];
-                for (int k = 0; k < 4; k++) {
-                    for (int a = 0; a < 3; a++) {
-                        p[k][a] = xyz[k * 3 + a] + this.eye[a];
-                    }
-                }
-                to.quad(p, null, null, argb[0] & 0xFFFFFF, false);
-            } else {
-                soft.quad(xyz, argb);
-            }
-        });
+    /** A homie's textured body into the scene, {@code pose} eye-centred as the game has it. */
+    private void body(People.Canvas to, String form, SoruArt.Pose pose) {
+        SoruArt.homie(RigShots.on(to, form, this.eye[0], this.eye[1], this.eye[2]), RigShots.rig().form(form), pose);
     }
 
     @Override
@@ -149,6 +143,7 @@ public final class SoulShots extends MoveScene {
                 SoruRules.heavenHome(hx, hy, hz, this.myYaw, at);
             } else if (maser) {
                 MaserRules.homie(hx, hy, hz, this.myYaw, sun, t, at);
+                scale *= MaserRules.DRAWN;
             } else if (move.equals("blitz")) {
                 SoruRules.blitzSeat(this.target[0], 0.0, this.target[2], Math.max(0.0, storm), sun, at);
                 near = SoruRules.blitzFlight(t);
@@ -160,9 +155,10 @@ public final class SoulShots extends MoveScene {
                 double[] left = {this.look[2], -this.look[0]};
                 for (int j = 0; j < 3; j++) {
                     double side = j == 0 ? left[0] : j == 2 ? left[1] : 0.0;
-                    at[j] = (j == 1 ? hy : this.me[j]) + this.look[j] * SoruRules.HELD_AHEAD + side * SoruRules.HELD_LEFT + (j == 1 ? SoruRules.HELD_UP : 0.0);
+                    at[j] = (j == 1 ? hy : this.me[j]) + this.look[j] * (this.gone ? SoruRules.FIRST_AHEAD : SoruRules.HELD_AHEAD)
+                        + side * (this.gone ? SoruRules.FIRST_LEFT : SoruRules.HELD_LEFT) + (j == 1 ? this.gone ? SoruRules.FIRST_UP : SoruRules.HELD_UP : 0.0);
                 }
-                scale *= SoruRules.HELD_SCALE;
+                scale *= this.gone ? SoruRules.FIRST_SCALE : SoruRules.HELD_SCALE;
                 angry = true;
             } else {
                 near = 0.0;
@@ -179,7 +175,6 @@ public final class SoulShots extends MoveScene {
             pose.z = at[2] - ez;
             pose.age = 1000.0 + t;
             pose.seed = 5;
-            pose.light = 1.0;
             pose.alpha = 1.0;
             pose.yaw = this.myYaw;
             SoruArt.idle(pose, sun, 1000.0 + t);
@@ -196,6 +191,18 @@ public final class SoulShots extends MoveScene {
                 pose.flare = 1.0;
                 pose.gazeX = 0.0;
                 pose.gazeY = 0.0;
+                pose.glare = 1.0;
+                pose.laugh = move.equals("blitz") ? SoruRules.blitzStrength(storm) : 0.0;
+                pose.laughAt = t;
+                pose.roar = sun && beam || !sun && move.equals("point") || maser ? 1.0 : 0.0;
+                pose.roarAt = 1000.0 + t;
+            }
+            if (move.equals("rest")) {
+                double[] scene = new double[2];
+                int act = SoruArt.scene(1000.0 + t, 5, scene);
+                if (act != SoruArt.REST) {
+                    SoruArt.act(pose, sun, act, scene[0], scene[1]);
+                }
             }
             if (sun && (beam || rising)) {
                 double tx = this.target[0] - at[0];
@@ -204,9 +211,9 @@ public final class SoulShots extends MoveScene {
                 pose.yaw = Math.toDegrees(Math.atan2(-tx, tz));
                 pose.pitch = Math.max(-50.0, Math.min(50.0, Math.toDegrees(Math.atan2(-ty, Math.hypot(tx, tz)))));
             }
-            HomieModel.Form form = SoruShots.model().form(sun ? angry ? HomieModel.PROMETHEUS_ENRAGED : HomieModel.PROMETHEUS_CALM
-                : angry ? HomieModel.ZEUS_ENRAGED : HomieModel.ZEUS_CALM);
-            this.solid(to, this.sink, s -> SoruArt.homie(s, form, pose));
+            String name = sun ? angry ? HomieRig.PROMETHEUS_ENRAGED : HomieRig.PROMETHEUS_CALM : angry ? HomieRig.ZEUS_ENRAGED : HomieRig.ZEUS_CALM;
+            HomieRig.Form form = RigShots.rig().form(name);
+            this.body(to, name, pose);
             if (sun && rising) {
                 SoruArt.sunAura(this.sink, pose.x, pose.y, pose.z, pose.yaw, pose.pitch, pose.scale * 1.9, clamp(t / (double) SoruRules.HEAVEN_RISE), pose.age, 5);
             }
@@ -219,6 +226,7 @@ public final class SoulShots extends MoveScene {
                 double l = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 double[] now = {m[0], m[1], m[2], dx / l, dy / l, dz / l, dx / l, dy / l, dz / l};
                 UoFire.fireBeam(this.sink, (ago, out) -> System.arraycopy(now, 0, out, 0, 9), t - 6, 126, 1.1, Math.min(SoruRules.BEAM_RANGE, l), 7);
+                com.hexhaki.piece.soru.SoulMotes.beam(this.sink, m[0], m[1], m[2], dx / l, dy / l, dz / l, Math.min(SoruRules.BEAM_RANGE, l), t - 6, 126, 7);
             }
         }
         switch (move) {
@@ -236,10 +244,8 @@ public final class SoulShots extends MoveScene {
             }
             case "maser" -> {
                 this.napoleon(to, t, MaserRules.end(this.from));
-                double[] hilt = new double[3];
-                double[] tip = new double[3];
-                MaserRules.blade(hx - ex, hy - ey, hz - ez, this.myYaw, 0.0, hilt);
-                MaserRules.blade(hx - ex, hy - ey, hz - ez, this.myYaw, 1.0, tip);
+                double[] hilt = {this.blade[0][0] - ex, this.blade[0][1] - ey, this.blade[0][2] - ez};
+                double[] tip = {this.blade[1][0] - ex, this.blade[1][1] - ey, this.blade[1][2] - ez};
                 if (t < MaserRules.CHARGE + 4) {
                     MaserMesh.charge(this.sink, hilt[0], hilt[1], hilt[2], tip[0], tip[1], tip[2], MaserRules.charge(t), t,
                         1.0 - clamp((t - MaserRules.CHARGE) / 4.0), 7);
@@ -297,15 +303,19 @@ public final class SoulShots extends MoveScene {
         pose.pitch = Math.max(-60.0, Math.min(60.0, Math.toDegrees(Math.atan2(-v[1], Math.hypot(v[0], v[2])))));
         pose.fury = 1.0;
         pose.flare = 1.0;
-        pose.light = 1.0;
         pose.alpha = 1.0;
         SoruArt.sunTrail(this.sink, pose.x, pose.y, pose.z, v[0] / l, v[1] / l, v[2] / l, pose.scale * 1.9, far * a, pose.age, 7);
-        this.solid(to, this.sink, s -> SoruArt.homie(s, SoruShots.model().form(HomieModel.PROMETHEUS_ENRAGED), pose));
+        pose.laugh = 1.0;
+        pose.laughAt = 1000.0 + t;
+        this.body(to, HomieRig.PROMETHEUS_ENRAGED, pose);
         SoruArt.sunAura(this.sink, pose.x, pose.y, pose.z, pose.yaw, pose.pitch, pose.scale * 1.9, 1.0, pose.age, 7);
     }
 
     /** Napoleon in the right fist, as client/sword/SwordLayer.hand holds him (the arm, its bend, the wrist of the clip) and NapoleonDraw draws him. */
-    private void napoleon(People.Canvas to, int t, int end) {
+    /** His blade's foot and point in the world, as {@link #napoleon} last drew him (client/sword/NapoleonDraw.cannon). */
+    final double[][] blade = new double[2][];
+
+    void napoleon(People.Canvas to, int t, int end) {
         People.Frame arm = this.user.parts[2];
         double bend = this.user.bent[0];
         People.Frame g = Math.abs(bend) < 1.0 ? arm.copy() : arm.copy().move(0, 4 / 16.0, 0).turnDeg(0, bend).move(0, -4 / 16.0, 0);
@@ -319,19 +329,32 @@ public final class SoulShots extends MoveScene {
         g.size(held[7], held[7], held[7]);
         SoruArt.Pose pose = new SoruArt.Pose();
         pose.scale = 1.0;
-        pose.light = 1.0;
         pose.alpha = 1.0;
         pose.age = 1000.0 + t;
         pose.seed = 5;
         pose.dye = -1;
         pose.blade = 1.0;
-        SoruArt.homie((xyz, argb) -> {
-            double[][] p = new double[4][];
-            for (int k = 0; k < 4; k++) {
-                p[k] = g.at(xyz[k * 3], xyz[k * 3 + 1], xyz[k * 3 + 2]);
+        pose.grip = 0.0; // the fist is closed over it
+        pose.glare = 1.0;
+        this.blade[0] = g.at(NapoleonRules.FOOT_AT[0], NapoleonRules.FOOT_AT[1], 0.0);
+        this.blade[1] = g.at(NapoleonRules.TIP_AT[0], NapoleonRules.TIP_AT[1], 0.0);
+        if (System.getenv("TIP") != null) {
+            double r = Math.toRadians(this.myYaw);
+            for (double[] p : this.blade) {
+                double x = p[0] - this.me[0];
+                double z = p[2] - this.me[2];
+                System.out.printf(java.util.Locale.ROOT, "%d down %.3f ahead %.3f right %.3f%n", t, this.me[1] + 1.62 - p[1], -Math.sin(r) * x + Math.cos(r) * z,
+                    -Math.cos(r) * x - Math.sin(r) * z);
             }
-            to.quad(p, null, null, argb[0] & 0xFFFFFF, false);
-        }, SoruShots.model().form(HomieModel.NAPOLEON_SWORD), pose);
+        }
+        HomieRig.Sink drawn = RigShots.on(to, HomieRig.NAPOLEON_SWORD, 0.0, 0.0, 0.0);
+        double[] world = new double[12];
+        SoruArt.homie((xyz, uv, nx, ny, nz, argb, bright) -> {
+            for (int k = 0; k < 4; k++) {
+                System.arraycopy(g.at(xyz[k * 3], xyz[k * 3 + 1], xyz[k * 3 + 2]), 0, world, k * 3, 3);
+            }
+            drawn.quad(world, uv, nx, ny, nz, argb, bright);
+        }, RigShots.rig().form(HomieRig.NAPOLEON_SWORD), pose);
     }
 
     /** {@code g} turned {@code a} radians about ({@code x}, {@code y}, {@code z}). */

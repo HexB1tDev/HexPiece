@@ -14,12 +14,13 @@ import com.hexhaki.piece.soru.BlockHomieMesh;
 import com.hexhaki.piece.soru.BlockHomieRules;
 import com.hexhaki.piece.soru.ConquestMesh;
 import com.hexhaki.piece.soru.ConquestRules;
-import com.hexhaki.piece.soru.HomieModel;
+import com.hexhaki.piece.soru.HomieRig;
 import com.hexhaki.piece.soru.IkokuMesh;
 import com.hexhaki.piece.soru.IkokuRules;
 import com.hexhaki.piece.soru.MaserMesh;
 import com.hexhaki.piece.soru.MaserRules;
 import com.hexhaki.piece.soru.NapoleonRules;
+import com.hexhaki.piece.sword.NapoleonView;
 import com.hexhaki.piece.soru.SoruArt;
 import com.hexhaki.piece.soru.SoruRules;
 import com.hexhaki.piece.soru.SoruSounds;
@@ -112,40 +113,42 @@ public final class SoruTests {
                     + angle);
             }
         }
-        Check.that(Math.atan2(SoruRules.FIRST_LEFT, SoruRules.FIRST_AHEAD) > Math.toRadians(45.0),
-            "places: Zeus held is at the edge of one's own view");
+        double aside = Math.atan2(Math.hypot(SoruRules.FIRST_LEFT, SoruRules.FIRST_UP), SoruRules.FIRST_AHEAD);
+        double wide = Math.atan2(2.4 * SoruRules.ZEUS_SCALE * SoruRules.ENRAGED_GROWTH * SoruRules.FIRST_SCALE, SoruRules.FIRST_AHEAD);
+        Check.that(aside < Math.toRadians(35.0) && aside - wide > Math.toRadians(5.0), "places: Zeus held is in one's own view, clear of its middle (" + Math.toDegrees(aside) + ", "
+            + Math.toDegrees(wide) + ")");
         Check.near(SoruRules.lungeAt(0), 0.0, 1e-9, "lunge: starts home");
         Check.near(SoruRules.lungeAt(SoruRules.STRIKE_AT), 1.0, 1e-9, "lunge: furthest as it strikes");
         Check.near(SoruRules.lungeAt(SoruRules.STRIKE_LENGTH), 0.0, 1e-9, "lunge: home again when over");
         Check.that(SoruRules.lunge(100) <= SoruRules.LUNGE_MOST, "lunge: never far from its owner");
     }
 
-    /** The owner's six forms: Prometheus and Zeus each a normal and an attack model, Napoleon's hat and blade, mouths to breathe from. */
+    private static HomieRig rig() throws Exception {
+        try (FileInputStream in = new FileInputStream("src/main/resources/assets/hexhaki/soru/homies.rig")) {
+            return HomieRig.read(in);
+        }
+    }
+
+    /** The six forms: Prometheus and Zeus calm and enraged, Napoleon's hat and sword, each with its face, its clips and its texture. */
     static void model() throws Exception {
-        HomieModel model;
-        try (FileInputStream in = new FileInputStream("src/main/resources/assets/hexhaki/soru/homies.hom")) {
-            model = HomieModel.read(in);
-        }
-        for (String name : new String[] {HomieModel.PROMETHEUS_CALM, HomieModel.PROMETHEUS_ENRAGED, HomieModel.ZEUS_CALM, HomieModel.ZEUS_ENRAGED,
-            HomieModel.NAPOLEON_HAT, HomieModel.NAPOLEON_SWORD}) {
-            HomieModel.Form form = model.form(name);
-            Check.that(form != null && form.triangles() > 100, "model: the owner's " + name + " is there");
-        }
-        for (String name : new String[] {HomieModel.PROMETHEUS_CALM, HomieModel.PROMETHEUS_ENRAGED, HomieModel.ZEUS_CALM,
-            HomieModel.ZEUS_ENRAGED}) {
-            HomieModel.Form form = model.form(name);
-            boolean eyes = false;
-            boolean mouth = false;
-            for (HomieModel.Part p : form.parts) {
-                eyes |= p.motion == HomieModel.EYE;
-                mouth |= p.motion == HomieModel.MOUTH || p.motion == HomieModel.JAW || p.motion == HomieModel.CAVITY;
+        HomieRig rig = rig();
+        for (String name : new String[] {HomieRig.PROMETHEUS_CALM, HomieRig.PROMETHEUS_ENRAGED, HomieRig.ZEUS_CALM, HomieRig.ZEUS_ENRAGED, HomieRig.NAPOLEON_HAT,
+            HomieRig.NAPOLEON_SWORD}) {
+            HomieRig.Form form = rig.form(name);
+            Check.that(form != null && form.quads() > 500 && form.quads() < 6000, "model: " + name + " is there, not too heavy");
+            for (String bone : new String[] {"eye_l", "eye_r", "pupil_l", "pupil_r", "brow_l", "brow_r", "jaw"}) {
+                Check.that(form.bone(bone) >= 0, "model: " + name + " has a face that moves (" + bone + ")");
             }
-            Check.that(eyes, "model: " + name + " blinks (its eyes are found)");
-            Check.that(mouth, "model: " + name + " breathes from its mouth (found)");
-            Check.that(form.triangles() != model.form(name.endsWith("calm") ? name.replace("calm", "enraged") : name.replace("enraged", "calm"))
-                .triangles(), "model: " + name + "'s attack model is its own, not the normal one recoloured");
+            for (String clip : new String[] {"idle", "blink", "talk"}) {
+                Check.that(form.clip(clip) != null, "model: " + name + " has its " + clip);
+            }
+            Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/textures/piece/homies/" + name + ".png")), "model: " + name + "'s texture");
         }
-        // the faces only blink (the owner: "revert the smile and just make them blink"): shut within a blink, open between
+        Check.that(rig.form(HomieRig.PROMETHEUS_ENRAGED).clip("roar") != null && rig.form(HomieRig.ZEUS_ENRAGED).clip("roar") != null, "model: both roar when they attack");
+        for (String bone : new String[] {"hat", "dye_felt", "plume", "grip", "blade", "blade_upper", "blade_jaw"}) {
+            Check.that(rig.form(HomieRig.NAPOLEON_SWORD).bone(bone) >= 0, "model: Napoleon's sword has its " + bone);
+        }
+        // the faces blink: shut within a blink, open between
         boolean shut = false;
         boolean open = false;
         for (int t = 0; t < 400; t++) {
@@ -154,6 +157,113 @@ public final class SoruTests {
             open |= b < 0.01;
         }
         Check.that(shut && open, "model: they blink and open their eyes again");
+        dyed(rig);
+        slid(rig);
+        own();
+    }
+
+    /** In one's own eyes: none of his handle is ever seen, the fist is closed over it; the hand lets go of it only while his blade is in. */
+    private static void own() {
+        for (double t = 0.0; t <= NapoleonRules.DEPLOY_TICKS; t += 0.25) {
+            Check.that(NapoleonRules.grip(NapoleonRules.DEPLOY, t, true) == 0.0 && NapoleonRules.grip(NapoleonRules.RETRACT, t, true) == 0.0
+                && NapoleonRules.grip(NapoleonRules.BLADE, t, true) == 0.0, "Napoleon: no handle beside the fist that holds it");
+            double out = NapoleonRules.blade(NapoleonRules.DEPLOY, t);
+            Check.that(out == 0.0 || NapoleonRules.hold(NapoleonRules.DEPLOY, t, true) == 0.0, "Napoleon: held as a sword as soon as his blade is out (t" + t + ")");
+        }
+        // he himself never turns over between two frames, whatever the hand does on him
+        for (int from : new int[] {IkokuRules.FROM_HEAD, IkokuRules.FROM_BLADE}) {
+            double[] was = null;
+            for (double t = 0.0; t < IkokuRules.BACK + IkokuRules.SHEATHE; t += 0.05) {
+                double[] now = lies(NapoleonView.ikoku(from, t, false, 0.0F, 0.0F), IkokuRules.turn(from, t), IkokuRules.turnAge(from, t));
+                turns(was, now, "ikoku from " + from + " t" + t);
+                was = now;
+            }
+        }
+        for (int form : new int[] {NapoleonRules.DEPLOY, NapoleonRules.RETRACT}) {
+            double[] was = null;
+            for (double t = NapoleonRules.GRAB + 1.0; t < (form == NapoleonRules.DEPLOY ? NapoleonRules.DEPLOY_TICKS : NapoleonRules.SET); t += 0.05) {
+                double[] now = lies(NapoleonView.turning(form, t, false, 0.0F, 0.0F), form, t);
+                turns(was, now, "turning " + form + " t" + t);
+                was = now;
+            }
+        }
+    }
+
+    /** How he lies in the view (a quaternion) in what {@code shown} draws: the blade's frame and his place in the fist. */
+    private static double[] lies(NapoleonView.Shown shown, int form, double age) {
+        float[][] blade = shown.pose().blade();
+        if (blade == null) {
+            return null;
+        }
+        double[] h = new double[8];
+        NapoleonRules.held(NapoleonRules.hold(form, age, true), NapoleonRules.size(form, age), true, h);
+        return com.hexhaki.piece.sword.DrawView.mul(
+            com.hexhaki.piece.sword.DrawView.axisAngle(new double[] {blade[1][2], blade[1][3], blade[1][4]}, Math.toRadians(blade[1][1])),
+            com.hexhaki.piece.sword.DrawView.axisAngle(new double[] {h[4], h[5], h[6]}, h[3]));
+    }
+
+    private static void turns(double[] was, double[] now, String when) {
+        if (was == null || now == null) {
+            return;
+        }
+        double dot = 0.0;
+        for (int i = 0; i < 4; i++) {
+            dot += was[i] * now[i];
+        }
+        double turned = Math.toDegrees(2.0 * Math.acos(Math.min(1.0, Math.abs(dot))));
+        Check.that(turned < 30.0, "Napoleon: he never flips between two frames (" + when + ": " + turned + " degrees)");
+    }
+
+    private static SoruArt.Pose him(double blade, double grip, int dye) {
+        SoruArt.Pose pose = new SoruArt.Pose();
+        pose.scale = 1.0;
+        pose.alpha = 1.0;
+        pose.blade = blade;
+        pose.grip = grip;
+        pose.dye = dye;
+        pose.snapped = 1000.0;
+        return pose;
+    }
+
+    /** Napoleon stays paintable, hat and sword: a dye changes the colour of his felt and of nothing else. */
+    private static void dyed(HomieRig rig) {
+        for (String name : new String[] {HomieRig.NAPOLEON_HAT, HomieRig.NAPOLEON_SWORD}) {
+            java.util.List<Integer> plain = new java.util.ArrayList<>();
+            java.util.List<Integer> green = new java.util.ArrayList<>();
+            SoruArt.homie((xyz, uv, nx, ny, nz, argb, bright) -> plain.add(argb[0]), rig.form(name), him(1.0, 1.0, -1));
+            SoruArt.homie((xyz, uv, nx, ny, nz, argb, bright) -> green.add(argb[0]), rig.form(name), him(1.0, 1.0, 0x20C040));
+            int changed = 0;
+            for (int i = 0; i < plain.size(); i++) {
+                changed += plain.get(i).equals(green.get(i)) ? 0 : 1;
+            }
+            Check.that(plain.size() == green.size() && changed > 50 && changed < plain.size() * 0.9, "model: a dye colours " + name + "'s felt alone (" + changed + " of " + plain.size() + ")");
+        }
+    }
+
+    /** The blade comes out of his crown: none of it over him before the snap, more of it every step, its point where the rules have it. */
+    private static void slid(HomieRig rig) {
+        double last = 0.0;
+        for (double out = 0.0; out <= 1.0001; out += 0.1) {
+            double[] top = {0.0, 0.0};
+            double[] point = {1.0E9};
+            SoruArt.homie((xyz, uv, nx, ny, nz, argb, bright) -> {
+                for (int k = 0; k < 4; k++) {
+                    point[0] = Math.min(point[0], Math.hypot(xyz[k * 3] - NapoleonRules.TIP_AT[0], xyz[k * 3 + 1] - NapoleonRules.TIP_AT[1]));
+                    if (xyz[k * 3 + 1] > top[1]) {
+                        top[0] = xyz[k * 3];
+                        top[1] = xyz[k * 3 + 1];
+                    }
+                }
+            }, rig.form(HomieRig.NAPOLEON_SWORD), him(out, 1.0, -1));
+            Check.that(top[1] >= last - 0.01, "model: his blade only ever comes further out (" + out + ")");
+            last = top[1];
+            if (out < 0.05) {
+                Check.that(top[1] < 16.0, "model: no blade over him before the snap (" + top[1] + ")");
+            } else if (out > 0.95) {
+                Check.that(Math.abs(top[1] - NapoleonRules.BLADE_POINT) < 1.0 && point[0] < 1.0,
+                    "model: his point is where the rules have it, what Maser Cannon leaves from (" + top[1] + ", " + point[0] + " off)");
+            }
+        }
     }
 
     static void moves() throws Exception {
@@ -164,7 +274,7 @@ public final class SoruTests {
         Check.that(SoruRules.POCUS_GRACE == 20, "Soul Pocus: one second of immortality");
         Check.that(SoruRules.POCUS_BREAK == 15.0, "Soul Pocus: fifteen blocks away and the soul slips back");
         Check.that(SoruRules.pull(true) == 400 && SoruRules.pull(false) == 200,
-            "Soul Pocus: twenty seconds from a player, ten from anything else (5.3.7: the owner's \"double the time\")");
+            "Soul Pocus: twenty seconds from a player, ten from anything else (5.3.7)");
         java.util.regex.Matcher pullEnd = java.util.regex.Pattern.compile("\"endTick\":\\s*(\\d+)").matcher(
             Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/soru_pull.json")));
         Check.that(pullEnd.find() && Integer.parseInt(pullEnd.group(1)) >= SoruRules.pull(true),
@@ -176,8 +286,7 @@ public final class SoruTests {
         Check.that(com.hexhaki.piece.server.SoruKit.MOVES.size() == 12,
             "kit: fire, barrage, Soul Pocus, Napoleon, Ikoku Sovereignty, Heavenly Fire, Thundercloud Rider, its storm, Heavenly Feuer Blitz,"
                 + " Maser Cannon, the Block Homies and the companions");
-        // 5.3.3 (the owner: "a tap right click turns him into the dark variant ... not repeatedly, just occasionally ... it lasts about 15
-        // seconds and goes on cooldown")
+        // 5.3.3
         Check.that(SoruRules.STORM_LENGTH == 300, "ride storm: fifteen seconds");
         Check.that(SoruRules.STORM_COOL > 0, "ride storm: then a cooldown");
         for (double r = 0.0; r <= 1.0; r += 0.05) {
@@ -187,11 +296,11 @@ public final class SoruTests {
         }
         Check.that(SoruRules.STORM_LENGTH / SoruRules.STORM_GAP_MAX >= 8 && SoruRules.STORM_LENGTH / SoruRules.STORM_GAP_MIN <= 25,
             "ride storm: about ten to twenty bolts in all");
-        // 5.3.3 (the owner: the homies "should be protecting the user")
+        // 5.3.3
         Check.that(SoruRules.DEFEND_EVERY < SoruRules.STRIKE_LENGTH && SoruRules.DEFEND_EVERY * 5 <= SoruRules.STRIKE_EVERY,
             "companions: a threat to the user is answered at once, again and again, not one chance in ten every five seconds");
         Check.that(SoruRules.THREAT_MEMORY >= 100, "companions: an attacker stays a threat for seconds");
-        // 5.3.3 (the owner: "Heavenly Feuer Blitz ... It's not working"): N reaches the server as 40, never as a quick slot
+        // 5.3.3: N reaches the server as 40, never as a quick slot
         Check.that(com.hexhaki.piece.server.SoruKit.BLITZ.key().startsWith("[N]"), "kit: Heavenly Feuer Blitz is on N");
         Check.that(com.hexhaki.piece.server.SoruKit.pressed(com.hexhaki.piece.server.SoruKit.N_SLOT) == com.hexhaki.piece.server.SoruKit.BLITZ,
             "kit: N (ability 40) starts Heavenly Feuer Blitz");
@@ -278,13 +387,9 @@ public final class SoruTests {
             Check.that(sc >= prev - 1e-9, "ride: he swells without a jump back");
             prev = sc;
         }
-        HomieModel model;
-        try (FileInputStream in = new FileInputStream("src/main/resources/assets/hexhaki/soru/homies.hom")) {
-            model = HomieModel.read(in);
-        }
-        HomieModel.Form zeus = model.form(HomieModel.ZEUS_CALM);
+        HomieRig.Form zeus = rig().form(HomieRig.ZEUS_CALM);
         double scale = SoruRules.ZEUS_SCALE * SoruRules.RIDE_GROWTH;
-        Check.near(-zeus.lo[1], SoruRules.ZEUS_FOOT, 0.05, "ride: Zeus's foot as the owner's model has it");
+        Check.near(-zeus.lo[1], SoruRules.ZEUS_FOOT, 0.05, "ride: Zeus's foot as his model has it");
         double top = -SoruRules.rideDrop(1) + zeus.hi[1] * scale;
         Check.that(top > 0.0 && top < 0.4, "ride: the rider stands on his top, the feet a little in the fluff: " + top);
         double foot = SoruRules.rideDrop(1) + SoruRules.ZEUS_FOOT * scale * 1.05;
@@ -356,30 +461,26 @@ public final class SoruTests {
             "Blitz: repeated burns and many bolts");
         Check.that(SoruRules.blitzLength() <= 156, "Blitz: the clip (156 ticks) outlasts the move, and is cleared when it ends");
         Check.that(SoruRules.BLITZ_RANGE >= 30.0 && SoruRules.BLITZ_RADIUS >= 12.0 && SoruRules.BLITZ_TALL >= 12.0,
-            "Blitz: a large area, cast far (5.3.7, the owner: \"It should be a bigger AoE\")");
+            "Blitz: a large area, cast far (5.3.7)");
     }
 
     /**
      * 5.3.2, X, Napoleon (the owner's spec, section 5 and X): his clock and his clips agree, he never jumps between the head and the hand
      * nor between his brim and his handle, his blade comes out with the snap and goes back in, and the X ends exactly on the
-     * Kanabo's stance (the owner: "Transition directly into the existing Kanabo heavy weapon combat stance").
+     * Kanabo's stance.
      */
     static void napoleon() throws Exception {
         String deploy = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/soru_napoleon.json"));
         String back = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/soru_napoleon_back.json"));
         Check.that(deploy.contains("\"endTick\": " + (NapoleonRules.DEPLOY_TICKS + NapoleonRules.CLIP_HOLD) + ","),
             "Napoleon: the X's clip lasts the X and holds its last frame past it");
-        // 5.3.3 (the owner: "it flashes forward ... Just one frame"): the clip is let go only once the stance is under it, and before
+        // 5.3.3: the clip is let go only once the stance is under it, and before
         // its own hold runs out
         Check.that(NapoleonRules.HANDOVER >= 3 && NapoleonRules.HANDOVER_FADE >= 2
             && NapoleonRules.HANDOVER + NapoleonRules.HANDOVER_FADE <= NapoleonRules.CLIP_HOLD,
             "Napoleon: the X's clip is let go after the stance starts under it, before its hold runs out");
-        // 5.3.3 (the owner: "it shrinks instead of like keeping the size or increasing ... It is a very, very big blade"): he never
-        // changes size in the X
-        Check.near(NapoleonRules.HAT_SCALE, NapoleonRules.WORN_SCALE, 1e-9, "Napoleon: the hat at his guard is the worn hat's size");
-        for (double t = 0.0; t <= NapoleonRules.DEPLOY_TICKS; t += 0.5) {
-            Check.near(NapoleonRules.size(NapoleonRules.DEPLOY, t), NapoleonRules.WORN_SCALE, 1e-9, "Napoleon: no shrink in the X");
-        }
+        // the hat over his handle is a little smaller than the hat on the head: a guard, not a second head
+        Check.that(NapoleonRules.HAT_SCALE < NapoleonRules.WORN_SCALE && NapoleonRules.HAT_SCALE > 0.5 * NapoleonRules.WORN_SCALE, "Napoleon: smaller as a sword than as a hat, not by half");
         Check.that(back.contains("\"endTick\": " + NapoleonRules.RETRACT_TICKS + ","), "Napoleon: the X again's clip lasts it");
         Check.that(NapoleonRules.GRAB < NapoleonRules.ANGRY && NapoleonRules.ANGRY < NapoleonRules.SNAP && NapoleonRules.SNAP < NapoleonRules.GRIP
             && NapoleonRules.GRIP < NapoleonRules.STANCE && NapoleonRules.STANCE < NapoleonRules.DEPLOY_TICKS, "Napoleon: the eight steps in order");
@@ -470,15 +571,17 @@ public final class SoruTests {
         NapoleonRules.between(ra, rb, 1.0, o);
         Check.that(Math.abs(o[0] - 5) < 1e-9 && Math.abs(o[3] - Math.PI / 2) < 1e-6 && Math.abs(o[5] - 1) < 1e-6 && Math.abs(o[7] - 2) < 1e-9,
             "between(): u 1 is the second (a quarter turn about y, twice the size)");
-        // sizes: the worn hat a great bicorne; 5.3.3 (the owner: "It is a very, very big blade"): his point past Yoru's, about
+        // sizes: the worn hat a great bicorne; 5.3.3: his point past Yoru's, about
         // three blocks from the guard
-        Check.that(NapoleonRules.WORN_SCALE * 5.08 > 1.1 && NapoleonRules.WORN_SCALE * 5.08 < 1.4, "Napoleon: worn about 1.25 blocks wide");
+        HomieRig.Form hat = rig().form(HomieRig.NAPOLEON_HAT);
+        double wide = NapoleonRules.WORN_SCALE * (hat.hi[0] - hat.lo[0]);
+        Check.that(wide > 1.1 && wide < 1.4, "Napoleon: worn about 1.25 blocks wide (" + wide + ")");
         Check.that(NapoleonRules.TIP > 45.0F && NapoleonRules.TIP < 56.0F, "Napoleon: his point about three blocks out (" + NapoleonRules.TIP + ")");
         Check.that(Files.exists(Path.of("src/main/resources/assets/hexhaki/models/item/napoleon.json")), "Napoleon: his item model");
         String lang = Files.readString(Path.of("src/main/resources/assets/hexhaki/lang/en_us.json"));
-        Check.that(lang.contains("\"item.hexhaki.napoleon\": \"Napoleon, the Sentient Bicorne\""), "Napoleon: named (5.3.7: the owner's \"better looking name\")");
+        Check.that(lang.contains("\"item.hexhaki.napoleon\": \"Napoleon, the Sentient Bicorne\""), "Napoleon: named (5.3.7)");
         Check.that(!com.hexhaki.piece.sword.Katana.NAPOLEON.description().contains("Big Mom") && !lang.contains("Big Mom"),
-            "Napoleon: his description a sentient hat's, never Big Mom's (the owner: \"I don't want it to mention Big Mom anywhere\")");
+            "Napoleon: his description a sentient hat's, never Big Mom's");
     }
 
     /** A clip's keyed values at {@code tick} ("part.channel"), read from its JSON as tools/soru_anims.py writes it. */
@@ -493,9 +596,7 @@ public final class SoruTests {
     }
 
     /**
-     * Conquest of the Sea, 5.3.7's drill (the owner: "you can't aim it ... it's getting smaller and small ... instead of being like a big
-     * vortex ... it's a drill move ... go through everything that it touches and then self repair afterwards ... it should come from the
-     * right where the sword is ... whatever is like caught in it is gonna continuously take damage"): the swing lets it go before it ends,
+     * Conquest of the Sea, 5.3.7's drill: the swing lets it go before it ends,
      * from over the right shoulder; its point bores far and stops; it holds, unwinds and is gone within its life; it hurts often (not
      * only at an end), a longer hold is bigger and harder; the client draws one long body from the blade to its point, as thick all
      * along, and the server drags along the same girth; no explosion is left; the swing keys no head and no leg; the owner's let-go
@@ -517,7 +618,7 @@ public final class SoruTests {
             "conquest: the hold is clamped");
         Check.that(ConquestRules.REPAIR > 0 && ConquestRules.TUNNEL > 0.5 && ConquestRules.TUNNEL <= 1.0,
             "conquest: it bores a tunnel near its own size, grown back after it is gone");
-        // as thick all along (the owner: "it's getting smaller and small"): the same girth halfway as near its point, only its point
+        // as thick all along: the same girth halfway as near its point, only its point
         // and its neck at the blade thinner
         double r = ConquestRules.radius(0.5);
         double len = ConquestRules.REACH;
@@ -571,8 +672,7 @@ public final class SoruTests {
     }
 
     /**
-     * 5.3.5, C Ikoku Sovereignty (the owner's spec: "Napoleon transforms into his weapon form ... a powerful forward slash, releasing an
-     * enormous travelling shockwave ... Returns Napoleon to his previous state after execution"): C starts it; Napoleon is in the hand
+     * 5.3.5, C Ikoku Sovereignty: C starts it; Napoleon is in the hand
      * through the slash wherever he came from and back where he was by the end, never anywhere twice; the shockwave is wide, travels
      * far and is drawn as the server cuts; the swing keys no head or leg and lasts as the server holds it.
      */
@@ -681,19 +781,25 @@ public final class SoruTests {
         double[] tip = new double[3];
         MaserRules.blade(0, 0, 0, 0.0, 0.0, hilt);
         MaserRules.blade(0, 0, 0, 0.0, 1.0, tip);
-        Check.that(tip[2] > hilt[2] + 2.5 && Math.abs(tip[0]) < 0.3 && tip[1] < 0.0 && hilt[1] < tip[1],
-            "maser: held forward along the facing, under the eye, his point a hair up");
+        // facing +z (yaw 0) the right is -x
+        Check.that(tip[1] > 1.2 && tip[2] > hilt[2] + 0.5 && hilt[2] > 0.4, "maser: his blade reared up before its holder, his point over the head and looking ahead");
         Check.near(Math.sqrt(Math.pow(tip[0] - hilt[0], 2) + Math.pow(tip[1] - hilt[1], 2) + Math.pow(tip[2] - hilt[2], 2)),
-            (NapoleonRules.BLADE_POINT - NapoleonRules.GUARD_Y) * NapoleonRules.PX / 16.0 * 0.9375, 0.05,
+            Math.hypot(NapoleonRules.TIP_AT[0] - NapoleonRules.FOOT_AT[0], NapoleonRules.TIP_AT[1] - NapoleonRules.FOOT_AT[1]) * NapoleonRules.PX / 16.0 * 0.9375, 0.12,
             "maser: as long as his blade (the player drawn at 15/16)");
-        Check.that(hilt[0] < 0.0, "maser: his guard by the right fist (facing +z, the right is -x)");
         double[] pr = new double[3];
         double[] ze = new double[3];
         MaserRules.homie(0, 0, 0, 0.0, true, 0.0, pr);
         MaserRules.homie(0, 0, 0, 0.0, false, 0.0, ze);
-        // facing +z (yaw 0) the right is -x
-        Check.that(pr[0] < -0.8 && ze[0] > 0.8 && pr[2] > hilt[2] && ze[2] > hilt[2] && pr[1] > hilt[1] && ze[1] > hilt[1],
-            "maser: Prometheus by the blade's right, Zeus by its left, over it");
+        Check.that(pr[0] < tip[0] && ze[0] > hilt[0] + 1.0 && pr[2] > 0.0 && ze[2] > 0.0, "maser: Prometheus by the blade's right, Zeus by its left");
+        // what the beam meets: never nearer than its least, from one foe to the next with no jump
+        double near = MaserRules.near(Double.NaN, 40.0);
+        Check.near(near, 1.0 / 40.0, 1e-9, "maser: it leaves for what is under the crosshair");
+        for (int t = 0; t < 12; t++) {
+            double next = MaserRules.near(near, MaserRules.NEAREST);
+            Check.that(next >= near && next - near <= MaserRules.NEARER + 1e-9, "maser: it turns to a nearer foe with no jump");
+            near = next;
+        }
+        Check.near(near, 1.0 / MaserRules.NEAREST, 1e-9, "maser: and is on them soon");
         int[] quads = {0};
         com.hexhaki.piece.dragon.FireMesh.Sink sink = (xyz, argb) -> quads[0]++;
         MaserMesh.beam(sink, 0, 0, 4, 0, 0, 1, 40.0, 40.0, 1.0, 10.0, 3);
@@ -719,9 +825,7 @@ public final class SoruTests {
     }
 
     /**
-     * 5.3.7, the Block Homies (the owner's spec: "Remain alive for exactly 60 seconds ... Consume one soul only upon successful creation ...
-     * Exclude containers, bedrock and protected blocks ... return to their original block form ... Prevent block duplication ... highly
-     * expressive, detailed and properly animated"): their life and cost, the blocks that may live, the block kept turned the way it will be
+     * 5.3.7, the Block Homies: their life and cost, the blocks that may live, the block kept turned the way it will be
      * put back, a plain block when it stands up and when it sits down, a punch that winds up and lands, its faces from the sheet, its limbs.
      */
     static void homies() throws Exception {

@@ -141,7 +141,7 @@ public final class KatanaRenderer {
     public static void draw(PoseStack pose, MultiBufferSource buffers, Katana katana, boolean blade, boolean saya, int light, float shine,
                             float coat) {
         if (katana == Katana.NAPOLEON) {
-            // 5.3.2: Napoleon is the owner's homie model (soru/homies.hom), not a katana mesh: his blade form in this same frame, his
+            // Napoleon is a homie's model (soru/homies.rig), not a katana mesh: his blade form in this same frame, his
             // dye and form as NapoleonDraw.use set them, the coat running up his steel; he has no saya
             if (blade) {
                 pose.m_85836_();
@@ -180,12 +180,12 @@ public final class KatanaRenderer {
                     quads(last, solid, bladeMesh, first, bladeMesh.bladeCount, light); // 2.6.5: the bare steel, never a hole
                 }
             }
-            // 3.9.3 (the owner: "The mace's Texture is flickering repeatedly nonstop"): no glint on a mace. The glint is reckoned per
+            // 3.9.3: no glint on a mace. The glint is reckoned per
             // vertex from the normals, and the mace's iron is black with coarse normals: the white band jumped on and off its faces as
             // it moved. Its own atlas carries its cold sheen.
             if (shine > 0.0F && bladeMesh.bladeCount > 0 && katana.category() != Katana.Category.MACE) {
                 // 2.1.9: alpha blended (some setups draw additive geometry opaque: the owner saw the sword's light as dark)
-                // 2.6.3 (the owner: "the haki is not coating the very top of the blade well"): the white glint dimmed on coated steel
+                // 2.6.3: the white glint dimmed on coated steel
                 highlight(last, buffers.m_6299_(RenderType.m_269166_()), bladeMesh, shine * (1.0F - 0.75F * Math.max(0.0F, Math.min(1.0F, coat))));
             }
             if (shine > 0.0F && BladeGlint.of(katana) && !lod.equals("_far")) {
@@ -213,7 +213,7 @@ public final class KatanaRenderer {
         float[] n = mesh.nrm;
         for (int i = first * 4, end = (first + count) * 4; i < end; i++) {
             int v = q[i];
-            // 2.6.4 (the owner: "the textures should blacken and turn very dark purple on the temper"): the steel multiplied toward a
+            // 2.6.4: the steel multiplied toward a
             // very dark purple, not black: the temper's bright hamon still shows through, deep purple on near black
             float b = BladeCoat.at((p[v * 3 + 1] - heel) / (tip - heel), v, coat);
             int r = Math.round(255.0F - (255.0F - COAT_R) * b);
@@ -228,7 +228,7 @@ public final class KatanaRenderer {
         if (count <= 0) {
             return;
         }
-        // 2.7.4 (the owner: "Smooth out the mod to avoid lag"): one call a vertex (client/render/Bulk), the pose multiplied in once
+        // 2.7.4: one call a vertex (client/render/Bulk), the pose multiplied in once
         float[] m = new float[12];
         float[] nm = new float[9];
         com.hexhaki.piece.client.render.Bulk.read(pose, m, nm);
@@ -308,7 +308,7 @@ public final class KatanaRenderer {
             at.set(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]);
             matrix.transformPosition(at);
             float light = BladeGlint.sky(view.x, view.y, view.z, at.x, at.y, at.z) * strength;
-            // 3.9.5 (the owner, of Yoru's blade: "the texture is like bugging. It's only on one side though ... depends on the perspective"):
+            // 3.9.5:
             // the glint lay exactly on the steel, its corners reckoned with other rounding than the steel's, so on one face it lost the
             // depth test in patches (the dark steel showing through in streaks). Lifted a hair toward the eye (view space: the eye at the
             // origin), it always lies over the steel; at any distance far less than the thinnest blade's thickness.

@@ -17,8 +17,7 @@ import com.hexhaki.piece.dragon.FireMesh;
  * eye). The owner's gif (input/soru/one-piece-hakai-kaido-big-mom.zip), head on: from the middle out, a red core swirled with dark red, a
  * magenta band, a bright green ring, a black ring, a magenta-purple haze; white wind streaks spiralling round it all.
  *
- * <p>5.3.7 (the owner: "it's getting smaller and small ... a small projectile ... instead of being like a big vortex ... it's a drill
- * move"): one long vortex from the blade to its point, as thick all along as it is at its point (only its neck at the blade thinner),
+ * <p>5.3.7: one long vortex from the blade to its point, as thick all along as it is at its point (only its neck at the blade thinner),
  * the gif's bands twisted round it in spinning stripes as a drill's flutes, its point a spinning drill bit with the red heart glowing in
  * it, wrapped in the haze, white wind racing down it to the point. 5.3.4's short tapering tornado and its burst are gone.</p>
  */
@@ -133,6 +132,10 @@ public final class ConquestMesh {
         stripes(sink, hx, hy, hz, dx, dy, dz, b, at, n, length, radius, 0.92, GREEN, BLACK, 3, -0.85, -0.4, 0.9 * fade, age, seed + 1);
         haze(sink, hx, hy, hz, dx, dy, dz, b, at, n, length, radius, age, fade, seed);
         wind(sink, hx, hy, hz, dx, dy, dz, b, length, radius, age, fade, seed);
+        // sparks and lights whirled down it to its point, and its own lightning round the head of it
+        SoulMotes.along(sink, hx - dx * length, hy - dy * length, hz - dz * length, hx, hy, hz, radius * 1.45, 0.06, 0xFF8AC0, GREEN, 26 + length, age, fade * near(Math.sqrt(hx * hx + hy * hy + hz * hz)),
+            seed + 451);
+        SoulMotes.arcs(sink, hx - dx * radius, hy - dy * radius, hz - dz * radius, radius * 1.5, 5, age, fade * near(Math.sqrt(hx * hx + hy * hy + hz * hz)), seed + 452);
         // its red heart, glowing in its point
         double tip = Math.min(TIP * radius, length * 0.45);
         double back = tip * 0.85;

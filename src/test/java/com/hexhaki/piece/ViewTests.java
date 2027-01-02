@@ -159,22 +159,17 @@ public final class ViewTests {
         }
     }
 
-    /** Every move of the homies is seen from behind for as long as it lasts; nothing else asks for it. */
+    /** Maser Cannon alone is seen from behind, for as long as it lasts; every other move of the homies, and the ride, through one's own eyes. */
     static void souls() throws Exception {
-        for (String clip : new String[] {"soru_beam", "soru_point", "soru_grab", "soru_pull", "soru_heaven", "soru_blitz", "soru_ikoku", "soru_maser",
-            "soru_napoleon", "soru_napoleon_back"}) {
-            String json = Files.readString(Path.of("src/main/resources/assets/hexhaki/player_animation/" + clip + ".json"));
-            java.util.regex.Matcher end = java.util.regex.Pattern.compile("\"endTick\":\\s*(\\d+)").matcher(json);
-            Check.that(end.find(), clip + " has an end");
-            int ticks = Integer.parseInt(end.group(1));
-            for (int t = 0; t < ticks - 4; t++) {
-                Check.that(SoulView.working(clip, t, false), clip + " is seen in the third person " + t + " ticks in");
-            }
-            Check.that(!SoulView.working(clip, ticks + 10, false), clip + " gives the view back once it is over");
+        for (int t = 0; t < com.hexhaki.piece.soru.MaserRules.BACK; t++) {
+            Check.that(SoulView.behind("soru_maser", t), "Maser Cannon is seen in the third person " + t + " ticks in");
         }
-        Check.that(SoulView.working(null, 0, true), "riding Zeus is seen in the third person");
-        Check.that(!SoulView.working(null, 0, false) && !SoulView.working("__clear__", 3, false) && !SoulView.working("gura_tap", 3, false),
-            "nothing else asks for it");
+        Check.that(!SoulView.behind("soru_maser", com.hexhaki.piece.soru.MaserRules.END), "Maser Cannon gives the view back once it is over");
+        for (String clip : new String[] {"soru_beam", "soru_point", "soru_grab", "soru_pull", "soru_heaven", "soru_blitz", "soru_ikoku", "soru_napoleon", "soru_napoleon_back", "gura_tap", null}) {
+            for (int t = 0; t < 400; t += 3) {
+                Check.that(!SoulView.behind(clip, t), clip + " is seen through one's own eyes");
+            }
+        }
         Check.that(SoulView.of("soru_maser", 10, 0, true).back() >= SoulView.RIDE.back(), "a move made on Zeus's back is seen from as far as he needs");
     }
 

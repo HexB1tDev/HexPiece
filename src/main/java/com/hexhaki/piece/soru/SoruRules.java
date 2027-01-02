@@ -11,8 +11,7 @@
 package com.hexhaki.piece.soru;
 
 /**
- * 5.2.8: the Soru Soru no Mi's numbers and its souls (the owner's spec, input/soru: "Soul bar: a custom bar ... 7 segments ... persistent
- * ... no duplication, overflow or underflow"), pure: the server keeps them (server/SoruMoves), the client draws by them
+ * 5.2.8: the Soru Soru no Mi's numbers and its souls, pure: the server keeps them (server/SoruMoves), the client draws by them
  * (client/soru/SoruFx, client/soru/SoulBar), the tests check them.
  */
 public final class SoruRules {
@@ -53,12 +52,12 @@ public final class SoruRules {
     public static final double UP = 2.55;
     public static final double BACK = 0.5;
     /**
-     * Blocks per unit of the owner's models, by homie (the owner: "they have to be much bigger"): Prometheus's disc over a block across,
+     * Blocks per unit of the owner's models, by homie: Prometheus's disc over a block across,
      * nearly two with his rays; Zeus's cloud nearly two blocks wide. Each floats a block clear of its owner's head.
      */
     public static final double PROMETHEUS_SCALE = 0.5;
     public static final double ZEUS_SCALE = 0.4;
-    /** How much bigger a homie grows when it attacks (the owner: "enlargeable"). */
+    /** How much bigger a homie grows when it attacks. */
     public static final double ENRAGED_GROWTH = 1.1;
 
     /** How much further out an enraged homie floats (it is bigger: it must never crowd its owner's head). */
@@ -101,8 +100,7 @@ public final class SoruRules {
     public static final int BEAM_LEAST = 8;
 
     /**
-     * Right click, Zeus's barrage (the owner: "The player reaches towards Zeus, grabs him and points him forward ... a concentrated barrage
-     * of deep-purple lightning ... Damages multiple enemies. Briefly stuns affected targets"): the ticks its bolts leave his mouth (soru_point
+     * Right click, Zeus's barrage: the ticks its bolts leave his mouth (soru_point
      * kicks the arm on each), how far and how wide (degrees off the aim) he finds foes, the most he strikes, each bolt's blow, the stun, the
      * whole move's length and its cooldown.
      */
@@ -124,10 +122,10 @@ public final class SoruRules {
     public static final double HELD_LEFT = 0.45;
     public static final double HELD_UP = -0.2;
     public static final double HELD_SCALE = 0.6;
-    public static final double FIRST_AHEAD = 1.2;
-    public static final double FIRST_LEFT = 1.5;
-    public static final double FIRST_UP = -0.3;
-    public static final double FIRST_SCALE = 0.4;
+    public static final double FIRST_AHEAD = 1.7;
+    public static final double FIRST_LEFT = 0.8;
+    public static final double FIRST_UP = -0.32;
+    public static final double FIRST_SCALE = 0.34;
 
     /**
      * Z, Soul Pocus (the owner, 5.2.8: "you click Z, and whoever is within 2 blocks of you gets grabbed by your hand ... when it bends,
@@ -142,7 +140,7 @@ public final class SoruRules {
     public static final double POCUS_REACH = 2.0;
     public static final int POCUS_GRAB = 8;
     public static final int POCUS_GRACE = 20;
-    // 5.3.7 (the owner: "Soul extraction ... double the time for every situation that it requires ... it's way too fast still"):
+    // 5.3.7:
     // twenty seconds from a player, ten from anything else (were ten and five)
     public static final int POCUS_PULL_PLAYER = 400;
     public static final int POCUS_PULL_OTHER = 200;
@@ -158,8 +156,7 @@ public final class SoruRules {
     }
 
     /**
-     * The homies' own strikes (the owner: "Suggested activation chance: 10% every five seconds when a valid enemy is nearby ... Only one
-     * Homie performs a passive attack at a time"): how often a strike is weighed (ticks) and its chance, how far a foe may be, the lunge's
+     * The homies' own strikes: how often a strike is weighed (ticks) and its chance, how far a foe may be, the lunge's
      * length and the tick it strikes, the blow (fire burns {@link #STRIKE_FIRE} seconds, the bolt stuns {@link #STRIKE_STUN} ticks), how
      * far out a homie lunges (the share of the way to the foe, and the most blocks).
      */
@@ -173,8 +170,7 @@ public final class SoruRules {
     public static final int STRIKE_STUN = 8;
     public static final double LUNGE_SHARE = 0.4;
     /**
-     * 5.3.3 (the owner: the homies "are very rarely attacking entities ... that are openly attacking the user. This has to be corrected.
-     * They should be protecting the user"): how often a threat is looked for (ticks; a blow at the player looks at once), how long one
+     * 5.3.3: how often a threat is looked for (ticks; a blow at the player looks at once), how long one
      * that struck at the player stays a threat, and how many are remembered. A strike lasts {@link #STRIKE_LENGTH}, so under attack a homie
      * goes for the attacker about every two seconds, the two in turn.
      */
@@ -183,8 +179,7 @@ public final class SoruRules {
     public static final int THREATS_MOST = 16;
 
     /**
-     * 5.3.3, Zeus's storm while ridden (the owner: "a tap right click turns him into the dark variant, and he starts shooting lightning
-     * everywhere, not repeatedly, just occasionally, from place to place ... it lasts about 15 seconds and goes on cooldown"): how long
+     * 5.3.3, Zeus's storm while ridden: how long
      * (ticks), the cooldown once over, the first bolt's delay, the gap between bolts (ticks, drawn between the two), how far a foe may be,
      * how often he goes for a foe when there is one (else the ground somewhere around, between the two distances), the blow.
      */
@@ -207,10 +202,7 @@ public final class SoruRules {
     public static final double LUNGE_MOST = 4.0;
 
     /**
-     * 5.2.9, V, Heavenly Fire (the owner: "Prometheus flies above the player, switches to his aggressive attack model and grows into a
-     * massive, furious sun. His entire body becomes surrounded by violently animated flames. The player launches Prometheus towards the
-     * targeted location, creating a massive fiery explosion ... Large area of effect. Heavy fire damage. Temporary burning area ...
-     * After the explosion, Prometheus returns to his original size, switches back to his normal model and returns to the player"):
+     * 5.2.9, V, Heavenly Fire:
      * the ticks he rises and swells over his owner's head, the tick he is thrown (the arm pointing), where he hangs (blocks over the
      * eyes, back of them, to the right), how many times his calm size he swells to, how far he can be thrown and how fast he flies
      * (blocks a tick: his flight's ticks clamped), the explosion (its radius, its blow at the heart, seconds alight, the crater, the
@@ -346,8 +338,8 @@ public final class SoruRules {
     public static final int RIDE_MOST = 900;
     public static final int RIDE_SWOOP = 10;
     public static final int RIDE_COOL = 30;
-    /** Zeus's cloud's lowest point under his middle (units of his model: the owner's zeus_calm reaches 1.75 down). */
-    public static final double ZEUS_FOOT = 1.75;
+    /** Zeus's cloud's lowest point under his middle (units of his model, soru/HomieRig's zeus_calm). */
+    public static final double ZEUS_FOOT = 1.4;
 
     /** Zeus's size (times his own) {@code grow} of the way (0 to 1) into Thundercloud Rider. */
     public static double rideScale(double grow) {
@@ -390,15 +382,11 @@ public final class SoruRules {
     // ------------------------------------------------------------------------------------------------------ N: Heavenly Feuer Blitz
 
     /**
-     * 5.3.1, N Heavenly Feuer Blitz (the owner: "Prometheus and Zeus fly towards the targeted location ... Together, they create a
-     * devastating elemental storm consisting of swirling flames, repeated deep-purple lightning strikes and powerful wind ... Large
-     * persistent area of effect ... Repeatedly damages enemies inside the storm. Consumes two stored souls"): how far it can be cast,
+     * 5.3.1, N Heavenly Feuer Blitz: how far it can be cast,
      * the souls it costs, the ticks the homies fly there, how long the storm rages, its radius and the height of its fire funnel (Zeus
      * over its top, Prometheus in it), its burn (every so many ticks, the blow, seconds alight), its bolts (every so many ticks, the
      * blow, the stun), its wind (round, in, up: blocks a tick), how much bigger the homies grow in it, how far round they circle and
-     * how fast, and the cooldown. 5.3.7 (the owner: "Heavenly Fury Blitz, that move should also be like bigger. It should be a bigger
-     * AoE. Like in every way, like a bigger tornado, like the homies like twirling like around more wider ... just overall just bigger
-     * things so it's easier to hit"): half as wide again and as tall (radius 8 to 12, its funnel 8 to 12 high), the homies circling
+     * how fast, and the cooldown. 5.3.7: half as wide again and as tall (radius 8 to 12, its funnel 8 to 12 high), the homies circling
      * wider (Zeus's ring 2.4 to 4.2) and growing more in it (1.45 to 1.8 times), a bolt every five ticks over the wider ground.
      */
     public static final double BLITZ_RANGE = 40.0;

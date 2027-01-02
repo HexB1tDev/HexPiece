@@ -12,6 +12,7 @@ package com.hexhaki.piece.style;
 
 import com.hexhaki.piece.magu.MaguArms;
 import com.hexhaki.piece.pika.LightArt;
+import com.hexhaki.piece.soru.SoulArms;
 import com.hexhaki.piece.supa.SupaArms;
 import com.hexhaki.piece.sword.DrawView;
 import com.hexhaki.piece.yami.TremorArms;
@@ -19,7 +20,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Both of one's own arms in the first person, for the moves whose arms are the weapon (supa/SupaArms, magu/MaguArms, yami/TremorArms): each arm turns about a
+ * Both of one's own arms in the first person, for the moves whose arms are the weapon (supa/SupaArms, magu/MaguArms, yami/TremorArms,
+ * soru/SoulArms): each arm turns about a
  * shoulder of its own beside and under the eye, so a blow crosses the whole of the view with depth in it and the arm always comes from the
  * body, its cut end never on the screen. A move is a few {@link Key}s an arm; the arms take it up from wherever they were last drawn, and
  * the right one ends exactly where the game holds its own hand, so nothing jumps as the game takes over again. Pure: client/ArmsPass draws
@@ -190,7 +192,7 @@ public final class OwnArms {
     /** The move of {@code clip}, null for a clip whose arms are the game's. */
     public static Track track(String clip) {
         return clip == null ? null : clip.startsWith("supa_") ? SupaArms.track(clip) : clip.startsWith("magu_") ? MaguArms.track(clip)
-            : clip.startsWith("yami_quake") ? TremorArms.track(clip) : null;
+            : clip.startsWith("yami_quake") ? TremorArms.track(clip) : clip.startsWith("soru_") ? SoulArms.track(clip) : null;
     }
 
     /** Both arms {@code ticks} into {@code clip}, taken up from {@code was} (as they were last seen; null: at rest); null for a clip without a move. */

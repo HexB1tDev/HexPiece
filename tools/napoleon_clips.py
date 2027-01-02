@@ -61,7 +61,7 @@ def target(name):
 
 class Guard:
     def __init__(self, classes):
-        q, _rgb, _alpha = nap.mesh("sword", 1.0, 0.0, -1, 0.0, classes=classes)
+        q = nap.mesh("sword", classes=classes)[0]
         own = q.reshape(-1, 3)
         rng = np.random.default_rng(5)
         keep = rng.choice(len(own), size=min(len(own), 2500), replace=False)

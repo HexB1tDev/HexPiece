@@ -32,7 +32,6 @@ public final class PackedTests {
         columns();
         plain();
         broken();
-        homies();
         blades();
         Check.done("PackedTests");
     }
@@ -133,16 +132,6 @@ public final class PackedTests {
             Check.that(false, "a broken file is refused: " + what);
         } catch (IOException expected) {
             Check.that(expected.getMessage() != null, "refused with a word");
-        }
-    }
-
-    /** The homies as they are in the sources and as the jar has them are the same bytes once opened (their runs hold whole numbers only). */
-    static void homies() throws IOException {
-        try (InputStream jar = PackedTests.class.getResourceAsStream("/assets/hexhaki/soru/homies.hom");
-             InputStream source = Files.newInputStream(Path.of("src/main/resources/assets/hexhaki/soru/homies.hom"))) {
-            if (jar != null) {
-                Check.that(Arrays.equals(Packed.open(jar).readAllBytes(), Packed.open(source).readAllBytes()), "the homies in the jar are the sources'");
-            }
         }
     }
 

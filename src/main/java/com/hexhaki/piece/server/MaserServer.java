@@ -35,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
  * hand as for Ikoku Sovereignty (wherever he is; the item never moves: client/soru/IkokuFx draws him), held forward in both hands
  * (soru_maser); Prometheus enraged and Zeus his black thundercloud gather round his blade (client/soru/SoruFx), its flames and its
  * deep-purple lightning winding round it as it charges ({@link MaserRules#CHARGE} ticks, the feet planted); then the beam pours from his
- * point along the look for {@link MaserRules#FIRE} ticks (its aim following the look, slowly): every foe along it hurt and set alight
+ * point onto what the look is on for {@link MaserRules#FIRE} ticks (its aim following the look, slowly): every foe along it hurt and set alight
  * every few ticks (it pierces them all), a great explosion where it first strikes (the Conqueror's lightning thrown out of it, POINT
  * ONE: UoMoves.explode), a crater, and smaller blasts where it keeps striking. Then the homies are calm and home at once, and Napoleon goes
  * back to what he was. Clients: S2CUoFx {@link SoruMoves#MASER} (client/soru/MaserFx).
@@ -54,6 +54,7 @@ final class MaserServer {
         float yaw;
         float pitch;
         double reach;
+        double near;
         boolean fired;
         boolean struck;
         boolean calmed;
@@ -184,22 +185,31 @@ final class MaserServer {
         // its aim on the look (held by the client from the let-go: client/dragon/AimLock), met within a tick or two of the let-go
         move.yaw = (float) MaserRules.follow(move.yaw, player.m_146908_());
         move.pitch = (float) Math.max(-89.0, Math.min(89.0, MaserRules.follow(move.pitch, player.m_146909_())));
-        Vec3 from = blade(player, 1.0);
-        Vec3 dir = way(move);
-        // his point through a wall (he is long): the beam strikes the wall at once
-        Vec3 hilt = blade(player, 0.0);
-        BlockHitResult guard = Hulls.clip(level, hilt, from, player);
-        boolean block;
-        if (guard.m_6662_() == HitResult.Type.BLOCK) {
-            from = guard.m_82450_();
-            block = true;
-            move.reach = 0.0;
-        } else {
-            Vec3 far = from.m_82549_(dir.m_82490_(MaserRules.RANGE));
-            BlockHitResult hit = Hulls.clip(level, from, far, player);
-            block = hit.m_6662_() == HitResult.Type.BLOCK;
-            move.reach = block ? hit.m_82450_().m_82554_(from) : MaserRules.RANGE;
+        // out of his very point onto what the look is on: the first foe on it, else the first block (his point is over the head and to the side, so a
+        // beam along the look itself would pass by what is aimed at)
+        Vec3 eye = player.m_146892_();
+        Vec3 look = way(move);
+        BlockHitResult seen = Hulls.clip(level, eye, eye.m_82549_(look.m_82490_(MaserRules.RANGE)), player);
+        double meet = seen.m_6662_() == HitResult.Type.BLOCK ? seen.m_82450_().m_82554_(eye) : MaserRules.RANGE;
+        Vec3 sight = eye.m_82549_(look.m_82490_(meet));
+        for (LivingEntity body : level.m_6443_(LivingEntity.class, UoMoves.box(eye, sight).m_82400_(1.0),
+            e -> e != player && e.m_6084_() && !e.m_5833_() && FruitUtil.foe(player, e))) {
+            java.util.Optional<Vec3> on = body.m_20191_().m_82400_(MaserRules.ON).m_82371_(eye, sight);
+            if (on.isPresent()) {
+                meet = Math.min(meet, Math.max(MaserRules.NEAREST, on.get().m_82554_(eye)));
+            }
         }
+        move.near = MaserRules.near(f == 0 ? Double.NaN : move.near, meet);
+        Vec3 from = blade(player, 1.0);
+        Vec3 dir = look;
+        if (Hulls.clip(level, eye, from, player).m_6662_() == HitResult.Type.BLOCK) {
+            from = eye; // his point in a low ceiling or a wall beside him: struck from the eye, so it never ends over his own head
+        } else {
+            dir = eye.m_82549_(look.m_82490_(1.0 / move.near)).m_82546_(from).m_82541_();
+        }
+        BlockHitResult hit = Hulls.clip(level, from, from.m_82549_(dir.m_82490_(MaserRules.RANGE)), player);
+        boolean block = hit.m_6662_() == HitResult.Type.BLOCK;
+        move.reach = block ? hit.m_82450_().m_82554_(from) : MaserRules.RANGE;
         double front = MaserRules.front(f + 1, move.reach);
         Vec3 end = from.m_82549_(dir.m_82490_(front));
         if (f == 0) {

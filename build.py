@@ -35,7 +35,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.6.7"
+VERSION = "2.6.8"
 # What a release of this version is called after its number (its GitHub releases' titles; "" for none): "HexPiece 1.0.0 Experimental".
 # A release with a name of its own ("HexPiece Chapter 1") bears that alone: its notes' heading says so (.github/release-notes-<version>.md).
 STAGE = "Experimental"
@@ -48,7 +48,7 @@ LEGEND_KEYS = ["gryphon", "yoru"]
 # 3.8.7: the owner's maces (art/mace, baked by tools/mace_bake.py)
 MACE_KEYS = ["iron_mace"]
 # 5.3.2: Napoleon's blade (sword/Katana.NAPOLEON): no katana model of his own, the Soru Soru no Mi's living hat (sword/NapoleonItem,
-# hexhaki:napoleon, its model under src/main/resources, drawn by client/sword/NapoleonItemRenderer from soru/homies.hom)
+# hexhaki:napoleon, its model under src/main/resources, drawn by client/sword/NapoleonItemRenderer from soru/homies.rig)
 SORU_KEYS = ["napoleon"]
 # 6.8.5: the Supreme Blades (input/supreme_blades/HexPiece-Supreme-Blades-V2.zip, read by tools/supreme_blades.py): the naginata
 # Murakumogiri and the cane sword Yakuza Kasen, after every other blade so the older ones keep their numbers
@@ -238,7 +238,7 @@ NEW_PREFIXES = (
     "assets/hexhaki/models/item/kuku_kuku_no_mi.json", "assets/hexhaki/textures/item/shari_shari_no_mi.png",
     "assets/hexhaki/textures/item/beri_beri_no_mi.png", "assets/hexhaki/textures/item/kuku_kuku_no_mi.png",
     "assets/hexhaki/models/item/fuku_fuku_no_mi.json", "assets/hexhaki/textures/item/fuku_fuku_no_mi.png",
-    # 5.2.8: the Soru Soru no Mi: its item (its icon tools/soru_icon.py from the owner's next.png), the owner's homies (tools/soru_bake.py)
+    # 5.2.8: the Soru Soru no Mi: its item (its icon tools/soru_icon.py), its homies (tools/homies_bake.py)
     "assets/hexhaki/models/item/soru_soru_no_mi.json", "assets/hexhaki/textures/item/soru_soru_no_mi.png", "assets/hexhaki/soru/",
     # 6.2.8: the Neko Neko no Mi, Model: Leopard (Rob Lucci's): its forms and atlas (tools/lucci_bake.py, from HexB1tDev's
     # input/neko_v5/HexPiece-Leopard-v71.zip since 6.6.6), its item and its icon (input/neko_v2's Logo/neko_neko_no_mi_leopard_64x64.png)
@@ -2168,7 +2168,7 @@ def pack_models(entries):
             work[name] = (tool.atlas, data, meshes)
         elif name.endswith(".hkm"):
             work[name] = (tool.mesh, data)
-        elif name.endswith((".sry", ".hom")) or name == "assets/hexpiece/jiki/foundry.bin":
+        elif name.endswith(".sry") or name == "assets/hexpiece/jiki/foundry.bin":
             work[name] = (tool.model, data)
     kept = {}
     for name, (made, *given) in work.items():

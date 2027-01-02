@@ -11,32 +11,28 @@
 package com.hexhaki.piece.client.sword;
 
 import com.hexhaki.piece.client.render.Bulk;
-import com.hexhaki.piece.client.soru.SoruFx;
+import com.hexhaki.piece.client.soru.HomieDraw;
 import com.hexhaki.piece.dragon.FireMesh;
-import com.hexhaki.piece.soru.HomieModel;
+import com.hexhaki.piece.soru.HomieRig;
 import com.hexhaki.piece.soru.NapoleonRules;
 import com.hexhaki.piece.soru.SoruArt;
 import com.hexhaki.piece.sword.NapoleonItem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import com.hexhaki.piece.soru.IkokuRules;
 import com.hexhaki.piece.soru.MaserRules;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 /**
- * 5.3.2: Napoleon drawn from the owner's two models (soru/homies.hom: the hat, and the longsword with the hat for its guard), in every
- * place he is seen: worn on a head ({@link #worn}), on the fist or in it through the X's transformation ({@link #transforming}), as a
- * Kanabo in the hand ({@link KatanaRenderer}'s frame: {@link #inKatanaFrame}), in the inventory and on the ground
- * ({@link NapoleonItemRenderer}). His colours lit in soru/SoruArt's cel bands, his dye on his pink only, his blade out of his crown as
- * far as it is and the Armament coat running up it.
+ * Napoleon drawn from his two models (soru/homies.rig: the bicorne, and the longsword with the bicorne for its guard), in every place he is
+ * seen: worn on a head ({@link #worn}), on the fist or in it through the X's transformation ({@link #transforming}), as a Kanabo in the
+ * hand ({@link KatanaRenderer}'s frame: {@link #inKatanaFrame}), in the inventory and on the ground ({@link NapoleonItemRenderer}). His
+ * dye is on his felt only, his blade out of his crown as far as it is and the Armament coat running up it.
  * <p>
  * What {@link KatanaRenderer} draws for Katana.NAPOLEON is set here by whoever draws him ({@link #use}: his stack's form, when it began
  * and his dye), and put back after ({@link #reset}).
@@ -45,7 +41,6 @@ public final class NapoleonDraw {
     static int form = NapoleonRules.BLADE;
     static double age = 1000.0;
     static int dye = -1;
-    private static final Writer SINK = new Writer();
     private static final SoruArt.Pose POSE = new SoruArt.Pose();
     private static final float[] BASE = new float[12];
     private static final float[] HEAD = new float[12];
@@ -65,7 +60,17 @@ public final class NapoleonDraw {
         dye = NapoleonItem.dye(stack);
     }
 
+    /** Whether he is being drawn in the hand of whoever looks out of their own eyes (soru/NapoleonRules.held's own). */
+    static boolean own;
+
+    /** Whether he is drawn as the item's picture: turned as his owner sees him, with his handle. */
+    static boolean icon;
+
+    /** Whether a fist is closed on his handle as he is drawn: it covers it, his brim resting on the fist. */
+    static boolean gripped;
+
     static void reset() {
+        gripped = false;
         form = NapoleonRules.BLADE;
         age = 1000.0;
         dye = -1;
@@ -100,21 +105,16 @@ public final class NapoleonDraw {
 
     /**
      * From the worn item's frame (centred on the head) to the hat's own units: on the head, his skull to the front,
-     * {@link NapoleonRules#WORN_SCALE} blocks a unit. He is deeper than the head (0.77 blocks front to back), so he is worn round it as
-     * a hat is: his brims' foot ({@link NapoleonRules#HAT_FOOT}) {@link #WORN_SINK} pixels under the head's top, the head inside his crown.
+     * {@link NapoleonRules#WORN_SCALE} blocks a unit, his brims' foot {@link NapoleonRules#WORN_SINK} pixels under the head's top: the
+     * head is inside his crown.
      */
     static void worn(PoseStack pose) {
-        float k = (float) (NapoleonRules.WORN_SCALE / 0.625);
-        float foot = (float) (NapoleonRules.HAT_LIFT + NapoleonRules.HAT_FOOT) * k;
         // the head's top is 0.25 blocks over its middle (0.4 of a unit here)
-        pose.m_252880_(0.0F, 0.4F - (float) (WORN_SINK / 16.0 / 0.625) - foot, 0.0F);
+        pose.m_252880_(0.0F, 0.4F - (float) (NapoleonRules.WORN_SINK / 16.0 / 0.625), 0.0F);
         pose.m_252781_(Axis.f_252436_.m_252977_(180.0F));
+        float k = (float) (NapoleonRules.WORN_SCALE / 0.625);
         pose.m_85841_(k, k, k);
-        pose.m_252880_(0.0F, (float) NapoleonRules.HAT_LIFT, 0.0F);
     }
-
-    /** How far (px) his brims come down past the top of the head when worn (5.3.3: NapoleonRules.WORN_SINK, round the head). */
-    static final double WORN_SINK = NapoleonRules.WORN_SINK;
 
     /**
      * From the katanas' frame (model px: the guard at y 0, the blade up +y, the fist's middle at NapoleonRules.GRIP_PX) to the blade
@@ -122,7 +122,7 @@ public final class NapoleonDraw {
      * between, the hand moving from one to the other (NapoleonRules.held).
      */
     static void held(PoseStack pose, double hold, double size) {
-        NapoleonRules.held(hold, size, HELD);
+        NapoleonRules.held(hold, size, own, HELD);
         pose.m_252880_((float) HELD[0], (float) HELD[1], (float) HELD[2]);
         pose.m_252781_(new Quaternionf().rotateAxis((float) HELD[3], (float) HELD[4], (float) HELD[5], (float) HELD[6]));
         float k = (float) HELD[7];
@@ -131,9 +131,13 @@ public final class NapoleonDraw {
 
     private static final double[] HELD = new double[8];
 
-    /** From the blade form's units to the hat form's, at the guard's place (the hat on the fist before his blade is out). */
+    /** From the blade form's units to the hat form's, at the guard's place (the hat on the fist before his blade is called). */
     static void hatAtGuard(PoseStack pose) {
-        pose.m_252880_(0.0F, (float) NapoleonRules.hatLift(), 0.0F);
+        pose.m_252880_((float) NapoleonRules.GUARD_X, (float) NapoleonRules.GUARD_Y, 0.0F);
+        pose.m_252781_(Axis.f_252403_.m_252977_((float) NapoleonRules.GUARD_TURN));
+        if (!own) {
+            pose.m_252781_(Axis.f_252436_.m_252977_(180.0F));
+        }
         float g = (float) NapoleonRules.GUARD;
         pose.m_85841_(g, g, g);
     }
@@ -142,38 +146,43 @@ public final class NapoleonDraw {
 
     /** Napoleon in the katanas' frame as {@link #use} set him: the hat on the fist, or his blade form with his blade as far out as it is. */
     static void inKatanaFrame(PoseStack pose, MultiBufferSource buffers, int light, float coat) {
-        HomieModel homies = SoruFx.model();
-        if (homies == null) {
-            return;
-        }
         pose.m_85836_();
-        held(pose, NapoleonRules.hold(form, age), NapoleonRules.size(form, age));
+        held(pose, NapoleonRules.hold(form, age, own), NapoleonRules.size(form, age));
         if (!NapoleonRules.angry(form, age)) {
             hatAtGuard(pose);
-            draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0);
+            draw(pose, buffers, HomieRig.NAPOLEON_HAT, light, 0.0, 0.0);
         } else {
             if (form == NapoleonRules.DEPLOY && age < NapoleonRules.SNAP + 2) {
                 // his face turning angry in the hand: a shudder of rage until his blade shoots out
-                double shake = 0.05 * Math.min(1.0, (age - NapoleonRules.ANGRY) / 2.0);
+                double shake = 0.5 * Math.min(1.0, (age - NapoleonRules.ANGRY) / 2.0);
                 pose.m_252880_((float) (shake * (FireMesh.rand(7, (int) (age * 2.0)) - 0.5) * 2.0), 0.0F,
                     (float) (shake * (FireMesh.rand(11, (int) (age * 2.0)) - 0.5) * 2.0));
             }
             double pop = form == NapoleonRules.DEPLOY ? 1.0 - (age - NapoleonRules.ANGRY) / 6.0 : 0.0;
-            draw(pose, buffers, homies.form(HomieModel.NAPOLEON_SWORD), light, NapoleonRules.blade(form, age), coat, Math.max(0.0, pop));
+            draw(pose, buffers, HomieRig.NAPOLEON_SWORD, light, coat, Math.max(0.0, pop));
+            if (form == NapoleonRules.DEPLOY && age >= NapoleonRules.SNAP && age < NapoleonRules.SNAP + 14) {
+                com.hexhaki.piece.client.soru.SoruFx.snap(pose, buffers, age - NapoleonRules.SNAP);
+            }
+            if (cannon >= 0) {
+                aimed(pose);
+            }
         }
         pose.m_85849_();
     }
 
     /** The hat as it is worn, from the worn item's frame (the game's head layer, or {@link #transforming}'s head anchor). */
     static void wornHat(PoseStack pose, MultiBufferSource buffers, int light) {
-        HomieModel homies = SoruFx.model();
-        if (homies == null) {
-            return;
-        }
         pose.m_85836_();
         worn(pose);
-        draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0, 1.0);
+        loose(pose, 1.0);
+        draw(pose, buffers, HomieRig.NAPOLEON_HAT, light, 0.0, 0.0);
         pose.m_85849_();
+    }
+
+    /** Worn he is a little wider round the head than he is made ({@code worn} 1 on it, 0 off it): clear of the skin's own outer layer. */
+    private static void loose(PoseStack pose, double worn) {
+        float w = (float) (1.0 + (NapoleonRules.WORN_LOOSE - 1.0) * worn);
+        pose.m_85841_(w, 1.0F, w);
     }
 
     /**
@@ -194,10 +203,6 @@ public final class NapoleonDraw {
      */
     static void between(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                         PlayerModel<AbstractClientPlayer> model, float partial, double u, float coat, double appear) {
-        HomieModel homies = SoruFx.model();
-        if (homies == null) {
-            return;
-        }
         if (u >= 1.0) {
             if (appear <= 0.01) {
                 return;
@@ -212,6 +217,7 @@ public final class NapoleonDraw {
                 pose.m_85841_(a, a, a);
                 pose.m_252880_(0.0F, (float) -NapoleonRules.GRIP_PX, 0.0F);
             }
+            gripped = true;
             inKatanaFrame(pose, buffers, light, coat);
             pose.m_85849_();
             return;
@@ -222,7 +228,8 @@ public final class NapoleonDraw {
         headItem(pose);
         worn(pose);
         if (u <= 0.0) {
-            draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0, 1.0);
+            loose(pose, 1.0);
+            draw(pose, buffers, HomieRig.NAPOLEON_HAT, light, 0.0, 0.0);
             pose.m_85849_();
             return;
         }
@@ -233,7 +240,7 @@ public final class NapoleonDraw {
         pose.m_85836_();
         SwordLayer.hand(pose, player, model, SwordLayer.whole(player), partial, com.hexhaki.piece.sword.Katana.NAPOLEON);
         pose.m_85841_(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
-        held(pose, NapoleonRules.hold(form, age), NapoleonRules.size(form, age));
+        held(pose, NapoleonRules.hold(form, age, own), NapoleonRules.size(form, age));
         hatAtGuard(pose);
         brim(pose, 1.0);
         Bulk.read(pose.m_85850_(), HAND, NORMAL);
@@ -247,8 +254,8 @@ public final class NapoleonDraw {
         float s = (float) MIX[7];
         pose.m_85841_(s, s, s);
         brim(pose, -1.0);
-        // 5.3.3: his crown's fit round the head easing off as he is lifted (and on as he is set there): no pop at the grab
-        draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0, 1.0 - u);
+        loose(pose, 1.0 - u);
+        draw(pose, buffers, HomieRig.NAPOLEON_HAT, light, 0.0, 0.0);
         pose.m_85849_();
     }
 
@@ -261,15 +268,51 @@ public final class NapoleonDraw {
      */
     public static void ikoku(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                              PlayerModel<AbstractClientPlayer> model, float partial, int from, double age, int dyed, float coat, boolean maser) {
-        form = maser ? MaserRules.turn(from, age) : IkokuRules.turn(from, age);
-        NapoleonDraw.age = maser ? MaserRules.turnAge(from, age) : IkokuRules.turnAge(from, age);
-        dye = dyed;
+        ikoku(from, age, dyed);
+        if (maser) {
+            form = MaserRules.turn(from, age);
+            NapoleonDraw.age = MaserRules.turnAge(from, age);
+        }
+        cannon = maser ? player.m_19879_() : -1;
         try {
             double u = from != IkokuRules.FROM_HEAD ? 1.0 : maser ? MaserRules.inHand(from, age) : IkokuRules.inHand(from, age);
             between(pose, buffers, light, player, model, partial, u, coat, maser ? MaserRules.appear(from, age) : IkokuRules.appear(from, age));
         } finally {
+            cannon = -1;
             reset();
         }
+    }
+
+    /** Napoleon as he is {@code age} ticks into Ikoku Sovereignty, for what draws him next. */
+    static void ikoku(int from, double age, int dyed) {
+        form = IkokuRules.turn(from, age);
+        NapoleonDraw.age = IkokuRules.turnAge(from, age);
+        dye = dyed;
+    }
+
+    /** Whose Maser Cannon he is drawn in now (-1: nobody's), and where his mouth and his point were last drawn in the world, by whose he is. */
+    private static int cannon = -1;
+    private static final java.util.Map<Integer, double[]> CANNONS = new java.util.HashMap<>();
+    private static final long FRESH = 250_000_000L;
+
+    /** His blade as it is drawn in {@code entity}'s hands through Maser Cannon: {its foot, its point} in the world; null when he was not drawn of late. */
+    public static double[][] cannon(int entity) {
+        double[] at = CANNONS.get(entity);
+        if (at == null || System.nanoTime() - (long) at[6] > FRESH) {
+            return null;
+        }
+        return new double[][] {{at[0], at[1], at[2]}, {at[3], at[4], at[5]}};
+    }
+
+    /** Where his blade lies, the pose his blade form's own units: what the beam and the charge are drawn from. */
+    private static void aimed(PoseStack pose) {
+        org.joml.Matrix4f m = pose.m_85850_().m_252922_();
+        double[] foot = SwordFx.world(m, (float) NapoleonRules.FOOT_AT[0], (float) NapoleonRules.FOOT_AT[1], 0.0F);
+        double[] tip = SwordFx.world(m, (float) NapoleonRules.TIP_AT[0], (float) NapoleonRules.TIP_AT[1], 0.0F);
+        if (CANNONS.size() > 64) {
+            CANNONS.clear();
+        }
+        CANNONS.put(cannon, new double[] {foot[0], foot[1], foot[2], tip[0], tip[1], tip[2], System.nanoTime()});
     }
 
     /** To (sign 1) or from (sign -1) the brim the hand holds him by, in the hat form's units (NapoleonRules.BRIM). */
@@ -278,75 +321,21 @@ public final class NapoleonDraw {
         pose.m_252880_((float) (sign * b[0]), (float) (sign * b[1]), (float) (sign * b[2]));
     }
 
-    /** One of his forms in its own units at the pose. */
-    static void draw(PoseStack pose, MultiBufferSource buffers, HomieModel.Form shape, int light, double blade, double coat, double pop) {
-        draw(pose, buffers, shape, light, blade, coat, pop, 0.0);
-    }
-
-    /**
-     * ... {@code fit}: how far worn on the head (1 on it, 0 off it; 5.3.3: his crown fitted round the head and lined over it,
-     * NapoleonRules.conform and liningY, the bare head never showing in it; easing off as he is lifted, on as he is set there).
-     */
-    static void draw(PoseStack pose, MultiBufferSource buffers, HomieModel.Form shape, int light, double blade, double coat, double pop,
-                     double fit) {
-        if (shape == null) {
-            return;
-        }
-        SoruArt.Pose p = POSE;
-        p.x = 0.0;
-        p.y = 0.0;
-        p.z = 0.0;
-        p.yaw = 0.0;
-        p.pitch = 0.0;
-        p.roll = 0.0;
+    /** One of his forms in its own units at the pose, as {@link #form} and {@link #age} say he is. */
+    static void draw(PoseStack pose, MultiBufferSource buffers, String shape, int light, double coat, double pop) {
+        SoruArt.Pose p = new SoruArt.Pose();
         p.scale = 1.0;
+        p.own = own || icon;
         p.age = clock();
-        p.gazeX = 0.0;
-        p.gazeY = 0.0;
-        p.fury = 0.0;
-        p.light = brightness(light);
         p.dye = dye;
         p.pop = pop;
-        p.squash = 0.0;
-        p.flare = 0.0;
-        p.jiggle = 0.0;
-        p.alpha = 1.0;
-        p.blade = blade;
         p.coat = coat;
         p.seed = 5;
-        p.lining = fit > 0.0 ? NapoleonRules.liningY() : Double.NaN;
-        p.fit = fit;
-        p.liningHalf = NapoleonRules.liningHalf();
-        p.liningFoot = NapoleonRules.liningFoot();
-        VertexConsumer buffer = buffers.m_6299_(RenderType.m_269166_());
-        SINK.buffer = buffer;
-        SINK.matrix = pose.m_85850_().m_252922_();
-        SoruArt.homie(SINK, shape, p);
-        SINK.buffer = null;
-    }
-
-    /** The world's light where he is (0 to 1), from the game's packed light: the brighter of the block's and the sky's. */
-    static double brightness(int light) {
-        int block = light >> 4 & 15;
-        int sky = light >> 20 & 15;
-        return Math.max(0.25, Math.max(block, sky) / 15.0);
-    }
-
-    /** SoruArt's quads into a buffer through the pose's matrix (soru/SoruFx's writer's way). */
-    static final class Writer implements FireMesh.Sink {
-        VertexConsumer buffer;
-        Matrix4f matrix;
-
-        @Override
-        public void quad(double[] xyz, int[] argb) {
-            if (com.hexhaki.piece.client.fx.Glow.take(this.matrix, xyz, argb)) {
-                return; // kept for the one sorted effect pass
-            }
-            for (int k = 0; k < 4; k++) {
-                int c = argb[k];
-                this.buffer.m_252986_(this.matrix, (float) xyz[k * 3], (float) xyz[k * 3 + 1], (float) xyz[k * 3 + 2])
-                    .m_85950_(((c >>> 16) & 255) / 255.0F, ((c >>> 8) & 255) / 255.0F, (c & 255) / 255.0F, ((c >>> 24) & 255) / 255.0F).m_5752_();
-            }
-        }
+        p.glare = NapoleonRules.grim(form, age);
+        p.blade = NapoleonRules.blade(form, age);
+        p.grip = NapoleonRules.grip(form, age, own) * (gripped ? NapoleonRules.hold(form, age) : 1.0);
+        p.plume = NapoleonRules.plume(form, age);
+        p.snapped = form == NapoleonRules.DEPLOY && age >= NapoleonRules.SNAP ? age - NapoleonRules.SNAP : 1000.0;
+        HomieDraw.draw(pose, buffers, shape, p, light);
     }
 }

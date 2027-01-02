@@ -91,10 +91,17 @@ public final class HolsterHand {
         ItemStack stack0 = event.getItemStack();
         boolean empty = stack0 == null || stack0.m_41619_();
         Katana held = KatanaItem.of(stack0);
-        if (player == null || held == null && !empty) {
-            return; // something else in the hand: the game's own
+        if (player == null) {
+            return;
         }
         try {
+            if (NapoleonHand.draw(event, player)) {
+                last = null; // (the next swing comes from the held blade)
+                return;
+            }
+            if (held == null && !empty) {
+                return; // something else in the hand: the game's own
+            }
             int id = player.m_19879_();
             // A blade worn at the hip is drawn here with the hand empty too (the active katana anywhere in the inventory:
             // SwordServer.scan).
@@ -197,12 +204,17 @@ public final class HolsterHand {
             }
             if (pose.blade() != null) {
                 stack.m_85836_();
-                apply(stack, pose.blade());
+                apply(stack, katana == Katana.NAPOLEON ? com.hexhaki.piece.sword.NapoleonView.fighting(pose.blade()) : pose.blade());
                 if (push > 0.0F) {
                     SwordLayer.slide(stack, katana, push);
                 }
                 // 2.6.1: the coat on the steel only, running up it as the hands blacken (BladeCoatClient)
-                KatanaRenderer.draw(stack, buffers, katana, true, false, light, pose.shine(), BladeCoatClient.progress(player));
+                NapoleonDraw.own = katana == Katana.NAPOLEON; // (his skull on the side his owner sees)
+                try {
+                    KatanaRenderer.draw(stack, buffers, katana, true, false, light, pose.shine(), BladeCoatClient.progress(player));
+                } finally {
+                    NapoleonDraw.own = false;
+                }
                 if (SwingView.shows(anim) || SwordAnims.drawn(anim, ticks, katana)) {
                     HakiDraw.held(stack, buffers, player, anim, ticks, partial);
                 }

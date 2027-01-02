@@ -3,12 +3,16 @@
 # Copyright (c) 2026 HexB1tDev. All rights reserved. Created, designed and maintained by HexB1tDev.
 #
 # The two finished fruits stay as they are: Hito Hito no Mi, Model: Nika and Soru Soru no Mi. Every file of theirs, every sound event
-# they play and the shared art they are drawn with is compared with the version they were finished in (1.5.6).
+# they play and the shared art they are drawn with is compared with the version they were finished in: 1.5.6, and for the files of the
+# Soru Soru no Mi 2.6.8, which gave it its new looks and its first person.
 # Usage: tools/dev/locked.sh   (ends with "locked: ok", or names what differs)
 cd "$(dirname "$0")/../.." || exit 1
 BASE=${BASE:-dcd4f9a}
-OURS='/(gear|nika|gomu|bajrang|soru)/|/(Nika|Gomu|Bajrang|Soru|Homie|BlockHomie|HomieTalk|StarGun|GiantThrow|Rubber|Napoleon|Ikoku|Maser|Conquest)[A-Za-z]*\.java$'
-OURS="$OURS"'|/C2S(Bajrang|Gomu|Nika)[A-Za-z]*\.java$|player_animation/(gear5?|nika|gomu|bajrang|soru)_|sounds/piece/(gear|nika|theme)/|soul_?bar|SoulBar'
+OURS='/(gear|nika|gomu|bajrang)/|/(Nika|Gomu|Bajrang|StarGun|GiantThrow|Rubber)[A-Za-z]*\.java$'
+OURS="$OURS"'|/C2S(Bajrang|Gomu|Nika)[A-Za-z]*\.java$|player_animation/(gear5?|nika|gomu|bajrang)_|sounds/piece/(gear|nika|theme)/'
+SOUL='/soru/|/(Soru|Homie|BlockHomie|HomieTalk|Napoleon|Ikoku|Maser|Conquest|SoulBar|SoulMotes|SoulArms|SoulView|SoulCamera)[A-Za-z]*\.java$'
+SOUL="$SOUL"'|player_animation/soru_|textures/piece/homies/|soul_?bar'
+SOULBASE=${SOULBASE:-$(git log -1 --format=%h --grep='^HexPiece 2\.6\.8:')}
 SHARED='/radiance/Prism\.java$|/dragon/FireMesh\.java$|/client/fx/Glow\.java$|/client/radiance/PrismPass\.java$|/client/LoopSound\.java$'
 # The one change made since (2.0.9): the Bajrang Gun never touches a sea, a lake or a river, neither its water nor its bed
 # (bajrang/BajrangWater), and crushes the ships it lands on. Its files as they were left then, by their contents: any further change
@@ -22,8 +26,8 @@ a41714edadec src/main/java/com/hexhaki/piece/client/bajrang/BajrangFx.java
 683484e542be src/main/java/com/hexhaki/piece/server/BajrangGun.java
 46c699a0613d src/main/java/com/hexhaki/piece/server/BajrangPit.java'
 # The other (2.4.0): the world's clock and a frame's part of a tick are added in full precision, so that nothing of theirs stutters on a
-# server that has run for days. Seven files, and in them nothing but that one word: with it taken out they are what they were.
-CLOCK='src/main/java/com/hexhaki/piece/client/(gear/(NikaPistolArm|NikaPow|NikaSkinClient|NikaWhipClient|RubberWorldDraw|StarBend)|sword/NapoleonDraw)\.java'
+# server that has run for days. Six files, and in them nothing but that one word: with it taken out they are what they were.
+CLOCK='src/main/java/com/hexhaki/piece/client/gear/(NikaPistolArm|NikaPow|NikaSkinClient|NikaWhipClient|RubberWorldDraw|StarBend)\.java'
 plain() { sed -E 's/(m_46467_|now)\(\) \+ \(double\) /\1() + /'; }
 bad=0
 changed=$( (git diff --name-only "$BASE" -- src patch input; git ls-files --others --exclude-standard src patch) | grep -E "$OURS|$SHARED" | grep -v '^src/test/')
@@ -33,6 +37,12 @@ changed=$(for f in $changed; do grep -qxE "$CLOCK" <<< "$f" && [ "$(plain < "$f"
 changed=$(for f in $changed; do [ "$(basename "$f")" = sources.txt ] && [ "$(git hash-object "$f")" = "$(git rev-parse "$BASE:$(dirname "$f")/SOURCES.txt")" ] || echo "$f"; done)
 if [ -n "$changed" ]; then
   echo "changed since $BASE:"; echo "$changed"; bad=1
+fi
+if [ -n "$SOULBASE" ]; then
+  souls=$( (git diff --name-only "$SOULBASE" -- src patch input; git ls-files --others --exclude-standard src patch) | grep -E "$SOUL" | grep -v '^src/test/')
+  if [ -n "$souls" ]; then
+    echo "changed since $SOULBASE:"; echo "$souls"; bad=1
+  fi
 fi
 BASE=$BASE python3 - <<'P' || bad=1
 import json, os, re, subprocess, sys

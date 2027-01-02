@@ -96,6 +96,20 @@ public final class SwingView {
     static final double HEAVY_LEVELS = 0.1;
     static final double REBOUND = 5.0;
 
+    /**
+     * Napoleon's cuts. His blade is a hook: laid flat along its cut it is seen from its back, folded away from the eye, so it is carried upright, whole in
+     * the view from one end of the cut to the other. Where the fist is half way, the way the blade stands there, how far it tilts along the cut's way
+     * at either end, how far the fist goes along it, and how much of that is left of it up and down; how
+     * much sooner a cut falling straight is stopped, and how far its flat is turned to the eye.
+     */
+    static final double[] HOOK_FIST = {0.26, -0.50, -1.04};
+    static final double[] HOOK_BLADE = {0.0, 0.72, -0.62};
+    static final double[] HOOK_TILT = {-0.55, 0.95};
+    static final double[] HOOK_HAND = {-0.36, 0.44};
+    static final double HOOK_FALL = 0.45;
+    static final double HOOK_STOPS = 0.62;
+    static final double HOOK_FLAT = 0.8;
+
     private SwingView() {
     }
 
@@ -282,6 +296,9 @@ public final class SwingView {
         if (heavy(katana)) {
             return blow(katana, way, u, more);
         }
+        if (katana == Katana.NAPOLEON) {
+            return hooked(katana, way, u + more / 90.0);
+        }
         double from = -BACK * reach(way + 180.0);
         double swung = from + (reach(way) - from) * u + more;
         double let = Math.max(0.0, Math.min(1.0, (u - HELD_BACK) / (1.0 - HELD_BACK)));
@@ -298,6 +315,20 @@ public final class SwingView {
         // out at the sides the arm is held up as high as before the body, not sunk to the shoulder's height
         arm = HolsterView.add(arm, new double[] {0.0, SIDES * (1.0 - Math.cos(a)), 0.0});
         return in(katana, DrawView.armTo(arm, thumb), COCKED + (RUN_OUT - COCKED) * let);
+    }
+
+    /** {@link #cut} with Napoleon: the blade stands up before the eye and is swept over with its edge ahead of it, tilting from behind the cut to past it. */
+    private static Seen hooked(Katana katana, double way, double u) {
+        double w = Math.toRadians(way);
+        double[] go = {Math.cos(w), Math.sin(w), 0.0};
+        // a cut falling straight is stopped before its point is out of the view below, its flat half turned to the eye
+        double falls = Math.max(0.0, -go[1]);
+        double end = HOOK_TILT[1] * (1.0 - HOOK_STOPS * falls * falls);
+        double[] edge = {go[0] + (go[0] > 0.05 ? HOOK_FLAT : -HOOK_FLAT) * go[1] * go[1], go[1], 0.0};
+        double over = HOOK_TILT[0] + (end - HOOK_TILT[0]) * Math.max(0.0, (u - HELD_BACK) / (1.0 - HELD_BACK));
+        double hand = HOOK_HAND[0] + (HOOK_HAND[1] - HOOK_HAND[0]) * u * (1.0 - 0.5 * falls * falls);
+        double[] fist = {HOOK_FIST[0] + go[0] * hand, HOOK_FIST[1] + go[1] * hand * HOOK_FALL, HOOK_FIST[2]};
+        return in(katana, DrawView.byIntent(fist, HolsterView.add(HOOK_BLADE, HolsterView.scale(go, over)), edge, katana.size(), DrawView.along(katana)));
     }
 
     /** {@link #cut} with a mace: the arm and the shaft one lever about the shoulder, its head crossing the view. */

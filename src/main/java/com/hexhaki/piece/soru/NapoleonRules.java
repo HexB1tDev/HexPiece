@@ -48,7 +48,7 @@ public final class NapoleonRules {
     /** The whole transformation: at its end he is a blade and the Kanabo's own animations take over. */
     public static final int DEPLOY_TICKS = 54;
     /**
-     * 5.3.3 (the owner: "When you start holding it, it flashes forward for some reason ... Just one frame"): at the X's end the Kanabo's
+     * 5.3.3: at the X's end the Kanabo's
      * stance is started under the clip and the clip let go only {@link #HANDOVER} ticks later, fading over {@link #HANDOVER_FADE}, so
      * the arm is never the game's own for a frame (it was: the clip cleared in one tick while the stance faded in over three, his blade
      * pointing straight ahead out of a hanging fist). The clip holds its last frame {@link #CLIP_HOLD} ticks past the X so it never
@@ -70,149 +70,66 @@ public final class NapoleonRules {
 
     // ------------------------------------------------------------------------------------------------------ his size
 
-    /** Blocks per unit of the hat form while he is a hat (worn, carried, held up in the X): about 1.25 blocks wide, Big Mom's great
-     * bicorne over the head (the owner, of 0.75: "way too small obviously"). */
-    public static final double WORN_SCALE = 0.246;
-    /**
-     * How far (px) his brims come down past the top of the head when worn (client/sword/NapoleonDraw.worn). 5.3.3 (the owner, with a
-     * red ring drawn round the head: "the hat should be sitting where I highlighted in red around the head and not on top of it"): 1.5
-     * before, perched; 4.5 round the forehead, the eyes clear (6 hides them). His crown is fitted round the head ({@link #conform}) and
-     * lined over it ({@link #liningY}): the bare head never shows in him.
-     */
-    public static final double WORN_SINK = 4.5;
-    /** 5.3.3: the worn hat's lining, a square of his crown's own cloth just over the top of the head: how far over it and how wide
-     * (px; the head's top is 8 px square), so the bare head never shows inside his crown. */
-    public static final double LINING_OVER = 0.2;
-    public static final double LINING_HALF = 4.2;
-    /** 5.3.3: the lining is his crown's cap: its four sides come down round the head to this far (px) over the brims' foot (the open
-     * ends of a bicorne showed the head inside him). */
-    public static final double LINING_FOOT = 1.0;
-    /**
-     * 5.3.3: worn, his crown fitted round the head ({@link #conform}): the owner's crown is a shallow dish (about 6 px front to back,
-     * 2.6 px deep at its middle) and the head an 8 px cube, so set rigidly he could only perch on it. Every point of him nearer the
-     * head (its top and four sides, px) than {@link #FIT_REACH} is eased out, smoothly and in order (never folded), to at least
-     * {@link #FIT_CLEAR} off it; farther points are as the owner made them.
-     */
-    public static final double HEAD_HALF = 4.0;
-    public static final double FIT_CLEAR = 0.45;
-    public static final double FIT_REACH = 1.6;
-    /** The blade form's hat is the hat form this many times over (fitted on the owner's two models: their brims and skulls). */
-    public static final double GUARD = 0.612;
-    /**
-     * Blocks per unit of the owner's blade form: the hat at his guard exactly as big as the worn hat, the whole sword about 3.75 blocks.
-     * 5.3.3 (the owner: "it's very small. Like it shrinks instead of like keeping the size or increasing ... It is a very, very big
-     * blade"): 0.24 before, so the hat shrank to 0.6 of itself as the blade came out (the worn hat had grown in 5.3.2, the blade not).
-     */
-    public static final double SWORD_SCALE = WORN_SCALE / GUARD;
-    /** Blocks per unit of the hat form at his guard (the owner's two models: his hat there is {@link #GUARD} of the hat form's size):
-     * the worn hat's own, so he never changes size in the X. */
+    /** Blocks per unit (a pixel of his model) of the hat form while he is a hat (worn, carried, held up in the X): his own size, made
+     * round a head of eight pixels: a block and a third from brim to brim. */
+    public static final double WORN_SCALE = 1.0 / 16.0;
+    /** How far (px) his brims' foot comes down past the top of the head when worn: round the forehead, the eyes clear. */
+    public static final double WORN_SINK = 4.0;
+    /** Worn, he is this much wider than his model: clear of the skin's own outer layer over the head (half a pixel each way). */
+    public static final double WORN_LOOSE = 1.07;
+    /** The blade form's hat is the hat form this many times over, its face turned about (the blade form's looks along -z), then leaning
+     * {@link #GUARD_TURN} degrees at ({@link #GUARD_X}, {@link #GUARD_Y}) of the blade form (fitted on the two models: their brims,
+     * skulls and corners). */
+    public static final double GUARD = 0.638;
+    public static final double GUARD_TURN = 40.5;
+    public static final double GUARD_X = -2.0626;
+    public static final double GUARD_Y = 3.3013;
+    /** Blocks per unit of the blade form: his point a little over three blocks from the fist, over its own line ({@link #LEAN}), where the
+     * cuts are aimed ({@link #TIP}). */
+    public static final double SWORD_SCALE = 1.0 / 16.0;
+    /** Blocks per unit of the hat form at his guard (the two models: his hat there is {@link #GUARD} of the hat form's size). */
     public static final double HAT_SCALE = SWORD_SCALE * GUARD;
     /** Where the fist holds his handle in the katanas' frame (model px: client/sword/KatanaRenderer.GRIP): the fist's middle. */
     public static final double GRIP_PX = -2.4;
+    /** The place on his handle the fist closes round (the blade form's x and y): up under his guard, his pommel out below the hand. */
+    public static final double[] GRIP_AT = {-1.0, 1.18};
+    /** The way his handle runs out from under him, toward its pommel (the blade form's x and y, of length one). */
+    public static final double[] HANDLE = {0.65, -0.76};
+    /** Where it comes out from under his brim (the blade form's x and y). */
+    public static final double[] UNDER = {-0.6, 1.0};
+    /** Where his owner's fist has it, as they see it themselves: closed all round it right under his brim, which rests on the fist as a guard does. */
+    public static final double OWN_GRIP_DOWN = 2.6;
+    public static final double[] OWN_GRIP_AT = {UNDER[0] + OWN_GRIP_DOWN * HANDLE[0], UNDER[1] + OWN_GRIP_DOWN * HANDLE[1]};
     /**
      * While he is a hat in the hand, the fist holds him by his brim over the right ear, from under it (the hat form's units): the one
-     * part of the worn hat the hand reaches (the arm straight up beside the head, 1.5 cm short of it: tools/napoleon_preview.py), never
-     * under his middle, where his handle comes out, nor at his crown, where his blade shoots out (the owner's spec, step 8: only then is
-     * "the weapon's handle" taken).
+     * part of the worn hat the hand reaches (the arm straight up beside the head), never under his middle, where his handle comes out,
+     * nor at his crown, where his blade shoots out.
      */
-    public static final double[] BRIM = {-1.17, -0.66, 0.15};
+    public static final double[] BRIM = {-4.6, -0.21, 0.59};
     /** How the brim lies in the fist (a turn from the hat form's axes to the katanas' frame's, rows): as the worn hat lies in the fist
      * raised straight up to it, the wrist straight (tools/napoleon_preview.py), so he is taken off the head with no turn at all. */
-    static final double[] HOLD_TURN = {-0.14190442, -0.98987934, -0.00142090,
+    public static final double[] HOLD_TURN = {-0.14190442, -0.98987934, -0.00142090,
         -0.57466287, 0.08354955, -0.81411428, 0.80599362, -0.11470988, -0.58070296};
     /** Step 8 of the X: the hand moves from his brim to his handle over this many ticks from {@link #GRIP}; in the X again, from his
      * handle back to his brim over {@link #REGRIP_BACK}, ending as his blade starts going in ({@link #SHEATHE}). */
     public static final int REGRIP = 6;
     public static final int REGRIP_BACK = 3;
-    /** His face's turn about his blade in the hand (degrees; the stance's: outward). */
-    public static final double FACE = 180.0;
-    /** The hat form's units: how far his middle is lifted over the head's top when worn, and how low his brims reach under his middle
-     * (the owner's model: -0.733), so the worn hat's foot is put on the head (client/sword/NapoleonDraw.worn). */
-    public static final double HAT_LIFT = 0.71;
-    public static final double HAT_FOOT = -0.733;
-    /** The blade form's units: where its guard plane is (the katanas' frame's y 0: the fist's top just under it), and where the hat sits
-     * in it ({@link #hatLift}: the hat form at the guard's place). */
-    public static final double ORIGIN_Y = 0.575;
-    public static final double GUARD_Y = 0.935;
-    /** The blade's foot and point in the blade form (where it shoots out of the crown from, and its length). */
-    public static final double BLADE_FOOT = 0.98;
-    public static final double BLADE_POINT = 8.38;
+    /** His turn in the fist about the axis he faces along (degrees): his handle near the fist's own line, his blade up over it, its
+     * edge forward as every blade's is (the model's -x, the katanas'). */
+    public static final double LEAN = -22.0;
+    /** The blade's foot and point in the blade form (how far up it the Armament coat has to run). */
+    public static final double BLADE_FOOT = 7.0;
+    public static final double BLADE_POINT = 45.3;
+    /** The very point of his blade and the foot of it over his crown (the blade form's x and y): what Maser Cannon leaves from, and gathers along. */
+    public static final double[] TIP_AT = {9.2, 43.0};
+    public static final double[] FOOT_AT = {-6.3, 8.0};
     /** Model pixels per unit of the blade form (the katanas' frame: SWORD_SCALE in blocks, sixteen pixels a block). */
     public static final double PX = SWORD_SCALE * 16.0;
-    /** His point in the katanas' frame (model px from the guard): about 50, the longest blade (the Kanabo's 29.65, Yoru's 32.2). */
-    public static final float TIP = (float) ((BLADE_POINT - ORIGIN_Y) * PX);
+    /** How far he cuts in the katanas' frame (model px from the guard): about 50, the longest blade (the Kanabo's 29.65, Yoru's 32.2).
+     * The server's reach and his cuts' sweeps are made with it. */
+    public static final float TIP = 50.2F;
 
     private NapoleonRules() {
-    }
-
-    /** Hat-form units per px on the head (the worn item's frame is the head's, 0.625 of a block a unit: a px is a tenth of one). */
-    static double wornUnit() {
-        return 1.0 / (10.0 * WORN_SCALE / 0.625);
-    }
-
-    /**
-     * 5.3.3: a point of the worn hat (the hat form's units, {@code p} x, y, z, changed in place) eased off the head ({@link #FIT_REACH}):
-     * the head is the box under its top ({@link #WORN_SINK} px over the brims' foot), {@link #HEAD_HALF} px each way; its distance
-     * from it, d (negative inside), becomes {@code R - (R - C)(1 - e^(-(R - d)/(R - C)))}: R at R (unchanged there, as steep), never
-     * under C, the farther in the farther out (in order: no fold).
-     */
-    public static void conform(double[] p) {
-        double unit = wornUnit();
-        double x = p[0] / unit;
-        double y = (p[1] - HAT_FOOT) / unit - WORN_SINK;
-        double z = p[2] / unit;
-        double qx = Math.abs(x) - HEAD_HALF;
-        double qy = y;
-        double qz = Math.abs(z) - HEAD_HALF;
-        double d;
-        double nx = 0.0;
-        double ny = 0.0;
-        double nz = 0.0;
-        if (qx > 1e-9 || qy > 1e-9 || qz > 1e-9) {
-            double ox = Math.max(qx, 0.0);
-            double oy = Math.max(qy, 0.0);
-            double oz = Math.max(qz, 0.0);
-            d = Math.sqrt(ox * ox + oy * oy + oz * oz);
-            if (d >= FIT_REACH) {
-                return;
-            }
-            nx = ox / d * Math.signum(x);
-            ny = oy / d;
-            nz = oz / d * Math.signum(z);
-        } else if (qy >= qx && qy >= qz) {
-            d = qy;
-            ny = 1.0;
-        } else if (qx >= qz) {
-            d = qx;
-            nx = x < 0.0 ? -1.0 : 1.0;
-        } else {
-            d = qz;
-            nz = z < 0.0 ? -1.0 : 1.0;
-        }
-        double span = FIT_REACH - FIT_CLEAR;
-        double out = FIT_REACH - span * (1.0 - Math.exp(-(FIT_REACH - d) / span)) - d;
-        p[0] += nx * out * unit;
-        p[1] += ny * out * unit;
-        p[2] += nz * out * unit;
-    }
-
-    /** 5.3.3: the worn hat's lining, in the hat form's units: its height (just over the head's top) and half its width. */
-    public static double liningY() {
-        return HAT_FOOT + (WORN_SINK + LINING_OVER) * wornUnit();
-    }
-
-    public static double liningHalf() {
-        return LINING_HALF * wornUnit();
-    }
-
-    /** 5.3.3: where the lining's four sides end, in the hat form's units (a little over the brims' foot). */
-    public static double liningFoot() {
-        return HAT_FOOT + LINING_FOOT * wornUnit();
-    }
-
-    /** The hat form's place in the blade form's units: its middle {@link #GUARD_Y} up (the guard is the hat, {@link #GUARD} its size). */
-    public static double hatLift() {
-        return GUARD_Y;
     }
 
     /** How far out of his crown the blade is at {@code t} ticks after {@link #SNAP} (0 in, 1 out; a switchblade's: fast, a little past
@@ -265,6 +182,41 @@ public final class NapoleonRules {
         };
     }
 
+    /** How grim his face is {@code age} ticks into {@code form} (0 his own, 1 a scowl): it darkens over the three ticks before
+     * {@link #ANGRY} and clears again after {@link #CALM}; grim for as long as his blade is out. */
+    public static double grim(int form, double age) {
+        return switch (form) {
+            case DEPLOY -> ease(clamp((age - ANGRY + 3.0) / 4.0));
+            case RETRACT -> 1.0 - ease(clamp((age - CALM) / 5.0));
+            case BLADE -> 1.0;
+            default -> 0.0;
+        };
+    }
+
+    /** How far his handle is out from under him {@code age} ticks into {@code form} (0 in, 1 out): it slides out between his face turning
+     * and the snap, and in again with the blade. */
+    public static double grip(int form, double age) {
+        return switch (form) {
+            case DEPLOY -> shoot((age - ANGRY) * SHOOT / (SNAP - ANGRY - 1.0));
+            case RETRACT -> sheathe((age - SHEATHE) * 0.9);
+            case BLADE -> 1.0;
+            default -> 0.0;
+        };
+    }
+
+    /** How much his plume lies over him as the hat's does {@code age} ticks into {@code form} (1), clear of his blade (0): it flops aside
+     * as his face turns, and lies over him again before he is a hat. */
+    public static double plume(int form, double age) {
+        return switch (form) {
+            case DEPLOY -> 1.0 - ease(clamp((age - ANGRY) / 4.0));
+            case RETRACT -> ease(clamp((age - CALM + 2.0) / 2.0));
+            default -> 0.0;
+        };
+    }
+
+    /** From where the blade form's plume lies to where the hat form's does (the blade form's units). */
+    static final double[] PLUME = {-3.30, -2.53, -0.44};
+
     /** Where he is drawn {@code age} ticks into {@code form}: 0 on the head, 1 in the hand (between, lifted off or set on: eased). */
     public static double inHand(int form, double age) {
         return switch (form) {
@@ -286,6 +238,25 @@ public final class NapoleonRules {
         };
     }
 
+    /** {@link #hold(int, double)}; {@code own}: through his owner's own eyes, where the fist under him closes on his handle as his blade shoots out, and opens
+     * as it is in again: never halfway, where there would be air between the two. */
+    public static double hold(int form, double age, boolean own) {
+        if (!own) {
+            return hold(form, age);
+        }
+        return switch (form) {
+            case DEPLOY -> age > SNAP ? 0.0 : 1.0;
+            case RETRACT -> age < SHEATHE + SHOOT ? 0.0 : 1.0;
+            case BLADE -> 0.0;
+            default -> 1.0;
+        };
+    }
+
+    /** {@link #grip(int, double)}; {@code own}: through his owner's own eyes none of it is seen, the fist is closed over it. */
+    public static double grip(int form, double age, boolean own) {
+        return own ? 0.0 : grip(form, age);
+    }
+
     /**
      * His size while held by his brim (blocks per unit of the hat form): the worn hat's ({@link #WORN_SCALE}) until his blade shoots out,
      * then drawn in to his guard's ({@link #HAT_SCALE}) as it does, so the blade comes out of him at his fighting size; in the X again,
@@ -303,20 +274,30 @@ public final class NapoleonRules {
 
     /**
      * His blade form's frame in the katanas' frame (model px; the fist's middle at y {@link #GRIP_PX}) when he is held {@code hold} of
-     * the way from his handle (0: {@link #PX}, his guard on the katanas' guard, his face {@link #FACE}) to his brim (1: the hat form at
+     * the way from his handle (0: at {@link #PX}, his handle in the fist, turned {@link #LEAN}) to his brim (1: the hat form at
      * {@code size} ({@link #size}), {@link #BRIM} in the fist turned {@link #HOLD_TURN}, his blade form about it), into {@code out} as
      * {@link #between} gives it (x, y, z, the turn's angle and axis, the scale).
      */
     public static void held(double hold, double size, double[] out) {
-        double[] handle = scaled(PX);
-        handle = mul(handle, translated(0.0, -ORIGIN_Y, 0.0));
-        handle = mul(handle, turnedY(FACE));
+        held(hold, size, false, out);
+    }
+
+    /** {@link #held(double, double, double[])}; {@code own}: through his owner's own eyes, his skull toward them and his blade's hook to their right. */
+    public static void held(double hold, double size, boolean own, double[] out) {
+        double[] handle = translated(0.0, GRIP_PX, 0.0);
+        handle = mul(handle, scaled(PX));
+        handle = mul(handle, turnedZ(LEAN));
+        handle = mul(handle, own ? translated(-OWN_GRIP_AT[0], -OWN_GRIP_AT[1], 0.0) : translated(-GRIP_AT[0], -GRIP_AT[1], 0.0));
         double[] brim = translated(0.0, GRIP_PX, 0.0);
         brim = mul(brim, turn(HOLD_TURN));
         brim = mul(brim, scaled(size * 16.0));
         brim = mul(brim, translated(-BRIM[0], -BRIM[1], -BRIM[2]));
         brim = mul(brim, scaled(1.0 / GUARD));
-        brim = mul(brim, translated(0.0, -GUARD_Y, 0.0));
+        if (!own) {
+            brim = mul(brim, new double[] {-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0});
+        }
+        brim = mul(brim, turnedZ(-GUARD_TURN));
+        brim = mul(brim, translated(-GUARD_X, -GUARD_Y, 0.0));
         between(handle, brim, clamp(hold), out);
     }
 
@@ -341,10 +322,10 @@ public final class NapoleonRules {
         return new double[] {k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0};
     }
 
-    static double[] turnedY(double degrees) {
+    static double[] turnedZ(double degrees) {
         double c = Math.cos(Math.toRadians(degrees));
         double s = Math.sin(Math.toRadians(degrees));
-        return new double[] {c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0};
+        return new double[] {c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0};
     }
 
     static double[] turn(double[] rows) {

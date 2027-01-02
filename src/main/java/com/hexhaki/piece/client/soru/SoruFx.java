@@ -20,9 +20,10 @@ import com.hexhaki.piece.dragon.UoFire;
 import com.hexhaki.piece.fleet.Hulls;
 import com.hexhaki.piece.network.S2CUoFx;
 import com.hexhaki.piece.server.SoruMoves;
-import com.hexhaki.piece.soru.HomieModel;
+import com.hexhaki.piece.soru.HomieRig;
 import com.hexhaki.piece.soru.SoruArt;
 import com.hexhaki.piece.soru.SoruRules;
+import com.hexhaki.piece.soru.SoulMotes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -63,7 +64,6 @@ import org.joml.Matrix4f;
 public final class SoruFx {
     private static long clock;
     private static boolean kitAdded;
-    private static final com.hexhaki.piece.Shelf<HomieModel> MODEL = new com.hexhaki.piece.Shelf<>("/assets/hexhaki/soru/homies.hom", HomieModel::read);
 
     /** Zeus's lightning: a deep, saturated purple, never blue, yellow, pink or mostly white. */
     public static final int PURPLE = 0x7A1CE8;
@@ -92,8 +92,6 @@ public final class SoruFx {
         long barrage = -1;
         int barrageTicks;
         Strike strike;
-        double lightP = 1.0;
-        double lightZ = 1.0;
         int seed;
         /** 5.2.9, Heavenly Fire: rising and swelling since (-1 not), thrown (Prometheus drawn in flight, not here), on his way home since
          * (-1 not) and from where. */
@@ -201,19 +199,22 @@ public final class SoruFx {
     static final List<Boom> BOOMS = new ArrayList<>();
     static final List<Storm> STORMS = new ArrayList<>();
     static final List<Burst> BURSTS = new ArrayList<>();
+
+    /** Where a bolt of Zeus's has struck: its sparks. */
+    record Zap(Vec3 at, long born, int seed) {
+    }
+
+    static final List<Zap> ZAPS = new ArrayList<>();
+    /** How long those last (ticks). */
+    static final double ZAP = 10.0;
     static final int SPIT_TICKS = 5;
 
     private SoruFx() {
     }
 
-    /** The homies (null if they could not be read). */
-    public static HomieModel model() {
-        return MODEL.get();
-    }
-
     /** The homies, read ahead of the first of them. */
     public static void ahead() {
-        MODEL.ahead();
+        HomieDraw.ahead();
     }
 
     // ------------------------------------------------------------------------------------------------------ the messages
@@ -423,6 +424,9 @@ public final class SoruFx {
         HakiBolts.sparks(minecraft.f_91073_, PURPLE, fx, fy, fz, com.hexhaki.piece.haki.ConquerorStorm.between(new double[3],
             new double[] {to.f_82479_ - fx, to.f_82480_ - fy, to.f_82481_ - fz}, 1.15, 0.0F, seed), 0.0, 0.0F);
         HakiBolts.zap(minecraft.f_91073_, to.f_82479_, to.f_82480_, to.f_82481_, 0.5F);
+        if (ZAPS.size() < 24) {
+            ZAPS.add(new Zap(to, clock, (int) seed));
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------ the clock
@@ -449,6 +453,7 @@ public final class SoruFx {
             BOOMS.clear();
             STORMS.clear();
             BURSTS.clear();
+            ZAPS.clear();
             return;
         }
         if (minecraft.m_91104_()) {
@@ -491,6 +496,7 @@ public final class SoruFx {
         BOOMS.removeIf(b -> clock - b.born > Math.max(UoFire.BOMB_LIFE, SoruRules.HEAVEN_BURN));
         STORMS.removeIf(t -> clock - t.born > SoruRules.blitzLength() + 2);
         BURSTS.removeIf(b -> clock - b.born > UoFire.BURST_LIFE);
+        ZAPS.removeIf(z -> clock - z.born > ZAP);
         for (Boom b : BOOMS) {
             if ((clock - b.born) % 10 == 2) { // after the crater is dug, then now and then (the ground can change under it)
                 grounds(level, b);
@@ -712,8 +718,6 @@ public final class SoruFx {
             p.pos[k] += p.vel[k];
         }
         // the light where each floats (the suns are bright anyway: soru/SoruArt lights only the shaded parts by it)
-        p.lightP = light(level, p.pos[0], p.pos[1], p.pos[2]);
-        p.lightZ = light(level, p.pos[3], p.pos[4], p.pos[5]);
     }
 
     static double dist(double[] pos, int o, double[] want) {
@@ -755,9 +759,10 @@ public final class SoruFx {
         Vec3 flat = new Vec3(look.f_82479_, 0.0, look.f_82481_);
         Vec3 left = flat.m_82556_() < 1.0E-6 ? new Vec3(1, 0, 0) : new Vec3(flat.f_82481_, 0.0, -flat.f_82479_).m_82541_();
         boolean first = firstPerson(owner);
+        // before one's own eyes in the view's own frame, in the left hand wherever it looks (soru/SoulArms.HOLDS_ZEUS)
+        Vec3 over = first ? look.m_82537_(left).m_82490_(SoruRules.FIRST_UP) : new Vec3(0.0, SoruRules.HELD_UP, 0.0);
         Vec3 out1 = eye.m_82549_(look.m_82490_(first ? SoruRules.FIRST_AHEAD : SoruRules.HELD_AHEAD))
-            .m_82549_(left.m_82490_(first ? SoruRules.FIRST_LEFT : SoruRules.HELD_LEFT))
-            .m_82520_(0.0, first ? SoruRules.FIRST_UP : SoruRules.HELD_UP, 0.0);
+            .m_82549_(left.m_82490_(first ? SoruRules.FIRST_LEFT : SoruRules.HELD_LEFT)).m_82549_(over);
         Vec3 reach = eye.m_82549_(left.m_82490_(0.9)).m_82549_(flat.m_82490_(0.2)).m_82520_(0.0, 0.9, 0.0);
         Vec3 v = t < 8 ? reach : out1;
         out[0] = v.f_82479_;
@@ -769,13 +774,6 @@ public final class SoruFx {
     static boolean firstPerson(Player player) {
         Minecraft minecraft = Minecraft.m_91087_();
         return player == minecraft.f_91074_ && minecraft.f_91066_.m_92176_() == CameraType.FIRST_PERSON;
-    }
-
-    static double light(ClientLevel level, double x, double y, double z) {
-        int packed = LevelRenderer.m_109541_(level, BlockPos.m_274561_(x, y, z));
-        double block = (packed >> 4 & 15) / 15.0;
-        double sky = (packed >> 20 & 15) / 15.0 * Math.max(0.2, Math.min(1.0, level.m_104805_(1.0F)));
-        return 0.3 + 0.7 * Math.max(block, sky);
     }
 
     static double wrap(double degrees) {
@@ -809,6 +807,15 @@ public final class SoruFx {
     }
 
     static final Writer SINK = new Writer();
+    private static final Writer STEEL = new Writer();
+
+    /** What Napoleon's blade throws off as it snaps out of his crown, {@code t} ticks after it, the pose in his blade form's own units. */
+    public static void snap(PoseStack pose, MultiBufferSource buffers, double t) {
+        STEEL.matrix = pose.m_85850_().m_252922_();
+        STEEL.buffer = buffers.m_6299_(RenderType.m_269166_());
+        com.hexhaki.piece.soru.SoulMotes.snap(STEEL, com.hexhaki.piece.soru.NapoleonRules.FOOT_AT[0], com.hexhaki.piece.soru.NapoleonRules.FOOT_AT[1],
+            com.hexhaki.piece.soru.NapoleonRules.TIP_AT[0], com.hexhaki.piece.soru.NapoleonRules.TIP_AT[1], t, 5);
+    }
     static final double[] MOUTH = new double[6];
     static final double[] SCENE = new double[2];
 
@@ -832,8 +839,7 @@ public final class SoruFx {
         }
         Minecraft minecraft = Minecraft.m_91087_();
         ClientLevel level = minecraft.f_91073_;
-        HomieModel homies = model();
-        if (level == null || homies == null) {
+        if (level == null) {
             return;
         }
         PoseStack pose = event.getPoseStack();
@@ -847,7 +853,7 @@ public final class SoruFx {
             SINK.buffer = buffers.m_6299_(type);
             for (Map.Entry<Integer, Pair> e : PAIRS.entrySet()) {
                 if (level.m_6815_(e.getKey()) instanceof Player owner && owner.m_20182_().m_82554_(cam) < FAR) {
-                    draw(level, homies, owner, e.getValue(), cam, partial);
+                    draw(level, owner, e.getValue(), cam, partial, null, null);
                 }
             }
             for (Map.Entry<Integer, Pocus> e : POCUSES.entrySet()) {
@@ -872,16 +878,21 @@ public final class SoruFx {
                     double u = age / SPIT_TICKS;
                     Vec3 v = s.to.m_82546_(s.from);
                     Vec3 at = s.from.m_82549_(v.m_82490_(u));
+                    Vec3 tail = s.from.m_82549_(v.m_82490_(Math.max(0.0, u - 0.5)));
+                    SoulMotes.along(SINK, at.f_82479_ - cam.f_82479_, at.f_82480_ - cam.f_82480_, at.f_82481_ - cam.f_82481_, tail.f_82479_ - cam.f_82479_, tail.f_82480_ - cam.f_82480_,
+                        tail.f_82481_ - cam.f_82481_, 0.45, 0.12, SoulMotes.GOLD, SoulMotes.EMBER, 18, age, 1.0, s.seed);
                     UoFire.fireball(SINK, at.f_82479_ - cam.f_82479_, at.f_82480_ - cam.f_82480_, at.f_82481_ - cam.f_82481_, v.f_82479_,
                         v.f_82480_, v.f_82481_, 0.35, age, v.m_82553_() * u, false, s.seed);
                 } else {
                     UoFire.explosion(SINK, s.to.f_82479_ - cam.f_82479_, s.to.f_82480_ - cam.f_82480_, s.to.f_82481_ - cam.f_82481_, 1.0,
                         age - SPIT_TICKS, s.seed);
+                    SoulMotes.burst(SINK, s.to.f_82479_ - cam.f_82479_, s.to.f_82480_ - cam.f_82480_, s.to.f_82481_ - cam.f_82481_, 1.6, age - SPIT_TICKS, UoFire.BURST_LIFE, SoulMotes.GOLD,
+                        SoulMotes.EMBER, 26, s.seed);
                 }
             }
             for (Throw t : THROWS) {
                 if (t.from.m_82554_(cam) < FAR * 1.5 || t.to.m_82554_(cam) < FAR * 1.5) {
-                    sunFlight(homies, t, cam, partial);
+                    sunFlight(t, cam, partial, null, null);
                 }
             }
             for (Storm t : STORMS) {
@@ -895,12 +906,22 @@ public final class SoruFx {
                 if (b.at.m_82554_(cam) < FAR * 2.0) {
                     UoFire.explosion(SINK, b.at.f_82479_ - cam.f_82479_, b.at.f_82480_ - cam.f_82480_, b.at.f_82481_ - cam.f_82481_, 1.3,
                         clock - b.born + partial, b.seed);
+                    SoulMotes.burst(SINK, b.at.f_82479_ - cam.f_82479_, b.at.f_82480_ - cam.f_82480_, b.at.f_82481_ - cam.f_82481_, 2.4, clock - b.born + partial, UoFire.BURST_LIFE,
+                        SoulMotes.VOLT, SoulMotes.GOLD, 30, b.seed);
                 }
+            }
+            for (Zap z : ZAPS) {
+                SoulMotes.burst(SINK, z.at.f_82479_ - cam.f_82479_, z.at.f_82480_ - cam.f_82480_, z.at.f_82481_ - cam.f_82481_, 1.7, clock - z.born + partial, ZAP, SoulMotes.VOLT, SoulMotes.DEEP, 26,
+                    z.seed);
+                SoulMotes.arcs(SINK, z.at.f_82479_ - cam.f_82479_, z.at.f_82480_ - cam.f_82480_, z.at.f_82481_ - cam.f_82481_, 0.8, 4, clock + partial,
+                    1.0 - (clock - z.born + partial) / ZAP, z.seed);
             }
             for (Boom b : BOOMS) {
                 if (b.at.m_82554_(cam) < FAR * 2.0) {
                     UoFire.bomb(SINK, b.at.f_82479_ - cam.f_82479_, b.at.f_82480_ - cam.f_82480_, b.at.f_82481_ - cam.f_82481_, b.size,
                         clock - b.born + partial, b.seed);
+                    SoulMotes.burst(SINK, b.at.f_82479_ - cam.f_82479_, b.at.f_82480_ - cam.f_82480_ + 1.0, b.at.f_82481_ - cam.f_82481_, b.size * 1.3, clock - b.born + partial,
+                        UoFire.BOMB_LIFE, SoulMotes.GOLD, SoulMotes.EMBER, 80, b.seed);
                     if (clock - b.born >= 2) {
                         SoruArt.burningGround(SINK, b.at.f_82479_ - cam.f_82479_, b.at.f_82480_ - cam.f_82480_, b.at.f_82481_ - cam.f_82481_,
                             SoruRules.HEAVEN_BURN_RADIUS, clock - b.born + partial, SoruRules.HEAVEN_BURN, b.seed, b.floor);
@@ -920,11 +941,51 @@ public final class SoruFx {
             BOOMS.clear();
             STORMS.clear();
             BURSTS.clear();
+            ZAPS.clear();
         }
     }
 
-    /** One owner's pair, and Prometheus's fire. */
-    static void draw(ClientLevel level, HomieModel homies, Player owner, Pair p, Vec3 cam, float partial) {
+    /** The homies themselves, among the world's other bodies and lit as they are; what they breathe, shed and throw comes after the
+     * particles ({@link #stage}). */
+    @SubscribeEvent
+    public static void bodies(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || PAIRS.isEmpty() && THROWS.isEmpty()) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.m_91087_();
+        ClientLevel level = minecraft.f_91073_;
+        if (level == null) {
+            return;
+        }
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = minecraft.m_91269_().m_110104_();
+        Vec3 cam = event.getCamera().m_90583_();
+        float partial = event.getPartialTick();
+        try {
+            for (Map.Entry<Integer, Pair> e : PAIRS.entrySet()) {
+                if (level.m_6815_(e.getKey()) instanceof Player owner && owner.m_20182_().m_82554_(cam) < FAR) {
+                    draw(level, owner, e.getValue(), cam, partial, pose, buffers);
+                }
+            }
+            for (Throw t : THROWS) {
+                if (t.from.m_82554_(cam) < FAR * 1.5 || t.to.m_82554_(cam) < FAR * 1.5) {
+                    sunFlight(t, cam, partial, pose, buffers);
+                }
+            }
+        } catch (RuntimeException failure) {
+            com.hexhaki.piece.Guard.failed(failure, "SoruFx.bodies");
+            PAIRS.clear(); // the homies never stop the game
+            THROWS.clear();
+        }
+    }
+
+    /** The world's light where a homie is, as its model is lit by it. */
+    static int packed(ClientLevel level, SoruArt.Pose pose, Vec3 cam) {
+        return LevelRenderer.m_109541_(level, BlockPos.m_274561_(pose.x + cam.f_82479_, pose.y + cam.f_82480_, pose.z + cam.f_82481_));
+    }
+
+    /** One owner's pair: the two of them (into {@code bodies}), or, without it, what they shed and Prometheus's fire. */
+    static void draw(ClientLevel level, Player owner, Pair p, Vec3 cam, float partial, PoseStack stack, MultiBufferSource bodies) {
         double shown = p.shownPrev + (p.shown - p.shownPrev) * partial;
         if (shown <= 0.01) {
             return;
@@ -950,13 +1011,13 @@ public final class SoruFx {
             pose.seed = p.seed;
             pose.yaw = p.facing;
             pose.alpha = shown;
-            pose.light = prometheus ? p.lightP : p.lightZ;
             boolean held = !prometheus && p.barrage >= 0;
             // 5.3.3: Zeus ridden keeps his ride size in his storm (swollen more, he would rise into the rider's feet)
             double swell = prometheus && rising ? SoruRules.heavenSwell(clock - p.heavenAt + partial)
                 : angry && (prometheus || p.grow <= 0.0) ? SoruRules.ENRAGED_GROWTH : 1.0;
             pose.scale = (prometheus ? SoruRules.PROMETHEUS_SCALE : SoruRules.ZEUS_SCALE) * swell
-                * (held ? (firstPerson(owner) ? SoruRules.FIRST_SCALE : SoruRules.HELD_SCALE) : 1.0) * (0.6 + 0.4 * shown);
+                * (held ? (firstPerson(owner) ? SoruRules.FIRST_SCALE : SoruRules.HELD_SCALE) : p.maserAt >= 0 ? com.hexhaki.piece.soru.MaserRules.DRAWN : 1.0)
+                * (0.6 + 0.4 * shown);
             long changed = prometheus ? p.prometheusAt : p.zeusAt;
             double since = clock - changed + partial;
             pose.pop = since < 8.0 ? 1.0 - since / 8.0 : 0.0;
@@ -977,7 +1038,7 @@ public final class SoruFx {
                 pose.jiggle = Math.max(pose.jiggle, (0.5 + Math.min(0.5, speed * 1.2)) * grow);
                 pose.gazeX = 0.0;
                 pose.gazeY = 0.3 * grow;
-                if (p.riding && speed > 0.08) {
+                if (bodies == null && p.riding && speed > 0.08) {
                     SoruArt.cloudWake(SINK, pose.x, pose.y, pose.z, p.vx, p.vy, p.vz, pose.scale, age, p.seed);
                 }
             }
@@ -1002,6 +1063,10 @@ public final class SoruFx {
                 pose.gazeY = 0.0;
                 pose.flare = 1.0;
                 pose.fury = 1.0;
+                pose.glare = 1.0;
+                // its mouth is wide open for what comes out of it
+                pose.roar = prometheus && beaming || held || p.strike != null && p.strike.prometheus == prometheus ? 1.0 : 0.0;
+                pose.roarAt = age;
             }
             if (p.blitzAt >= 0 && p.blitzTo != null) {
                 // 5.3.1: in the storm, grown and wild, both looking back at their owner (Zeus down over the funnel)
@@ -1016,20 +1081,29 @@ public final class SoruFx {
                 pose.pitch = prometheus ? 0.0 : 25.0;
                 pose.fury = 1.0;
                 pose.flare = 1.0;
-                if (prometheus) {
+                pose.laugh = strength;
+                pose.laughAt = t;
+                if (bodies == null && prometheus) {
                     SoruArt.sunAura(SINK, pose.x, pose.y, pose.z, pose.yaw, pose.pitch, pose.scale * SUN_BODY, 0.5 + 0.5 * strength, pose.age,
                         p.seed);
                 }
             }
-            HomieModel.Form form = homies.form(prometheus ? (angry ? HomieModel.PROMETHEUS_ENRAGED : HomieModel.PROMETHEUS_CALM)
-                : (angry ? HomieModel.ZEUS_ENRAGED : HomieModel.ZEUS_CALM));
-            SoruArt.homie(SINK, form, pose);
+            String form = prometheus ? angry ? HomieRig.PROMETHEUS_ENRAGED : HomieRig.PROMETHEUS_CALM
+                : angry ? HomieRig.ZEUS_ENRAGED : HomieRig.ZEUS_CALM;
+            if (bodies != null) {
+                HomieDraw.draw(stack, bodies, form, pose, packed(level, pose, cam));
+                continue;
+            }
             if (prometheus && rising) {
                 double t = clock - p.heavenAt + partial;
                 SoruArt.sunAura(SINK, pose.x, pose.y, pose.z, pose.yaw, pose.pitch, pose.scale * SUN_BODY, Math.min(1.0, t / SoruRules.HEAVEN_RISE),
                     pose.age, p.seed);
             }
-            SoruArt.mouth(form, pose, MOUTH);
+            HomieRig rig = HomieDraw.rig();
+            if (rig == null) {
+                continue;
+            }
+            SoruArt.mouth(rig.form(form), pose, MOUTH);
             p.mouth[o] = MOUTH[0] + cam.f_82479_;
             p.mouth[o + 1] = MOUTH[1] + cam.f_82480_;
             p.mouth[o + 2] = MOUTH[2] + cam.f_82481_;
@@ -1047,7 +1121,7 @@ public final class SoruFx {
      * 5.2.9: Prometheus hurled as the sun (soru/SoruRules.heavenAlong, heavenBow): his attack model at its full swell, facing the way he
      * flies, wrapped in the sun's fire, a great tail of the Dragon's fire streaming behind him.
      */
-    static void sunFlight(HomieModel homies, Throw t, Vec3 cam, float partial) {
+    static void sunFlight(Throw t, Vec3 cam, float partial, PoseStack stack, MultiBufferSource bodies) {
         double u = (clock - t.born + partial) / t.ticks;
         if (u > 1.0) {
             return;
@@ -1081,7 +1155,9 @@ public final class SoruFx {
         double ey = y - cam.f_82480_;
         double ez = z - cam.f_82481_;
         // the comet's tail streaming back off his rim (he is its head)
-        SoruArt.sunTrail(SINK, ex, ey, ez, ux, uy, uz, radius, distance * a, age, t.seed);
+        if (bodies == null) {
+            SoruArt.sunTrail(SINK, ex, ey, ez, ux, uy, uz, radius, distance * a, age, t.seed);
+        }
         SoruArt.Pose pose = new SoruArt.Pose();
         pose.x = ex;
         pose.y = ey;
@@ -1093,8 +1169,12 @@ public final class SoruFx {
         pose.pitch = Math.max(-60.0, Math.min(60.0, Math.toDegrees(Math.atan2(-uy, Math.sqrt(ux * ux + uz * uz)))));
         pose.fury = 1.0;
         pose.flare = 1.0;
-        pose.light = 1.0;
-        SoruArt.homie(SINK, homies.form(HomieModel.PROMETHEUS_ENRAGED), pose);
+        pose.laugh = 1.0;
+        pose.laughAt = age;
+        if (bodies != null) {
+            HomieDraw.draw(stack, bodies, HomieRig.PROMETHEUS_ENRAGED, pose, HomieDraw.FULL);
+            return;
+        }
         SoruArt.sunAura(SINK, ex, ey, ez, pose.yaw, pose.pitch, radius, 1.0, age, t.seed);
     }
 
@@ -1157,6 +1237,7 @@ public final class SoruFx {
         AIM.now[7] = way.f_82480_;
         AIM.now[8] = way.f_82481_;
         UoFire.fireBeam(SINK, AIM, age, life, 1.1, reach, owner.m_19879_());
+        SoulMotes.beam(SINK, MOUTH[0], MOUTH[1], MOUTH[2], way.f_82479_, way.f_82480_, way.f_82481_, reach, age, life, owner.m_19879_());
     }
 
     /**

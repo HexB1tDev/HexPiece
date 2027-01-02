@@ -14,8 +14,7 @@ import com.hexhaki.piece.dragon.FireMesh;
 import com.hexhaki.piece.dragon.UoFire;
 
 /**
- * 5.3.6, Maser Cannon's look (the owner's spec: "an enormous concentrated beam of combined elemental energy. Dense, powerful central beam.
- * Fire spiraling around the beam. Deep-purple lightning wrapping around and branching from the beam"), pure (client/soru/MaserFx and
+ * 5.3.6, Maser Cannon's look, pure (client/soru/MaserFx and
  * the preview draw the same quads; coordinates relative to the eye). While it charges, Prometheus's flames stream up Napoleon's blade
  * round it from the hilt to his point, where the three homies' power gathers into a white-violet heart, rings of it closing in; then the
  * beam: a white-hot core, a violet sheath round it, Zeus's deep-purple haze round that, two ribbons of the Dragon's fire wound round it
@@ -89,6 +88,10 @@ public final class MaserMesh {
                     1.4, 0.45, 0.98 - 0.3 * u, 0.68, u > 0.55, Math.min(1.0, c * 1.4), age * 1.8 + j, seed * 13 + k * 31 + j);
             }
         }
+        // every soul's strength drawn in to the point from all round, and lights running up the steel to it
+        SoulMotes.drawn(sink, tx, ty, tz, 3.4, age, c, SoulMotes.VOLT, SoulMotes.GOLD, 30, seed + 401);
+        SoulMotes.along(sink, hx, hy, hz, tx, ty, tz, 0.34, 0.07, SoulMotes.SOUL, SoulMotes.DEEP, 20, age, c, seed + 402);
+        SoulMotes.arcs(sink, tx, ty, tz, 0.5 + 0.7 * c, 4, age, c, seed + 403);
         // the heart at the point, gathering, and its light
         double heart = 0.12 + 0.5 * c;
         UoFire.glow(sink, tx, ty, tz, 0.8 + 2.6 * c, 0x9B3BFF, 0.35 * c);
@@ -218,6 +221,9 @@ public final class MaserMesh {
                     uz + tz * 0.6, 1.2, 0.4, 0.97 - 0.4 * u, 0.68, u > 0.45, st, age * 2.0 + j, seed * 17 + k * 101 + j);
             }
         }
+        // sparks and lights torn out along it, and where it leaves the point
+        SoulMotes.along(sink, x, y, z, x + ux * front, y + uy * front, z + uz * front, width * 1.25, 0.05, SoulMotes.VOLT, SoulMotes.GOLD, 30 + front, age, st, seed + 411);
+        SoulMotes.burst(sink, x, y, z, 1.5 * st, age % 7.0, 7.0, 0xFFFFFF, SoulMotes.VOLT, 16, seed + 412 + (int) (age / 7.0));
         // shock rings racing out along it
         for (int k = 0; k < 4; k++) {
             double d = (age * MaserRules.RUN * 0.35 + k * front / 4.0) % Math.max(1.0, front);
@@ -234,6 +240,8 @@ public final class MaserMesh {
             UoFire.glow(sink, ex, ey, ez, width * 4.0, 0x9B3BFF, 0.45 * st);
             UoFire.glow(sink, ex, ey, ez, width * 2.4, 0xFFD470, 0.45 * st);
             FireMesh.shell(sink, ex, ey, ez, width * 0.9 * (1.0 + 0.1 * Math.sin(age * 3.1)), HEART, 0.8 * st, 0.0);
+            SoulMotes.burst(sink, ex, ey, ez, width * 2.6 * st, age % 9.0, 9.0, SoulMotes.GOLD, SoulMotes.VOLT, 34, seed + 421 + (int) (age / 9.0));
+            SoulMotes.arcs(sink, ex, ey, ez, width * 1.5, 6, age, st, seed + 422);
             int n = Math.max(4, (int) Math.round(8 * q));
             for (int k = 0; k < n; k++) {
                 double cycle = 8.0;

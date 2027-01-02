@@ -7,9 +7,9 @@
 # material and claims no rights to it.
 # NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 # See LICENSE, LEGAL.md and CREDITS.md.
-"""5.3.2: Napoleon off-game, as the game draws him: the player (Minecraft's boxes, bent as bendy-lib bends them, posed by a clip at a
+"""Napoleon off-game, as the game draws him: the player (Minecraft's boxes, bent as bendy-lib bends them, posed by a clip at a
 tick) with Napoleon's own meshes (soru/SoruArt, dumped by tools/preview/NapoleonDump.java) through the game's own chains:
-- worn: the head part, CustomHeadLayer's translateToHead, client/sword/NapoleonDraw.worn (the hat perched on the head);
+- worn: the head part, CustomHeadLayer's translateToHead, client/sword/NapoleonDraw.worn (the hat round the head);
 - in the hand: client/sword/SwordLayer.hand (the arm, the forearm's bend, the fist, the clip's rightItem wrist, the katanas' grip),
   1/16 (his size is 1), NapoleonDraw.held (held by his brim or his handle, NapoleonRules.held) and NapoleonDraw.hatAtGuard;
 - lifted off and set back: the head's frame and the hand's slerped (NapoleonRules.between), as NapoleonDraw.transforming does.
@@ -39,17 +39,16 @@ CLIPS = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "pla
 HAT, DEPLOY, BLADE, RETRACT = 0, 1, 2, 3
 GRAB, LIFT, ANGRY, SNAP, SHOOT, GRIP, STANCE, DEPLOY_TICKS = 9, 4, 22, 27, 3, 34, 44, 54
 SHEATHE, CALM, SET, RETRACT_TICKS = 7, 11, 21, 28
-WORN_SCALE = 0.246
-GUARD = 0.612
-SWORD_SCALE = WORN_SCALE / GUARD  # 5.3.3: no shrink in the X (0.24 before)
+WORN_SCALE = 1.0 / 16.0
+WORN_LOOSE = 1.07
+GUARD, GUARD_TURN, GUARD_X, GUARD_Y = 0.638, 40.5, -2.0626, 3.3013
+SWORD_SCALE = 1.0 / 16.0
 HAT_SCALE = SWORD_SCALE * GUARD
-SINK = 4.5  # 5.3.3: worn round the head, not on top (1.5 before; soru/NapoleonRules.WORN_SINK)
-ORIGIN_Y = 0.575
-GUARD_Y = 0.935
+SINK = 4.0  # WORN_SINK
+LEAN = -22.0
+GRIP_AT = (-1.0, 1.18)
 PX = SWORD_SCALE * 16.0
 KATANA_GRIP = -2.4
-HAT_LIFT = 0.71
-HAT_FOOT = -0.733
 
 
 def clamp(v):
@@ -89,6 +88,22 @@ def angry(form, age):
     return {DEPLOY: age >= ANGRY, RETRACT: age < CALM, BLADE: True}.get(form, False)
 
 
+def grim(form, age):
+    return {DEPLOY: ease(clamp((age - ANGRY + 3.0) / 4.0)), RETRACT: 1.0 - ease(clamp((age - CALM) / 5.0)), BLADE: 1.0}.get(form, 0.0)
+
+
+def grip_out(form, age):
+    return {DEPLOY: shoot((age - ANGRY) * SHOOT / (SNAP - ANGRY - 1.0)), RETRACT: sheathe((age - SHEATHE) * 0.9), BLADE: 1.0}.get(form, 0.0)
+
+
+def plume_over(form, age):
+    return {DEPLOY: 1.0 - ease(clamp((age - ANGRY) / 4.0)), RETRACT: ease(clamp((age - CALM + 2.0) / 2.0))}.get(form, 0.0)
+
+
+def snapped(form, age):
+    return age - SNAP if form == DEPLOY and age >= SNAP else 1000.0
+
+
 def in_hand(form, age):
     if form == DEPLOY:
         return ease(clamp((age - GRAB) / LIFT))
@@ -103,9 +118,7 @@ def head_hat(pose):
     """Hat units -> E: worn (the head part, CustomHeadLayer.translateToHead in px, NapoleonDraw.worn)."""
     m = rig.layer_to_entity(pose) @ rig.part_matrix(pose, "head", (0.0, 0.0, 0.0))
     m = m @ rig.tr(0, -4, 0) @ rig.ry(math.pi) @ rig.sc(10.0, -10.0, -10.0)
-    k = WORN_SCALE / 0.625
-    foot = (HAT_LIFT + HAT_FOOT) * k
-    return m @ rig.tr(0, 0.4 - SINK / 16.0 / 0.625 - foot, 0) @ rig.ry(math.pi) @ rig.sc(k) @ rig.tr(0, HAT_LIFT, 0)
+    return m @ rig.tr(0, 0.4 - SINK / 16.0 / 0.625, 0) @ rig.ry(math.pi) @ rig.sc(WORN_SCALE / 0.625)
 
 
 def katana_frame(pose, arm="wide"):
@@ -114,11 +127,11 @@ def katana_frame(pose, arm="wide"):
     return rig.layer_to_entity(pose) @ rig.fist_frame(pose, "right", arm) @ rig.wrist(pose) @ rig.GRIP_ROT @ rig.tr(0, -(KATANA_GRIP - slide), 0)
 
 
-BRIM = (-1.17, -0.66, 0.15)
+BRIM = (-4.6, -0.21, 0.59)
 HOLD_TURN = np.array([[-0.14190442, -0.98987934, -0.00142090],
                       [-0.57466287, 0.08354955, -0.81411428],
                       [0.80599362, -0.11470988, -0.58070296]])
-REGRIP, REGRIP_BACK, FACE = 6, 3, 180.0
+REGRIP, REGRIP_BACK = 6, 3
 
 
 def hold(form, age):
@@ -144,9 +157,9 @@ def held(h, s=WORN_SCALE, turn=None):
     """NapoleonRules.held: the blade form's units -> katana px, held h of the way from his handle (0) to his brim (1), at size s."""
     t = np.eye(4)
     t[:3, :3] = HOLD_TURN if turn is None else turn
-    handle = rig.sc(PX) @ rig.tr(0, -ORIGIN_Y, 0) @ rig.ry(math.radians(FACE))
+    handle = rig.tr(0, KATANA_GRIP, 0) @ rig.sc(PX) @ rig.rz(math.radians(LEAN)) @ rig.tr(-GRIP_AT[0], -GRIP_AT[1], 0)
     brim = rig.tr(0, KATANA_GRIP, 0) @ t @ rig.sc(s * 16.0) @ rig.tr(-BRIM[0], -BRIM[1], -BRIM[2]) @ rig.sc(1.0 / GUARD) \
-        @ rig.tr(0, -GUARD_Y, 0)
+        @ rig.ry(math.pi) @ rig.rz(math.radians(-GUARD_TURN)) @ rig.tr(-GUARD_X, -GUARD_Y, 0)
     return between(handle, brim, clamp(h))
 
 
@@ -157,7 +170,7 @@ def sword_units(pose, h, s=WORN_SCALE, arm="wide", turn=None):
 
 def hand_hat(pose, h, s=WORN_SCALE, arm="wide", turn=None):
     """Hat units -> E, the hat in the hand (NapoleonDraw.hatAtGuard of his blade form's frame)."""
-    return sword_units(pose, h, s, arm, turn) @ rig.tr(0, GUARD_Y, 0) @ rig.sc(GUARD)
+    return sword_units(pose, h, s, arm, turn) @ rig.tr(GUARD_X, GUARD_Y, 0) @ rig.rz(math.radians(GUARD_TURN)) @ rig.ry(math.pi) @ rig.sc(GUARD)
 
 
 def quat(r):
@@ -215,10 +228,21 @@ def classes_dir(given=None):
     return given or os.path.join(ROOT, "build", "classes")
 
 
-def mesh(form, blade=1.0, coat=0.0, dye=-1, pop=0.0, age=10.0, classes=None, fit=0.0):
-    """[(4 corners in his units, 4 colours (r, g, b) 0..1)] of 'hat' or 'sword' (fit: how far worn, 5.3.3: his crown fitted round the
-    head and lined over it, NapoleonRules.conform)."""
-    key = (form, round(blade, 3), round(coat, 3), dye, round(pop, 3), round(age, 1), round(fit, 3))
+def skin(form):
+    """His texture (rows, columns, RGBA 0..1)."""
+    if form not in _SKIN:
+        name = {"hat": "napoleon_hat", "sword": "napoleon_sword"}[form]
+        _SKIN[form] = np.asarray(Image.open(os.path.join(HOMIES, name + ".png")).convert("RGBA"), float) / 255.0
+    return _SKIN[form]
+
+
+_SKIN = {}
+HOMIES = os.path.join(ROOT, "src", "main", "resources", "assets", "hexhaki", "textures", "piece", "homies")
+
+
+def mesh(form, blade=1.0, coat=0.0, dye=-1, pop=0.0, age=10.0, classes=None, grip=1.0, snap=1000.0, scowl=0.0, plume=0.0):
+    """(4 corners in his units, 4 places on his texture, 4 colours over it, alpha, his skin, normals) of 'hat' or 'sword'."""
+    key = (form, round(blade, 3), round(coat, 3), dye, round(pop, 3), round(age, 1), round(grip, 3), round(snap, 2), round(scowl, 2), round(plume, 2))
     if key not in _MESH:
         preview = os.path.join(ROOT, "build", "preview")
         os.makedirs(preview, exist_ok=True)
@@ -228,51 +252,56 @@ def mesh(form, blade=1.0, coat=0.0, dye=-1, pop=0.0, age=10.0, classes=None, fit
         if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(src):
             subprocess.run(["javac", "-nowarn", "-cp", cp, "-d", preview, src], check=True, stderr=subprocess.DEVNULL)
         text = subprocess.run(["java", "-cp", preview + os.pathsep + cp, "NapoleonDump", form, str(blade), str(coat), str(dye), str(pop),
-                               str(age)] + ([str(fit)] if fit > 0.0 else []), check=True, capture_output=True, text=True, cwd=ROOT).stdout
-        quads = []
-        cols = []
-        for line in text.splitlines():
-            v = line.split()
-            quads.append([float(x) for x in v[:12]])
-            cols.append([int(c, 16) for c in v[12:16]])
-        q = np.array(quads).reshape(-1, 4, 3)
-        c = np.array(cols)
+                               str(age), str(grip), str(snap), str(scowl), str(plume)], check=True, capture_output=True, text=True, cwd=ROOT).stdout
+        rows = [line.split() for line in text.splitlines()]
+        nums = np.array([[float(x) for x in r[:23]] for r in rows])
+        c = np.array([[int(x, 16) for x in r[23:27]] for r in rows])
         rgb = np.stack([(c >> 16) & 255, (c >> 8) & 255, c & 255], axis=-1) / 255.0
-        alpha = ((c >> 24) & 255) / 255.0
-        _MESH[key] = (q, rgb, alpha)
+        _MESH[key] = (nums[:, :12].reshape(-1, 4, 3), rgb, ((c >> 24) & 255) / 255.0, nums[:, 12:20].reshape(-1, 4, 2), skin(form), nums[:, 20:23])
     return _MESH[key]
 
 
+LIGHTS = (np.array([0.2, 1.0, -0.7]), np.array([-0.2, 1.0, 0.7]))  # the game's two entity lights
+
+
 def draw_mesh(canvas, cam, quads, m):
-    """His quads (his units) at m (his units -> E), split in two triangles each, tiny ones splatted (sword_view.draw_katana's way)."""
-    q, rgb, alpha = quads
+    """His quads (his units) at m (his units -> E), textured and lit as the game lights an entity, each in two triangles."""
+    q, rgb, alpha, uv, tex, nrm = quads
     pts = np.c_[q.reshape(-1, 3), np.ones(len(q) * 4)] @ m.T
     s = cam.project(pts[:, :3]).reshape(-1, 4, 3)
-    keep = alpha.min(axis=1) > 0.05
-    for tri in ((0, 1, 2), (0, 2, 3)):
-        ts = s[:, tri, :]
-        col = rgb[:, tri, :].mean(axis=1)
-        ext = ts[:, :, :2].max(axis=1) - ts[:, :, :2].min(axis=1)
-        small = (ext[:, 0] < 1.5) & (ext[:, 1] < 1.5) & keep
-        idx = np.nonzero(small)[0]
-        if len(idx):
-            cen = ts[idx].mean(axis=1)
-            xs, ys = cen[:, 0].astype(int), cen[:, 1].astype(int)
-            ok = (xs >= 0) & (xs < canvas.w) & (ys >= 0) & (ys < canvas.h) & (ts[idx][:, :, 2].min(axis=1) > sv.BEHIND)
-            idx, xs, ys, dep = idx[ok], xs[ok], ys[ok], cen[ok, 2]
-            order = np.lexsort((dep, ys * canvas.w + xs))
-            pix = (ys * canvas.w + xs)[order]
-            first = np.r_[True, pix[1:] != pix[:-1]]
-            sel = order[first]
-            front = dep[sel] < canvas.z[ys[sel], xs[sel]]
-            sel = sel[front]
-            canvas.rgb[ys[sel], xs[sel]] = col[idx[sel]]
-            canvas.z[ys[sel], xs[sel]] = dep[sel]
-        for t in np.nonzero(~small & keep)[0]:
-            canvas.tri(ts[t], tuple(col[t] * 255.0))
+    n = nrm @ np.linalg.inv(m[:3, :3])
+    n /= np.maximum(1e-9, np.linalg.norm(n, axis=1))[:, None]
+    lit = np.full(len(n), 0.4)
+    for way in LIGHTS:
+        lit += 0.6 * np.maximum(0.0, n @ (way / np.linalg.norm(way)))
+    lit = np.minimum(1.0, lit)
+    th, tw = tex.shape[:2]
+    for i in range(len(q)):
+        if alpha[i].min() <= 0.05:
+            continue
+        ext = s[i, :, :2].max(axis=0) - s[i, :, :2].min(axis=0)
+        tint = rgb[i].mean(axis=0) * lit[i]
+        if max(ext) < 1.6:
+            x, y = s[i, :, :2].mean(axis=0).astype(int)
+            d = s[i, :, 2].mean()
+            if 0 <= x < canvas.w and 0 <= y < canvas.h and sv.BEHIND < d < canvas.z[y, x]:
+                u, v = uv[i].mean(axis=0)
+                t = tex[min(th - 1, int(v * th)), min(tw - 1, int(u * tw))]
+                if t[3] > 0.1:
+                    canvas.rgb[y, x] = t[:3] * tint
+                    canvas.z[y, x] = d
+            continue
+        for tri in ((0, 1, 2), (0, 2, 3)):
+            canvas.tri(s[i][list(tri)], uv=uv[i][list(tri)], tex=tex, shade=tint)
 
 
 # ------------------------------------------------------------------------------------------------ one moment of the X
+
+def loose(worn):
+    """NapoleonDraw.loose: a little wider round the head while he is worn."""
+    w = 1.0 + (WORN_LOOSE - 1.0) * worn
+    return np.diag([w, 1.0, w, 1.0])
+
 
 def napoleon_at(pose, form, age, dye=-1, coat=0.0, classes=None, arm="wide"):
     """[(quads, his units -> E)] for Napoleon {age} ticks into {form}, as SwordLayer/NapoleonDraw would draw him."""
@@ -280,19 +309,21 @@ def napoleon_at(pose, form, age, dye=-1, coat=0.0, classes=None, arm="wide"):
     h = hold(form, age)
     s = size(form, age)
     if form == HAT or u <= 0.0:
-        return [(mesh("hat", 0.0, 0.0, dye, 0.0, classes=classes, fit=1.0), head_hat(pose))]
+        return [(mesh("hat", dye=dye, classes=classes), head_hat(pose) @ loose(1.0))]
     if u < 1.0:
-        return [(mesh("hat", 0.0, 0.0, dye, classes=classes, fit=1.0 - u), between(head_hat(pose) @ rig.tr(*BRIM), hand_hat(pose, h, s, arm) @ rig.tr(*BRIM), u) @ rig.tr(*(-np.array(BRIM))))]
+        return [(mesh("hat", dye=dye, classes=classes, scowl=grim(form, age)), between(head_hat(pose) @ rig.tr(*BRIM), hand_hat(pose, h, s, arm) @ rig.tr(*BRIM), u)
+                 @ rig.tr(*(-np.array(BRIM))) @ loose(1.0 - u))]
     if not angry(form, age):
-        return [(mesh("hat", 0.0, 0.0, dye, classes=classes), hand_hat(pose, h, s, arm))]
+        return [(mesh("hat", dye=dye, classes=classes, scowl=grim(form, age)), hand_hat(pose, h, s, arm))]
     m = sword_units(pose, h, s, arm)
     if form == DEPLOY and age < SNAP + 2:
         a = int(age * 2.0)
-        shake = 0.05 * min(1.0, (age - ANGRY) / 2.0)
+        shake = 0.5 * min(1.0, (age - ANGRY) / 2.0)
         rnd = lambda seed: (math.sin(seed * 12.9898 + a * 78.233) * 43758.5453) % 1.0  # noqa: E731 (a stand-in for FireMesh.rand)
         m = m @ rig.tr(shake * (rnd(7) - 0.5) * 2.0, 0, shake * (rnd(11) - 0.5) * 2.0)
     pop = max(0.0, 1.0 - (age - ANGRY) / 6.0) if form == DEPLOY else 0.0
-    return [(mesh("sword", blade_out(form, age), coat, dye, pop, classes=classes), m)]
+    return [(mesh("sword", blade_out(form, age), coat, dye, pop, classes=classes, grip=grip_out(form, age) * hold(form, age), snap=snapped(form, age),
+                  scowl=grim(form, age), plume=plume_over(form, age)), m)]
 
 
 VIEW_YAW = {"front": 0, "three": 35, "side": 90, "threeback": 145, "back": 180, "left": -90, "threeleft": -35}

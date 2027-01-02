@@ -10,8 +10,7 @@
  */
 package com.hexhaki.piece.client.sword;
 
-import com.hexhaki.piece.client.soru.SoruFx;
-import com.hexhaki.piece.soru.HomieModel;
+import com.hexhaki.piece.soru.HomieRig;
 import com.hexhaki.piece.soru.NapoleonRules;
 import com.hexhaki.piece.sword.NapoleonItem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -74,8 +73,7 @@ public final class NapoleonItemRenderer extends BlockEntityWithoutLevelRenderer 
             return;
         }
         float partial = Minecraft.m_91087_().m_91296_();
-        // 5.3.3 (the owner: "when you activate [Haki], the fucking hat turns black, or like coated with [Haki]. That should not happen"):
-        // the original blackens whatever an Armament user's item renderer draws by handing it black buffers (its ItemInHandRendererMixin,
+        // The hat never takes the Armament coat. The original blackens whatever an Armament user's item renderer draws by handing it black buffers (its ItemInHandRendererMixin,
         // which the game's head layer goes through for a worn item too); Napoleon is drawn into the game's own, in his own colours (his
         // steel alone takes the coat, in the sword layer: as every blade's, KatanaItemRenderer.held)
         if (blackened(buffers)) {
@@ -116,41 +114,38 @@ public final class NapoleonItemRenderer extends BlockEntityWithoutLevelRenderer 
 
     /** In the inventory (and smaller on the ground): the hat a little turned to show his skull, or his longsword across the slot. */
     static void icon(PoseStack pose, MultiBufferSource buffers, int light, int form, float size) {
-        HomieModel homies = SoruFx.model();
-        if (homies == null) {
-            return;
-        }
         if (form == NapoleonRules.BLADE) {
-            // the longsword corner to corner, the point up to the right, his skull toward you
-            pose.m_252781_(Axis.f_252403_.m_252977_(-45.0F));
-            pose.m_252781_(Axis.f_252436_.m_252977_(18.0F));
-            float k = 1.32F * size / 9.4F;
+            // the longsword as his owner sees him in the hand, on his handle: the blade up and its hook to the right, his skull toward the eye
+            pose.m_252781_(Axis.f_252403_.m_252977_(-20.0F));
+            pose.m_252781_(Axis.f_252436_.m_252977_(14.0F));
+            float k = 0.96F * size / 49.0F;
             pose.m_85841_(k, k, k);
-            pose.m_252880_(0.0F, -3.68F, 0.0F);
-            NapoleonDraw.draw(pose, buffers, homies.form(HomieModel.NAPOLEON_SWORD), light, 1.0, 0.0, 0.0);
+            pose.m_252880_(0.7F, -20.9F, 0.0F);
+            NapoleonDraw.icon = true;
+            try {
+                NapoleonDraw.draw(pose, buffers, HomieRig.NAPOLEON_SWORD, light, 0.0, 0.0);
+            } finally {
+                NapoleonDraw.icon = false;
+            }
             return;
         }
         pose.m_252781_(Axis.f_252529_.m_252977_(18.0F));
         pose.m_252781_(Axis.f_252436_.m_252977_(-24.0F));
-        float k = 0.94F * size / 5.1F;
+        float k = 0.94F * size / 25.6F;
         pose.m_85841_(k, k, k);
-        pose.m_252880_(0.0F, -0.45F, 0.0F);
-        NapoleonDraw.draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0);
+        pose.m_252880_(0.0F, -7.3F, 0.0F);
+        NapoleonDraw.draw(pose, buffers, HomieRig.NAPOLEON_HAT, light, 0.0, 0.0);
     }
 
     /** The hat held in a hand in third person: hanging from the fist by his crown, his skull to the front. */
     static void carried(PoseStack pose, MultiBufferSource buffers, int light) {
-        HomieModel homies = SoruFx.model();
-        if (homies == null) {
-            return;
-        }
         // the game's held-item frame: +y the way the fist faces, +z up the arm
         pose.m_252781_(Axis.f_252529_.m_252977_(90.0F));
         pose.m_252781_(Axis.f_252436_.m_252977_(180.0F));
         float k = (float) NapoleonRules.WORN_SCALE;
         pose.m_85841_(k, k, k);
-        pose.m_252880_(0.0F, -0.3F, -0.4F);
-        NapoleonDraw.draw(pose, buffers, homies.form(HomieModel.NAPOLEON_HAT), light, 0.0, 0.0, 0.0);
+        pose.m_252880_(0.0F, -5.0F, -1.6F);
+        NapoleonDraw.draw(pose, buffers, HomieRig.NAPOLEON_HAT, light, 0.0, 0.0);
     }
 
     /**

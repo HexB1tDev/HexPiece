@@ -46,20 +46,27 @@ public final class MaserRules {
     public static final int SPLASH_EVERY = 8;
     public static final double SPLASH = 3.2;
     public static final float SPLASH_HURT = 3.0F;
-    /** Napoleon's blade held forward low, braced at the hip as a cannon (soru_maser, measured off the clip's still hold on the game's rig
-     * by tools/napoleon_preview's chain): his guard and his point, from the eye (blocks down, blocks ahead along the body's facing,
-     * blocks to its right). The beam leaves from his point. */
-    public static final double HILT_DOWN = 0.52;
-    public static final double HILT_AHEAD = 0.73;
-    public static final double HILT_RIGHT = 0.25;
-    public static final double TIP_DOWN = 0.15;
-    public static final double TIP_AHEAD = 3.49;
-    public static final double TIP_RIGHT = -0.12;
+    /** Napoleon's blade reared up over the fists, his edge back and the hook of him looking ahead (soru_maser, measured off the clip's still hold
+     * with the blade as it is drawn: tools/preview/SoulShots, TIP=1, whose body is 1.0517 of its model, a player 15/16 of it): the foot of his blade and his very point, from the eye (blocks down, blocks
+     * ahead along the body's facing, blocks to its right). The beam leaves from his point. */
+    public static final double HILT_DOWN = 0.351;
+    public static final double HILT_AHEAD = 0.633;
+    public static final double HILT_RIGHT = 0.121;
+    public static final double TIP_DOWN = -1.355;
+    public static final double TIP_AHEAD = 1.342;
+    public static final double TIP_RIGHT = 1.394;
+    /** Out of his point the beam meets the look where the first foe or block on it is: how far off the look a foe still counts as on it (blocks), how
+     * near it may meet at the least (blocks), and how much one over that distance may change a tick (from one foe to the next with no jump). */
+    public static final double ON = 0.4;
+    public static final double NEAREST = 4.0;
+    public static final double NEARER = 0.06;
     /** Where the homies float while it charges and pours: beside his blade (blocks out to its side, up), {@link #ALONG} of the way from
      * his guard to his point. */
-    public static final double SIDE = 1.15;
-    public static final double OVER = 0.55;
-    public static final double ALONG = 0.4;
+    public static final double SIDE = 2.1;
+    public static final double OVER = 0.25;
+    public static final double ALONG = 0.15;
+    /** How big the two are drawn there, of their enraged size: the blade and its point are never behind them. */
+    public static final double DRAWN = 0.62;
     /** The beam's look: its core's radius, the fire round it, at full strength. */
     public static final double CORE = 0.6;
     public static final double WIDTH = 1.6;
@@ -123,8 +130,14 @@ public final class MaserRules {
         return now + Math.max(-TURN, Math.min(TURN, d));
     }
 
+    /** One over the distance the beam meets the look at, {@code was} a tick ago (NaN: it only now leaves), {@code meet} blocks out now. */
+    public static double near(double was, double meet) {
+        double want = 1.0 / Math.max(0.5, meet);
+        return Double.isNaN(was) ? want : was + Math.max(-NEARER, Math.min(NEARER, want - was));
+    }
+
     /**
-     * A point {@code u} of the way (0 his guard, 1 his point) along Napoleon's blade held forward, for an eye at ({@code x}, {@code y},
+     * A point {@code u} of the way (0 the foot of his blade, 1 his point) along Napoleon's blade as the cannon, for an eye at ({@code x}, {@code y},
      * {@code z}) and a body facing {@code yaw} (degrees): into {@code out}.
      */
     public static void blade(double x, double y, double z, double yaw, double u, double[] out) {

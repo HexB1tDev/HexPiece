@@ -11,8 +11,10 @@
 package com.hexhaki.piece.style;
 
 /**
- * How the camera frames a player whose homies are out (the Soru Soru no Mi): always from behind and over them, each move in a frame of its
- * own, so that what the move draws round the player never stands between them and what they aim at. Pure: client/sword/SwordCamera glides
+ * How the camera frames a player whose homies are out (the Soru Soru no Mi) in the third person: from behind and over them, each move in a frame
+ * of its own, so that what the move draws round the player never stands between them and what they aim at. Every move is played through the
+ * player's own eyes ({@link com.hexhaki.piece.soru.SoulArms}) but Maser Cannon ({@link #behind}); whoever plays in the third person has these
+ * frames for all of them. Pure: client/sword/SwordCamera glides
  * from one frame to the next, tools/preview/SoulShots draws through the same ones, SoruTests holds the middle of the view clear.
  */
 public final class SoulView {
@@ -49,17 +51,12 @@ public final class SoulView {
     private SoulView() {
     }
 
-    /** How long the view stays behind the player after a move (ticks) before their own eyes are given back: one fight, one view. */
-    public static final int LINGER = 100;
+    /** How long the view stays behind the player after such a move (ticks) before their own eyes are given back. */
+    public static final int LINGER = 6;
 
-    /** Whether the player is in one of the homies' moves, {@code ticks} into {@code clip} (null: none), or riding Zeus. */
-    public static boolean working(String clip, double ticks, boolean riding) {
-        return riding || clip != null && switch (clip) {
-            case "soru_point" -> ticks < 34;
-            case "soru_napoleon" -> ticks < 64;
-            case "soru_napoleon_back" -> ticks < 28;
-            default -> move(clip, ticks, 0.0) != null;
-        };
+    /** Whether the view is turned to the one from behind {@code ticks} into {@code clip} (null: none): Maser Cannon alone, whose blade, homies and beam fill the view of whoever holds them. */
+    public static boolean behind(String clip, double ticks) {
+        return "soru_maser".equals(clip) && ticks < 76;
     }
 
     /** The frame for the clip the player is in ({@code ticks} into it; null: none), looking down {@code down} degrees, riding Zeus or not. */
@@ -70,6 +67,11 @@ public final class SoulView {
         }
         // on Zeus's back he is under the feet: as far off as he needs, whatever else is done on him
         return riding ? new Frame(move.side, Math.max(move.up, RIDE.up), Math.max(move.back, RIDE.back)) : move;
+    }
+
+    /** Whether {@code clip} has a frame of its own {@code ticks} into it. */
+    public static boolean framed(String clip, double ticks) {
+        return clip != null && move(clip, ticks, 0.0) != null;
     }
 
     /** The frame of {@code clip}'s own, or null when it has none or is over. */

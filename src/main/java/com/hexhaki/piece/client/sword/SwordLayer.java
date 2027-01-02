@@ -43,8 +43,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Quaternionf;
 
 /**
- * 2.1.4: the katana on a player: its saya at the left hip (the owner: "Attach the matching sheath to the player's hip so it follows the
- * body naturally during walking, sprinting, crouching and attacks"), the blade in it with its handle out, or in the right hand when
+ * 2.1.4: the katana on a player: its saya at the left hip, the blade in it with its handle out, or in the right hand when
  * drawn ("While drawn, the empty sheath stays attached to the hip and the same sword appears in the attacking hand").
  * <p>
  * Every transform is the game's own, in the order tools/sword_rig.py reproduces them for the previews and the server's blade paths:
@@ -119,6 +118,7 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
             }
             if (katana == Katana.NAPOLEON && napoleon >= 0) {
                 NapoleonDraw.use(held, partialTick); // his dye
+                NapoleonDraw.gripped = true;
             }
             try {
                 draw(pose, buffers, light, player, katana, partialTick);
@@ -149,7 +149,7 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
             back(pose, buffers, coat, light, player, katana, model, layer, anim, ticks, drawn, firstPerson, partial);
             return;
         }
-        // 2.3.2 (the owner, of a draw: "pulls sword out, but nothing goes with the arm?"): between its noto beats the blade slides along
+        // 2.3.2: between its noto beats the blade slides along
         // the saya's line with the hand, whether or not it is out yet: a draw's blade counts as drawn only once it has left the saya
         // (its draw tick), and before 2.3.2 it stayed home in the saya all the while the hand drew it out
         float[] slideOut = notoOut(SwordAnims.name(anim, katana), ticks);
@@ -505,8 +505,7 @@ public final class SwordLayer extends PlayerItemInHandLayer<AbstractClientPlayer
 
     /**
      * 5.3.3: every layer of the player's animations at once, as the model's own parts are posed (each layer over the ones under it, a
-     * fading one blended with them), for a held blade's wrist: Napoleon's (the owner: "it flashes forward for some reason ... when you
-     * pull out Napoleon from your head. Just one frame"). His X's clip hands the arm to the Kanabo's stance underneath it; read from the
+     * fading one blended with them), for a held blade's wrist: Napoleon's. His X's clip hands the arm to the Kanabo's stance underneath it; read from the
      * stance's layer alone, the wrist was still that layer's nothing while it faded in (his blade straight ahead out of the fist) though
      * the arm was the clip's. Only Napoleon reads it so (no clip that keys the held item can play while he is in the hand).
      */
