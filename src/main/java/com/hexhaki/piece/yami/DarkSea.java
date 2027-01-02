@@ -15,7 +15,7 @@ import com.hexhaki.piece.yami.DarkArt.Lie;
 /**
  * The flat of a sea of the darkness, laid on the ground as it is: pieces of rings round a middle. A piece over even ground is one quad; one
  * that has a step under it is cut along the edges of the blocks, every part lying on its own block and a sheet of it running down the side of
- * the step. Where there is no ground there is none of it.
+ * the step. Up a wall it only creeps, and over a brink it hangs, torn where it ends; where there is no ground there is none of it.
  */
 final class DarkSea {
     /** How far every part reaches over its neighbour, so that no ground glints between two. */
@@ -30,25 +30,41 @@ final class DarkSea {
     private static double[] next = new double[MOST * 2];
     private static double[] high = new double[64];
 
-    /** How the picture lies on a ring: along it ({@code ua} times round), against its breadth, and where it starts; the row, and the breadth it covers. */
+    /** How far it creeps up a wall at the most, and hangs down over a brink. */
+    private static final double CREEPS = 2.1;
+    private static final double HANGS = 1.9;
+
+    /** Whether the whirl is laid down (its surface, turned by {@code spin}) or a ring of the shore (so often round, from {@code u0} on); how far out either reaches, and the shore's breadth. */
+    private static boolean whirls;
+    private static double spin;
     private static double ua;
-    private static double uo;
     private static double u0;
-    private static double row;
     private static double inner;
     private static double broad;
     private static double middle;
+    /** How far out all of the sea reaches. */
+    private static double whole;
 
     private DarkSea() {
     }
 
-    static void picture(double along, double slant, double from, int top, double in, double breadth) {
+    /** What is laid next is the surface, {@code out} far, turned by {@code turned}. */
+    static void whirl(double out, double turned) {
+        whirls = true;
+        spin = turned;
+        inner = 0.0;
+        broad = out;
+        whole = out;
+    }
+
+    /** What is laid next is the shore round it from {@code in} on, {@code breadth} broad, its picture {@code along} times round. */
+    static void shore(double along, double from, double in, double breadth) {
+        whirls = false;
         ua = along;
-        uo = slant;
         u0 = from;
-        row = top;
         inner = in;
         broad = breadth;
+        whole = in + breadth;
     }
 
     /** The {@code i}-th of {@code sides} pieces of a ring from {@code in} to {@code out}. */
@@ -69,7 +85,7 @@ final class DarkSea {
             east = Math.max(east, px);
             north = Math.min(north, pz);
             south = Math.max(south, pz);
-            uv(k, a, o);
+            uv(k, px, pz, a, o);
         }
         if (lie == null) {
             whole(ink, x, y + over, z);
@@ -88,7 +104,7 @@ final class DarkSea {
         for (int k = 0; k < nz; k++) {
             for (int j = 0; j < nx; j++) {
                 double h = high[k * nx + j] = lie.at(i0 + j + 0.5 - fx, k0 + k + 0.5 - fz);
-                even &= h == high[0];
+                even &= h == high[0] || h != h && high[0] != high[0];
             }
         }
         if (even) {
@@ -103,7 +119,7 @@ final class DarkSea {
                 while (to < nx && high[k * nx + to] == h) {
                     to++;
                 }
-                if (h == h) { // ground there
+                if (Math.abs(h) < 1.0E6) { // ground there
                     int n = cut(i0 + j - fx - over, i0 + to - fx + over, edge - over, edge + 1.0 + over); // as far out as what runs down beside it
                     lay(ink, x, y + over + h, z, n);
                 }
@@ -122,7 +138,7 @@ final class DarkSea {
     }
 
     private static void whole(Ink ink, double x, double y, double z) {
-        if (y != y) {
+        if (!(Math.abs(y) < 1.0E6)) {
             return;
         }
         for (int k = 0; k < 4; k++) {
@@ -180,11 +196,14 @@ final class DarkSea {
     }
 
     /**
-     * Down the side between two blocks of different heights {@code h} and {@code beyond}: on the line {@code line} across {@code axis} (0: x,
-     * 1: z), for the one block from {@code from} on along the other.
+     * The side between two blocks of different heights {@code h} and {@code beyond}: on the line {@code line} across {@code axis} (0: x, 1: z),
+     * for the one block from {@code from} on along the other. Between two it lies on it covers all of it; up a wall it creeps, and over a brink it
+     * hangs, as high and as low as it happens to, the less the nearer the sea's own edge.
      */
     private static void side(Ink ink, double x, double y, double z, int axis, double line, double from, double h, double beyond, double over) {
-        if (!(Math.abs(h - beyond) > 0.001)) {
+        boolean here = Math.abs(h) < 1.0E6;
+        boolean there = Math.abs(beyond) < 1.0E6;
+        if (!here && !there || here && there && !(Math.abs(h - beyond) > 0.001)) {
             return;
         }
         double least = 1.0E9;
@@ -204,12 +223,43 @@ final class DarkSea {
         if (most - least < 1.0E-4) {
             return;
         }
-        double off = line + (h > beyond ? over : -over); // before the lower block's side of the step
-        double top = y + Math.max(h, beyond) + over;
-        double foot = y + Math.min(h, beyond);
+        if (here && there && whirls) { // its own picture as it runs down all of the side: the surface has one dot for it
+            double off = line + (h > beyond ? over : -over); // before the lower block's side of the step
+            double top = Math.max(h, beyond);
+            double foot = Math.min(h, beyond);
+            for (int k = 0; k < 4; k++) {
+                double along = k == 1 || k == 2 ? most : least;
+                Q[k * 3] = x + (axis == 0 ? off : along);
+                Q[k * 3 + 1] = y + (k < 2 ? top + over : foot);
+                Q[k * 3 + 2] = z + (axis == 0 ? along : off);
+                UV[k * 2] = (float) ((along + line * 0.37) / 11.0);
+                UV[k * 2 + 1] = (float) ((Ink.SWELL_Y + 1.0 + (k < 2 ? 0.0 : 254.0 * Math.min(1.0, (top - foot) / (Underfoot.UP + Underfoot.DOWN + 1.0)))) / Ink.HIGH);
+            }
+            ink.quad(Q, UV, 1.0);
+            return;
+        }
+        double ground = here && there ? Math.min(h, beyond) : here ? h : beyond;
+        boolean first = ground == h;
+        double other = first ? beyond : h;
+        boolean wall = other == other; // (out on the shore a step is a wall like any other, only soon over)
+        double off = line + (wall == first ? -over : over); // before the wall's face, or before the brink's
+        double step = Math.abs(other) < 1.0E6 ? other - ground : 1.0E9;
+        double near = Math.hypot(line, (least + most) * 0.5);
+        if (near > whole - (whirls ? 0.15 : 1.0)) {
+            return; // at its very edge there is too little of it to run anywhere
+        }
         for (int k = 0; k < 4; k++) {
             double along = k == 1 || k == 2 ? most : least;
-            corner(k, x, k < 2 ? top : foot, z, axis == 0 ? off : along, axis == 0 ? along : off);
+            double px = axis == 0 ? off : along;
+            double pz = axis == 0 ? along : off;
+            double far = Math.max(0.0, Math.min(1.0, (whole - Math.sqrt(px * px + pz * pz)) / 2.2));
+            double runs = (wall ? CREEPS : HANGS) * far * (0.55 + 0.25 * Math.sin(along * 1.7 + line * 2.9) + 0.20 * Math.sin(along * 4.3 + line));
+            Q[k * 3] = x + px;
+            double goes = Math.min(runs, step);
+            Q[k * 3 + 1] = y + ground + (k < 2 ? over : wall ? goes : -goes);
+            Q[k * 3 + 2] = z + pz;
+            UV[k * 2] = (float) ((along + line * 0.61) / 9.0);
+            UV[k * 2 + 1] = (float) ((Ink.SHORE_Y + (k < 2 ? 20.0 : 20.0 + 230.0 * goes / Math.max(runs, 1.0E-6))) / Ink.HIGH);
         }
         ink.quad(Q, UV, 1.0);
     }
@@ -220,11 +270,20 @@ final class DarkSea {
         Q[k * 3 + 2] = z + pz;
         double c = Math.cos(middle);
         double s = Math.sin(middle);
-        uv(k, middle + Math.atan2(pz * c - px * s, px * c + pz * s), Math.sqrt(px * px + pz * pz));
+        uv(k, px, pz, middle + Math.atan2(pz * c - px * s, px * c + pz * s), Math.sqrt(px * px + pz * pz));
     }
 
-    private static void uv(int k, double a, double o) {
-        UV[k * 2] = (float) (a / (Math.PI * 2.0) * ua + o * uo + u0);
-        UV[k * 2 + 1] = (float) ((row + 1.0 + 254.0 * Math.max(0.0, Math.min(1.0, (o - inner) / broad))) / Ink.HIGH);
+    /** What of the picture is at a corner of it: ({@code px}, {@code pz}) off the middle, which is {@code o} out at the angle {@code a}. */
+    private static void uv(int k, double px, double pz, double a, double o) {
+        if (whirls) {
+            double c = Math.cos(spin);
+            double s = Math.sin(spin);
+            double part = (Ink.WHIRL * 0.5 - 2.0) / Math.max(broad, 1.0E-6);
+            UV[k * 2] = (float) ((Ink.WHIRL * 0.5 + (px * c - pz * s) * part) / Ink.WIDE);
+            UV[k * 2 + 1] = (float) ((Ink.WHIRL_Y + Ink.WHIRL * 0.5 + (px * s + pz * c) * part) / Ink.HIGH);
+            return;
+        }
+        UV[k * 2] = (float) (a / (Math.PI * 2.0) * ua + u0);
+        UV[k * 2 + 1] = (float) ((Ink.SHORE_Y + 1.0 + 254.0 * Math.max(0.0, Math.min(1.0, (o - inner) / broad))) / Ink.HIGH);
     }
 }

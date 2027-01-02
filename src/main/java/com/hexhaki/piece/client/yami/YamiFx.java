@@ -26,6 +26,7 @@ import com.hexhaki.piece.yami.Hoard;
 import com.hexhaki.piece.yami.Ink;
 import com.hexhaki.piece.yami.Mouths;
 import com.hexhaki.piece.yami.OwnView;
+import com.hexhaki.piece.yami.Underfoot;
 import com.hexhaki.piece.yami.YamiClock;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -94,11 +95,10 @@ public final class YamiFx {
         int ticks;
         final long born;
         final double floor;
-        DarkGround ground;
+        Underfoot ground;
         /** When it was told to end (a torrent's end, a sea shutting, a ball gone silent, the fist closing), and where. */
         long ended = -1;
         Vec3 end;
-        /** When the eater's hands came off it: it spreads no further. */
 
         Spot(S2CUoFx m, Vec3 at, Vec3 way, double floor) {
             this.kind = m.kind();
@@ -138,7 +138,7 @@ public final class YamiFx {
         /** How far off the ground is under them, and how much of the pool round their feet there is. */
         double floor;
         /** The ground under that pool, read again as they walk. */
-        DarkGround ground;
+        Underfoot ground;
         double stands;
         double stood;
         /** Whether the tremor is theirs as well (server/Tremor). */
@@ -201,8 +201,11 @@ public final class YamiFx {
     // ------------------------------------------------------------------------------------------------------ what the server says
 
     private static Spot add(S2CUoFx m, Vec3 at, Vec3 way, double floor) {
-        if (SPOTS.size() >= MOST_SPOTS) {
-            SPOTS.remove(0);
+        for (int i = 0; SPOTS.size() >= MOST_SPOTS && i < SPOTS.size(); i++) {
+            if (SPOTS.get(i).ground == null) { // (the oldest of the small things: never a sea that still lies there)
+                SPOTS.remove(i);
+                break;
+            }
         }
         Spot spot = new Spot(m, at, way, floor);
         SPOTS.add(spot);
@@ -262,8 +265,8 @@ public final class YamiFx {
                 e.swell = e.vortex < 0 ? 0.0 : Math.min(1.0, e.swell + (m.kind() == YamiClock.GULP ? 0.25 + 0.2 * m.size() : 0.15));
             }
             case YamiClock.BURST -> add(m, at, a, floor(at, m.size() + 4.0));
-            case YamiClock.PIT -> add(m, at, a, at.f_82480_).ground = new DarkGround(level, at, m.size() * 1.3);
-            case YamiClock.SPREAD -> add(m, at, a, at.f_82480_).ground = new DarkGround(level, at, m.size() * 1.1);
+            case YamiClock.PIT -> add(m, at, a, at.f_82480_).ground = DarkGround.round(level, at, m.size() * 1.3);
+            case YamiClock.SPREAD -> add(m, at, a, at.f_82480_).ground = DarkGround.round(level, at, m.size() * 1.1);
             case YamiClock.PIT_OFF -> {
                 for (Spot pit : SPOTS) {
                     if (pit.kind == YamiClock.PIT && pit.user == m.user() && pit.at.m_82557_(at) < 0.25) {
@@ -286,7 +289,7 @@ public final class YamiFx {
             case YamiClock.RISE -> {
                 e.under = -1;
                 Spot up = add(m, at, a, floor(at, 4.0));
-                up.ground = new DarkGround(level, new Vec3(at.f_82479_, up.floor, at.f_82481_), m.size() + 1.0);
+                up.ground = DarkGround.round(level, new Vec3(at.f_82479_, up.floor, at.f_82481_), m.size() + 1.0);
             }
             case YamiClock.BALL -> {
                 e.press = clock;
@@ -317,7 +320,7 @@ public final class YamiFx {
                 e.slept = e.awake() ? clock : e.slept;
                 e.awakeUntil = -1;
             }
-            case YamiClock.WORLD -> add(m, at, a, at.f_82480_).ground = new DarkGround(level, at, m.size() + 2.0);
+            case YamiClock.WORLD -> add(m, at, a, at.f_82480_).ground = DarkGround.round(level, at, m.size() + 2.0);
             case YamiClock.FIST -> end(find(YamiClock.WORLD, m.id()), at);
             case YamiClock.WORLD_OFF -> SPOTS.removeIf(s -> s.kind == YamiClock.WORLD && s.id == m.id() && s.ended < 0);
             default -> {
@@ -386,6 +389,13 @@ public final class YamiFx {
         }
         clock++;
         SPOTS.removeIf(s -> clock - s.born > life(s) + 1.0 || s.ended >= 0 && ends(s) >= 0.0 && clock - s.ended > ends(s));
+        Underfoot.World land = null;
+        for (Spot s : SPOTS) {
+            if (s.ground != null) { // what the dark lies on goes under piece by piece: it lies on what is there now
+                land = land == null ? DarkGround.of(minecraft.f_91073_) : land;
+                s.ground.tick(land);
+            }
+        }
         DarkBlocks.tick(clock);
         TremorFx.tick();
         HELD.entrySet().removeIf(h -> clock > h.getValue().until || entity(h.getKey()) == null || entity(h.getValue().user) == null);
@@ -420,7 +430,7 @@ public final class YamiFx {
                 if (e.awake < 0 && e.under < 0) {
                     e.ground = null;
                 } else if (e.ground == null || was != e.floor || clock % 10 == 0 || !e.ground.round(body.m_20185_(), body.m_20189_())) {
-                    e.ground = new DarkGround(body.m_9236_() instanceof ClientLevel here ? here : Minecraft.m_91087_().f_91073_,
+                    e.ground = DarkGround.round(body.m_9236_() instanceof ClientLevel here ? here : Minecraft.m_91087_().f_91073_,
                         new Vec3(body.m_20185_(), e.floor, body.m_20189_()), 3.2);
                 }
                 e.stands += (body.m_20186_() - e.floor < 0.9 ? 1.0 - e.stands : -e.stands) * 0.35;
@@ -718,6 +728,9 @@ public final class YamiFx {
         double z = s.at.f_82481_ - cam.f_82481_;
         double floor = s.floor - cam.f_82480_;
         int seed = s.id * 97 + s.user;
+        if (s.ground != null) {
+            s.ground.shown(partial);
+        }
         switch (s.kind) {
             case YamiClock.HOLD -> {
                 Vec3 hand = entity(s.user) instanceof Player user ? hand(user, partial) : s.at;
@@ -849,7 +862,7 @@ public final class YamiFx {
         double z = feet.f_82481_ - cam.f_82481_;
         double floor = e.floor - cam.f_82480_;
         int seed = id * 13 + 5;
-        DarkGround under = e.ground == null ? null : e.ground.about(feet.f_82479_, e.floor, feet.f_82481_);
+        Underfoot under = e.ground == null ? null : e.ground.about(feet.f_82479_, e.floor, feet.f_82481_);
         if (e.awake >= 0) {
             double rise = Math.max(0.0, Math.min(1.0, (clock - e.awake + partial - 13.0) / 11.0));
             double left = e.slept < 0 ? 1.0 : Math.max(0.0, 1.0 - (clock - e.slept + partial) / 14.0);

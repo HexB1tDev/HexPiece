@@ -10,6 +10,7 @@
  */
 package com.hexhaki.piece.client.yami;
 
+import com.hexhaki.piece.Guard;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,6 +64,7 @@ final class DarkBlocks {
     }
 
     static void draw(PoseStack pose, MultiBufferSource buffers, BlockRenderDispatcher blocks, Vec3 cam, long now, float partial) {
+        Piece cannot = null;
         for (Piece p : PIECES) {
             double age = now - p.born + partial;
             double k = Math.min(1.0, age / p.ticks);
@@ -88,8 +90,14 @@ final class DarkBlocks {
             pose.m_252781_(TURN.rotationAxis((float) (age * (0.16 + 0.05 * (p.seed & 3))), ax / l, ay / l, az / l));
             pose.m_85841_((float) size, (float) size, (float) size);
             pose.m_85837_(-0.5, -0.5, -0.5);
-            blocks.m_110912_(p.state, pose, buffers, p.light, OverlayTexture.f_118083_);
+            try {
+                blocks.m_110912_(p.state, pose, buffers, p.light, OverlayTexture.f_118083_);
+            } catch (RuntimeException failure) { // one block that cannot be drawn like this takes nothing else with it
+                Guard.failed(failure, "DarkBlocks.draw");
+                cannot = p;
+            }
             pose.m_85849_();
         }
+        PIECES.remove(cannot);
     }
 }

@@ -324,6 +324,44 @@ public final class VoidShots extends MoveScene {
     }
 
     /** The steps of the ground as the game's client reads them (client/yami/DarkGround). */
+    private com.hexhaki.piece.yami.DarkArt.Lie land(int t) {
+        if (System.getenv("HILLS") == null) {
+            return LAND;
+        }
+        com.hexhaki.piece.yami.Underfoot under = new com.hexhaki.piece.yami.Underfoot(world(0), 0.5, 0.0, 0.5, YamiClock.SPREAD_SIZE * 1.1);
+        for (int k = 1; k <= t; k++) {
+            under.tick(world(k - 2)); // (a client hears of a block two ticks late)
+        }
+        return under;
+    }
+
+    /** With HILLS set: steps, a cliff, trunks and a ravine about the user, all of it swallowed down to their feet as the dark comes by. */
+    static int hills(int t, int x, int z) {
+        double off = Math.hypot(x, z);
+        int h = 0;
+        if (x > 5 + (z * 5 & 3) / 2) {
+            h = 9 - (x < 8 ? 2 : 0);
+        } else if (z > 6) {
+            h = Math.min(3, (z - 4) / 3);
+        } else if (z < -8 && x < 2) {
+            h = -9;
+        } else if (x < -6) {
+            h = -((-x - 4) / 3);
+        } else if (x == -3 && z == 4 || x == 2 && z == -5) {
+            h = 6;
+        }
+        return h > 0 && off <= YamiClock.spread(Math.min(Math.max(0, t), 62), YamiClock.SPREAD_SIZE) + 0.9 ? 0 : h;
+    }
+
+    private static com.hexhaki.piece.yami.Underfoot.World world(int t) {
+        return (x, y, z) -> y < hills(t, x, z) ? 1.0 : 0.0;
+    }
+
+    @Override
+    int lies(String move, int t, int x, int z) {
+        return System.getenv("HILLS") == null ? super.lies(move, t, x, z) : hills(t, x, z);
+    }
+
     private static final com.hexhaki.piece.yami.DarkArt.Lie LAND = System.getenv("STEPS") == null ? null : (x, z) -> high((int) Math.floor(x), (int) Math.floor(z));
 
     @Override
@@ -401,7 +439,7 @@ public final class VoidShots extends MoveScene {
             case "spread" -> {
                 double shut = Math.max(0.0, Math.min(1.0, (t - 140) / (double) YamiClock.SPREAD_SHUTS));
                 if (shut < 1.0) {
-                    DarkMoves.spread(ink, ex, ey, ez, YamiClock.spread(Math.min(t, 62), YamiClock.SPREAD_SIZE), shut, t, SEED, LAND);
+                    DarkMoves.spread(ink, ex, ey, ez, YamiClock.spread(Math.min(t, 62), YamiClock.SPREAD_SIZE), shut, t, SEED, this.land(t));
                 }
             }
             case "torrent", "behind" -> {

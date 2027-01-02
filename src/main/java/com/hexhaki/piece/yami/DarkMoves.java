@@ -568,7 +568,7 @@ public final class DarkMoves {
             double px = Math.cos(a) * wide;
             double pz = Math.sin(a) * wide;
             double there = lie == null ? 0.0 : lie.at(px, pz);
-            double low = y + (there == there ? there : 0.0);
+            double low = y + (Math.abs(there) < 64.0 ? there : 0.0);
             DarkArt.lick(ink, x + px, low - 0.2, z + pz, -Math.cos(a) * 0.1, 0.99, -Math.sin(a) * 0.1, (4.0 + 6.0 * FireMesh.rand(own, 2)) * left, 0.9 + 0.5 * FireMesh.rand(own, 3), time * 0.6,
                 own);
         }

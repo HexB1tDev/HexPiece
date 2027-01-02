@@ -445,7 +445,7 @@ public final class DarkArt {
 
     /** How the ground lies round a middle. */
     public interface Lie {
-        /** How high it is at a point off the middle, over that middle; not a number where there is none. */
+        /** How high it is at a point off the middle, over that middle; not a number where there is none, {@link Underfoot#WALL} where it goes on up over the sea. */
         double at(double x, double z);
 
         /** How far the middle is from the western edge of the block it is in, 0 to 1. */
@@ -470,16 +470,15 @@ public final class DarkArt {
         double rim = Math.min(0.42 * r, 1.7);
         double flat = r - rim * 0.45;
         int sides = r > 7.0 ? 40 : r > 2.5 ? 28 : 20;
-        double round = Math.max(1, Math.round(r / 5.0));
         double over = 0.03 + 0.0015 * Math.sqrt(x * x + y * y + z * z);
-        DarkSea.picture(round, -0.45 / flat, 0.45 - time * 0.0035, Ink.SWELL_Y, 0.0, flat);
+        DarkSea.whirl(flat, FireMesh.rand(seed, 7) * 6.3 + time * 0.012);
         for (int ring = 0; ring < 3; ring++) {
             for (int i = 0; i < sides; i++) {
                 DarkSea.piece(ink, x, y, z, flat * ring / 3.0, flat * (ring + 1) / 3.0, i, sides, over, lie);
             }
         }
         double along = Math.max(1, Math.round(2.0 * Math.PI * r / (8.0 * rim)));
-        DarkSea.picture(along, 0.0, FireMesh.rand(seed, 5) - time * 0.002, Ink.SHORE_Y, flat, rim);
+        DarkSea.shore(along, FireMesh.rand(seed, 5) - time * 0.002, flat, rim);
         for (int i = 0; i < sides; i++) {
             DarkSea.piece(ink, x, y, z, flat, flat + rim, i, sides, over, lie);
         }
@@ -490,8 +489,8 @@ public final class DarkArt {
             double c = Math.cos(a) * off;
             double s = Math.sin(a) * off;
             double low = lie == null ? 0.0 : lie.at(c, s);
-            if (low != low) {
-                continue; // nothing to stand on
+            if (!(Math.abs(low) < 64.0)) {
+                continue; // nothing to stand on, or a wall
             }
             double tall = high * (0.45 + 0.65 * FireMesh.rand(own, 3)) * (0.85 + 0.15 * Math.sin(time * 0.1 + own));
             lick(ink, x + c, y + low - 0.04, z + s, 0.0, 1.0, 0.0, tall, tall * 0.13 + 0.05, time, own);

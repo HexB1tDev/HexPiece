@@ -96,7 +96,7 @@ public final class TremorFilm {
         Vec3 at;
         long ended = -1;
         Blanket cloth;
-        DarkGround ground;
+        com.hexhaki.piece.yami.Underfoot ground;
 
         Run(S2CUoFx m, boolean theft, Vec3 at, Vec3 way) {
             this.theft = theft;
@@ -161,7 +161,7 @@ public final class TremorFilm {
             case TremorClock.THEFT -> {
                 Run run = new Run(m, true, at, way);
                 run.cloth = new Blanket(lies(run));
-                run.ground = new DarkGround(YamiFx.level(), at, 4.5);
+                run.ground = DarkGround.round(YamiFx.level(), at, 4.5);
                 RUNS.put(run.user, run);
             }
             case TremorClock.RUIN -> RUNS.put(m.user(), new Run(m, false, at, way));

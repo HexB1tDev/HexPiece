@@ -61,6 +61,7 @@ public final class YamiTests {
         called();
         overWater();
         onSteps();
+        underfoot();
         swallowed();
         quicksand();
         sealed();
@@ -409,6 +410,53 @@ public final class YamiTests {
         Check.that(under[0] == 0, "none of the sea lies under the ground: " + under[0]);
         Check.that(over[0] == 0, "none of it where there is no ground: " + over[0]);
         Check.that(bare == 0, "no block of the ground shows through it: " + bare);
+    }
+
+    /** What the sea lies on goes under piece by piece: it lies on what is there now, never on what was, and never through what still stands. */
+    static void underfoot() throws Exception {
+        int[][] top = new int[41][41]; // the height of every column round the middle, whose ground is at 0
+        for (int x = 0; x < 41; x++) {
+            for (int z = 0; z < 41; z++) {
+                top[x][z] = x > 26 ? 9 : z > 26 ? 2 : z < 14 ? -9 : x < 14 ? -4 : 0;
+            }
+        }
+        top[22][20] = 6; // a trunk
+        com.hexhaki.piece.yami.Underfoot.World world = (x, y, z) -> y < top[x + 20][z + 20] ? 1.0 : 0.0;
+        com.hexhaki.piece.yami.Underfoot lie = new com.hexhaki.piece.yami.Underfoot(world, 0.5, 0.0, 0.5, 12.0);
+        Check.near(lie.at(0.0, 0.0), 0.0, 1.0E-6, "on the ground it was put on");
+        Check.near(lie.at(0.0, 8.0), 2.0, 1.0E-6, "up a step");
+        Check.near(lie.at(-8.0, 0.0), -4.0, 1.0E-6, "down one");
+        Check.that(lie.at(8.0, 0.0) == com.hexhaki.piece.yami.Underfoot.WALL && lie.at(2.0, 0.0) == com.hexhaki.piece.yami.Underfoot.WALL, "a cliff and a trunk are walls to it");
+        Check.that(Double.isNaN(lie.at(0.0, -8.0)), "and over a brink there is nothing");
+        for (int x = 0; x < 41; x++) {
+            for (int z = 0; z < 41; z++) {
+                top[x][z] = Math.min(0, top[x][z]); // all that stood goes under
+            }
+        }
+        double was = 2.0;
+        for (int t = 0; t < 12; t++) {
+            lie.tick(world);
+            for (float part = 0.25F; part <= 1.0F; part += 0.25F) {
+                double now = lie.shown(part).at(0.0, 8.0);
+                Check.that(now <= was + 1.0E-6 && now >= 0.0, "it falls with its ground, never back up: " + was + " to " + now);
+                was = now;
+            }
+        }
+        for (int x = -11; x <= 11; x++) {
+            for (int z = -5; z <= 11; z++) {
+                if (x * x + z * z < 121) {
+                    Check.near(lie.at(x, z), x < -6 && z < 7 ? -4.0 : 0.0, 1.0E-6, "no hole and nothing left hanging at " + x + " " + z);
+                }
+            }
+        }
+        top[20][20] = 1; // a block put there
+        for (int t = 0; t < com.hexhaki.piece.yami.Underfoot.ROUND; t++) {
+            lie.tick(world);
+        }
+        Check.near(lie.at(0.0, 0.0), 1.0, 1.0E-6, "it is over what is put into it");
+        Check.near(new com.hexhaki.piece.yami.Underfoot(world, 0.5, 30.0, 0.5, 3.0).at(1.0, 1.0), 0.0, 1.0E-6, "on a deck, which is no block, it lies flat");
+        String fx = Files.readString(SRC.resolve("client/yami/YamiFx.java"));
+        Check.that(fx.contains("s.ground.tick(land);") && fx.contains("SPOTS.get(i).ground == null"), "the game reads it again every tick, and no small thing pushes a sea out");
     }
 
     /** Whether a flat quad lies over a place, whichever way round it goes. */

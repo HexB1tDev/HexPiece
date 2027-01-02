@@ -27,7 +27,7 @@ public interface Ink {
     /** The picture, and its size in pixels. */
     String PICTURE = "textures/piece/ink.png";
     double WIDE = 2048.0;
-    double HIGH = 2304.0;
+    double HIGH = 3328.0;
 
     /** A mass of it: frames that go round, and as many in which it tears away. */
     int PUFFS = 8;
@@ -44,4 +44,7 @@ public interface Ink {
     int TWIST_Y = 1792;
     int SCRAPS = 8;
     int SCRAP_Y = 2048;
+    /** Its surface from over it, whole: a square. */
+    int WHIRL_Y = 2304;
+    double WHIRL = 1024.0;
 }

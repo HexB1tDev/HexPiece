@@ -16,7 +16,7 @@ it tears open. yami/Ink names the tiles, yami/DarkArt puts them together, client
     y  768  FLAME  16 tiles of 128 by 256: a tongue of black fire, going round
     y 1024  STROKE 2048 by 256: a stream of it, without end along x
     y 1280  SHORE  2048 by 256: the edge of a sea of it: whole at the top, torn and gone at the bottom, without end along x
-    y 1536  SWELL  2048 by 256: its surface, long grey swells, without end along x
+    y 1536  SWELL  2048 by 256: its side, long grey swells, without end along x
     y 1792  TWIST  2048 by 256: a twister's side, without end along x, the way up it
     y 2048  SCRAP  8 tiles of 128: pieces torn off; beside them GLOBE, 256: the ball
     y 2176  GLOOM  128: a soft round shade; SOLID, 128: black; HAND, 128, and ARM, 256 by 128: the black hand
@@ -31,7 +31,7 @@ from PIL import Image
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources", "assets", "hexhaki", "textures", "piece", "ink.png")
 GREY = np.array([0x4A, 0x4F, 0x58], dtype=float)
 SIZE = 2048
-HIGH = 2304
+HIGH = 3328
 
 
 def smooth(a, b, x):
@@ -205,6 +205,21 @@ def swell(seed=411):
     return paint(0 * x + 1.0, grains(w, h, seed), 0.3, 0.0, grey)
 
 
+def whirl(seed=911):
+    """Its surface seen from over it: long grey swells going round and in toward the middle, drawn whole so that nothing is pinched there."""
+    u, v = grid(1024, 1024)
+    x, y = u * 2 - 1, v * 2 - 1
+    r = np.hypot(x, y)
+    turn = 4.4 * np.exp(-1.5 * r) - 1.0 * r  # the farther in the farther round: every shape is drawn out along the ring it is on
+    a, b = x * np.cos(turn) - y * np.sin(turn) + 4.0, x * np.sin(turn) + y * np.cos(turn) + 4.0
+    bent = b + 0.10 * cloud(a * 2.0, b * 2.0, 0 * x, 0, 0, 0, seed, 2)
+    line = np.abs(noise(a * 3.4, bent * 3.4, 0 * x, 0, 0, 0, seed + 5))
+    there = cloud(a * 5.0, b * 5.0, 0 * x, 0, 0, 0, seed + 15, 2)
+    calm = smooth(0.03, 0.14, r)
+    grey = smooth(0.014, 0.0, line - 0.050 * smooth(0.0, 0.5, there) * calm + 0.008) * calm
+    return paint(0 * x + 1.0, grains(1024, 1024, seed), 0.3, 0.0, grey)
+
+
 def twist(seed=511):
     """A twister's side: along x the way up it, its two torn sides at the top and the bottom, grey slashes round its body between them."""
     w, h = SIZE, 256
@@ -287,6 +302,7 @@ def main():
     put(skin(True), 256, 2176)
     put(skin(False), 384, 2176)
     put(globe(), 1024, 2048)
+    put(whirl(), 0, 2304)
     sheet = np.clip(np.round(sheet), 0, 255).astype(np.uint8)
     sheet[..., :3][sheet[..., 3] == 0] = 0
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

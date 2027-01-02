@@ -40,6 +40,8 @@ final class YamiHole {
     static final int MOST_BLOCKS = 3200;
     static final int SHOWN = 5;
     static final int LOOKS = 900;
+    /** How far past its breadth the torn edge of it reaches (yami/DarkArt.sea): what stands there goes as well, so that none of it lies over a brink left standing. */
+    static final double SHORE = 0.9;
 
     private YamiHole() {
     }
@@ -177,6 +179,9 @@ final class YamiHole {
         public boolean tick(long now) {
             long age = now - this.born;
             boolean over = age >= this.life || this.player.m_213877_() || this.player.m_9236_() != this.level;
+            if (age == 2) {
+                this.weeds();
+            }
             if (age >= this.life - YamiClock.PIT_TAKES) {
                 this.caves(age);
             }
@@ -193,6 +198,26 @@ final class YamiHole {
                 YamiMoves.sound(this.player, this.at, YamiSounds.SPREAD, 1.0F, 1.0F);
             }
             return false;
+        }
+
+        /** What grows on that ground and holds nobody up goes down as it opens: no grass stands in the dark. */
+        private void weeds() {
+            if (this.cells.length == 0) {
+                return;
+            }
+            BlockPos middle = BlockPos.m_274561_(this.at.f_82479_, this.at.f_82480_ + 0.01, this.at.f_82481_);
+            int reach = (int) Math.ceil(this.r);
+            for (int x = -reach; x <= reach; x++) {
+                for (int z = -reach; z <= reach; z++) {
+                    for (int y = 2; y >= -1 && x * x + z * z <= this.r * this.r; y--) { // (its head before its foot)
+                        BlockPos pos = middle.m_7918_(x, y, z);
+                        BlockState state = this.level.m_8055_(pos);
+                        if (!state.m_60795_() && state.m_60819_().m_76178_() && state.m_60812_(this.level, pos).m_83281_()) {
+                            take(this.player, this.level, pos, this.supports, this.life - 2 + HEALS);
+                        }
+                    }
+                }
+            }
         }
 
         /** The ground under it goes with it. */
@@ -260,13 +285,14 @@ final class YamiHole {
             this.mire = new YamiMire(player, at);
             boolean takes = terrain(this.level);
             this.supports = takes ? hangings(this.level, at, this.widest + 1.0) : List.of();
-            int reach = (int) Math.ceil(this.widest);
+            double most = this.widest + SHORE;
+            int reach = (int) Math.ceil(most);
             long[] keyed = new long[(2 * reach + 1) * (2 * reach + 1)];
             int n = 0;
             for (int x = -reach; x <= reach && takes; x++) {
                 for (int z = -reach; z <= reach; z++) {
                     int d2 = x * x + z * z;
-                    if (d2 <= this.widest * this.widest) {
+                    if (d2 <= most * most) {
                         keyed[n++] = (long) d2 << 16 | (long) (x + 128) << 8 | (long) (z + 128);
                     }
                 }
@@ -343,7 +369,7 @@ final class YamiHole {
                 int cell = this.columns[this.next];
                 int dx = (cell >> 8 & 255) - 128;
                 int dz = (cell & 255) - 128;
-                if (dx * dx + dz * dz > r * r) {
+                if (dx * dx + dz * dz > (r + SHORE) * (r + SHORE)) {
                     return;
                 }
                 if (this.height >= YamiClock.SPREAD_HIGH) {
